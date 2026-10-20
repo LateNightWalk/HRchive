@@ -1,0 +1,253 @@
+@import "tailwindcss";
+ @font-face {
+     font-family: "Inter:Bold";
+     src: url("https://static.figma.com/font/Inter_1") format("woff2");
+     font-style: normal;
+     font-weight: 700;
+}
+ @font-face {
+     font-family: "Inter:Extra Bold";
+     src: url("https://static.figma.com/font/Inter_1") format("woff2");
+     font-style: normal;
+     font-weight: 800;
+}
+ @font-face {
+     font-family: "Inter:Medium";
+     src: url("https://static.figma.com/font/Inter_1") format("woff2");
+     font-style: normal;
+     font-weight: 500;
+}
+ @font-face {
+     font-family: "Inter:Regular";
+     src: url("https://static.figma.com/font/Inter_1") format("woff2");
+     font-style: normal;
+     font-weight: 400;
+}
+ @font-face {
+     font-family: "Inter:Semi Bold";
+     src: url("https://static.figma.com/font/Inter_1") format("woff2");
+     font-style: normal;
+     font-weight: 600;
+}
+ @layer base {
+     * {
+         box-sizing: border-box;
+    }
+     body {
+         margin: 0;
+         min-width: 320px;
+         background: #f4f7f5;
+         color: #111827;
+    }
+     button, input {
+         font: inherit;
+    }
+     button, a, label {
+         -webkit-tap-highlight-color: transparent;
+    }
+}
+/* Fonts */
+ @utility font-bold {
+     font-family: "Inter:Bold", Arial, sans-serif;
+     font-weight: 700;
+}
+ @utility font-extra-bold {
+     font-family: "Inter:Extra Bold", Arial, sans-serif;
+     font-weight: 800;
+}
+ @utility font-medium {
+     font-family: "Inter:Medium", Arial, sans-serif;
+     font-weight: 500;
+}
+ @utility font-regular {
+     font-family: "Inter:Regular", Arial, sans-serif;
+     font-weight: 400;
+}
+ @utility font-semi {
+     font-family: "Inter:Semi Bold", Arial, sans-serif;
+     font-weight: 600;
+}
+/* Page */
+ @layer components {
+     .page {
+         @apply flex min-h-dvh flex-col bg-[#f4f7f5];
+    }
+     .content {
+         @apply flex flex-1 items-center justify-center px-5 py-12;
+    }
+    /* Header */
+     .topbar {
+         @apply border-b border-[#c2d1c8] bg-[#e6ece9] px-5 py-2 sm:px-8 lg:px-20;
+    }
+     .topbar-content {
+         @apply mx-auto flex max-w-[1280px] items-center gap-2;
+    }
+     .topbar-label {
+         @apply text-[11px] font-semi uppercase text-[#0f5b3c];
+    }
+     .header {
+         @apply border-b border-[#e6e6e6] bg-white px-5 py-5 sm:px-8 sm:py-6 lg:px-20;
+    }
+     .header-content {
+         @apply mx-auto flex max-w-[1280px] items-center justify-between gap-6;
+    }
+     .agency-info {
+         @apply flex min-w-0 items-center gap-3 sm:gap-5;
+    }
+     .agency-logo {
+         @apply size-14 shrink-0 rounded-full border border-[#168051] object-cover sm:size-20;
+    }
+     .agency-text {
+         @apply min-w-0 leading-normal;
+    }
+     .agency-label {
+         @apply text-[10px] font-semi uppercase text-[#4b5563] sm:text-[13px];
+    }
+     .agency-name {
+         @apply text-lg font-extra-bold text-[#0f5b3c] sm:text-[22px];
+    }
+     .agency-subtitle {
+         @apply text-[10px] font-medium text-[#4b5563] sm:text-xs;
+    }
+     .header-info {
+         @apply hidden shrink-0 flex-col items-end gap-0.5 sm:flex;
+    }
+     .header-badge {
+         @apply rounded border border-[#168051] bg-[#e6f3ec] px-2.5 py-1 text-[11px] font-bold uppercase text-[#0f5b3c];
+    }
+     .muted-text {
+         @apply text-xs font-regular text-[#4b5563];
+    }
+    /* Forms */
+     .form-card {
+         @apply flex w-full flex-col items-start gap-6 rounded-lg border border-[#c2d1c8] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.05)] sm:p-12;
+    }
+     .login-card {
+         @apply max-w-[480px];
+    }
+     .request-card {
+         @apply max-w-[520px];
+    }
+     .section-content {
+         @apply flex flex-col gap-2;
+    }
+     .form-title {
+         @apply text-[22px] font-bold text-[#111827];
+    }
+     .form-description {
+         @apply text-sm font-regular leading-[1.4] text-[#4b5563];
+    }
+     .form-fields {
+         @apply flex w-full flex-col gap-4;
+    }
+     .form-field {
+         @apply flex w-full flex-col gap-1.5;
+    }
+     .field-label {
+         @apply text-[13px] font-semi text-[#111827];
+    }
+     .required-mark {
+         @apply text-[#0f5b3c];
+    }
+     .input-wrapper {
+         @apply flex items-center rounded-md border border-[#c2d1c8] bg-white;
+    }
+     .form-input {
+         @apply min-w-0 flex-1 bg-transparent px-4 py-3 text-[15px] font-regular text-[#111827] outline-none placeholder:text-[#4b5563] focus-visible:ring-2 focus-visible:ring-[#168051];
+    }
+     .password-toggle {
+         @apply mr-4 grid size-6 shrink-0 place-items-center rounded focus-visible:outline-2 focus-visible:outline-[#168051];
+    }
+     .form-options {
+         @apply flex w-full flex-wrap items-center justify-between gap-3;
+    }
+     .checkbox-label {
+         @apply flex cursor-pointer items-center gap-2 text-[13px] font-medium text-[#4b5563];
+    }
+     .form-checkbox {
+         @apply size-4 shrink-0 appearance-none rounded-[3px] border border-[#c2d1c8] checked:border-[#168051] checked:bg-[#168051];
+    }
+     .checkbox-description {
+         @apply flex cursor-pointer items-start gap-2.5 text-xs font-medium leading-[1.4] text-[#4b5563];
+    }
+     .submit-button {
+         @apply w-full rounded-md bg-[#0f5b3c] px-6 py-3.5 text-[15px] font-bold text-white shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-colors hover:bg-[#0b4930] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#168051];
+    }
+     .form-footer {
+         @apply flex w-full flex-col items-center gap-1 text-center;
+    }
+     .form-footer-row {
+         @apply flex w-full flex-wrap items-center justify-center gap-1 text-[13px];
+    }
+     .text-button {
+         @apply text-[13px] font-semi text-[#168051] hover:underline;
+    }
+     .action-link {
+         @apply flex items-center gap-1 text-[13px] font-bold text-[#168051] hover:underline;
+    }
+    /* Notices */
+     .notice {
+         @apply flex w-full items-start gap-2 rounded border border-[#168051] bg-[#e6f3ec] p-3;
+    }
+     .notice-icon {
+         @apply mt-px size-4 shrink-0;
+    }
+     .notice-text {
+         @apply text-xs font-medium leading-[1.4] text-[#0f5b3c];
+    }
+    /* Footer */
+     .footer {
+         @apply bg-[#0f5b3c] px-5 pb-8 pt-6 text-white sm:px-8 lg:px-20;
+    }
+     .footer-request {
+         @apply pt-12;
+    }
+     .footer-content {
+         @apply mx-auto flex max-w-[1280px] flex-col gap-8;
+    }
+     .footer-columns {
+         @apply flex flex-col items-start justify-between gap-10 md:flex-row;
+    }
+     .footer-info {
+         @apply flex max-w-[400px] flex-col gap-4;
+    }
+     .footer-info-header {
+         @apply flex items-center gap-4;
+    }
+     .footer-logo {
+         @apply size-[60px] rounded-full object-cover;
+    }
+     .footer-title {
+         @apply text-sm font-bold;
+    }
+     .footer-subtitle {
+         @apply text-xs font-regular text-[#b2dfdb];
+    }
+     .footer-description {
+         @apply text-[13px] font-regular leading-normal text-[#b2dfdb];
+    }
+     .footer-resources {
+         @apply grid grid-cols-2 gap-8 sm:gap-16;
+    }
+     .footer-link-group {
+         @apply flex w-auto flex-col gap-3 sm:w-[180px];
+    }
+     .footer-heading {
+         @apply text-xs font-bold uppercase;
+    }
+     .footer-link {
+         @apply text-[13px] font-regular text-[#b2dfdb] hover:text-white;
+    }
+     .footer-divider {
+         @apply h-px w-full overflow-hidden;
+    }
+     .footer-bottom {
+         @apply flex flex-col items-start justify-between gap-4 md:flex-row md:items-center;
+    }
+     .footer-text {
+         @apply text-xs font-regular leading-normal text-[#b2dfdb];
+    }
+     .access-label {
+         @apply flex shrink-0 items-center gap-1.5 text-xs font-semi uppercase;
+    }
+}
