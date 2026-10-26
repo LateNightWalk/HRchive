@@ -1,16 +1,17 @@
-import { FormEvent, ReactNode, useMemo, useState } from "react"
+import { FormEvent, ReactNode, useMemo, useState } from "react";
 
-const A = "/assets"
+const A = "/assets";
 
-type Page = "dashboard" | "employees" | "add" | "documents" | "history" | "settings"
+type Page =
+  "dashboard" | "employees" | "add" | "documents" | "history" | "settings";
 
 type Employee = {
-  id: string
-  name: string
-  department: string
-  position: string
-  activity: string
-}
+  id: string;
+  name: string;
+  department: string;
+  position: string;
+  activity: string;
+};
 
 const employees: Employee[] = [
   {
@@ -62,7 +63,7 @@ const employees: Employee[] = [
     position: "Medical Technologist",
     activity: "May 16, 2025 · Document uploaded",
   },
-]
+];
 
 const recentActivity = [
   [
@@ -121,7 +122,7 @@ const recentActivity = [
     "04:04 AM",
     "file",
   ],
-]
+];
 
 const navItems: { page: Page; label: string; icon: string }[] = [
   { page: "dashboard", label: "Dashboard", icon: "90600.svg" },
@@ -130,10 +131,10 @@ const navItems: { page: Page; label: string; icon: string }[] = [
   { page: "documents", label: "Document Management", icon: "b71bc.svg" },
   { page: "history", label: "Activity History", icon: "b616e.svg" },
   { page: "settings", label: "Settings", icon: "6793b.svg" },
-]
+];
 
 function Icon({ file, alt = "" }: { file: string; alt?: string }) {
-  return <img className="icon" src={`${A}/${file}`} alt={alt} />
+  return <img className="icon" src={`${A}/${file}`} alt={alt} />;
 }
 
 function Header() {
@@ -169,15 +170,15 @@ function Header() {
         </div>
       </header>
     </>
-  )
+  );
 }
 
 function Sidebar({
   page,
   setPage,
 }: {
-  page: Page
-  setPage: (page: Page) => void
+  page: Page;
+  setPage: (page: Page) => void;
 }) {
   return (
     <aside className="sidebar">
@@ -201,7 +202,7 @@ function Sidebar({
         <Icon file="31aea.svg" /> Log Out
       </a>
     </aside>
-  )
+  );
 }
 
 function Footer() {
@@ -247,7 +248,7 @@ function Footer() {
         <strong>⊗ Restricted Access</strong>
       </div>
     </footer>
-  )
+  );
 }
 
 function StatCards() {
@@ -256,7 +257,7 @@ function StatCards() {
     ["Active Employees", "123", "e1b4f.svg", ""],
     ["Documents", "123", "aae3a.svg", ""],
     ["Pending Updates", "9", "86ec4.svg", "warning"],
-  ]
+  ];
   return (
     <div className="stats">
       {stats.map(([label, value, icon, kind]) => (
@@ -271,7 +272,7 @@ function StatCards() {
         </div>
       ))}
     </div>
-  )
+  );
 }
 
 function EmployeeList({
@@ -280,20 +281,20 @@ function EmployeeList({
   search,
   setSearch,
 }: {
-  selected: string | null
-  setSelected: (id: string) => void
-  search: string
-  setSearch: (value: string) => void
+  selected: string | null;
+  setSelected: (id: string) => void;
+  search: string;
+  setSearch: (value: string) => void;
 }) {
   const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase()
-    if (!query) return employees.slice(0, 6)
+    const query = search.trim().toLowerCase();
+    if (!query) return employees.slice(0, 6);
     return employees.filter((employee) =>
       `${employee.id} ${employee.name} ${employee.department}`
         .toLowerCase()
         .includes(query),
-    )
-  }, [search])
+    );
+  }, [search]);
 
   return (
     <section className="employee-list card">
@@ -340,7 +341,7 @@ function EmployeeList({
         )}
       </div>
     </section>
-  )
+  );
 }
 
 function EmployeeDetails({ employee }: { employee: Employee }) {
@@ -350,12 +351,12 @@ function EmployeeDetails({ employee }: { employee: Employee }) {
     ["8f4bb.svg", "Department", employee.department],
     ["8bd69.svg", "Position", employee.position],
     ["5c01a.svg", "Status", "Active"],
-  ]
+  ];
   const docs = [
     ["Resume.pdf", "Apr 12, 2025"],
     ["Contract.pdf", "Apr 10, 2025"],
     ["Certificate.pdf", "Mar 28, 2025"],
-  ]
+  ];
   return (
     <aside className="detail-card card">
       <div className="detail-person">
@@ -382,7 +383,7 @@ function EmployeeDetails({ employee }: { employee: Employee }) {
         ))}
       </div>
       <div className="linked-title">
-        Linked Documents <b>3</b>
+        Attached Documents <b>3</b>
       </div>
       <div className="documents">
         {docs.map(([name, date]) => (
@@ -404,17 +405,17 @@ function EmployeeDetails({ employee }: { employee: Employee }) {
         ))}
       </div>
     </aside>
-  )
+  );
 }
 
 function RecordsPage({
   initialSelected = null,
 }: {
-  initialSelected?: string | null
+  initialSelected?: string | null;
 }) {
-  const [selected, setSelected] = useState<string | null>(initialSelected)
-  const [search, setSearch] = useState("")
-  const employee = employees.find((item) => item.id === selected)
+  const [selected, setSelected] = useState<string | null>(initialSelected);
+  const [search, setSearch] = useState("");
+  const employee = employees.find((item) => item.id === selected);
   return (
     <div className="records-page">
       <div className="page-heading">
@@ -447,7 +448,7 @@ function RecordsPage({
         {employee && <EmployeeDetails employee={employee} />}
       </div>
     </div>
-  )
+  );
 }
 
 function Field({
@@ -456,10 +457,10 @@ function Field({
   type = "text",
   wide = false,
 }: {
-  label: string
-  placeholder: string
-  type?: string
-  wide?: boolean
+  label: string;
+  placeholder: string;
+  type?: string;
+  wide?: boolean;
 }) {
   return (
     <label className={wide ? "wide" : ""}>
@@ -470,15 +471,15 @@ function Field({
         required={label.includes("*")}
       />
     </label>
-  )
+  );
 }
 
 function SelectField({
   label,
   placeholder,
 }: {
-  label: string
-  placeholder: string
+  label: string;
+  placeholder: string;
 }) {
   return (
     <label>
@@ -492,7 +493,7 @@ function SelectField({
         <option>Clinical Services Department</option>
       </select>
     </label>
-  )
+  );
 }
 
 function FormSection({
@@ -500,9 +501,9 @@ function FormSection({
   icon,
   children,
 }: {
-  title: string
-  icon: string
-  children: ReactNode
+  title: string;
+  icon: string;
+  children: ReactNode;
 }) {
   return (
     <section className="form-section">
@@ -512,23 +513,23 @@ function FormSection({
       </h2>
       <div className="field-grid">{children}</div>
     </section>
-  )
+  );
 }
 
 function AddEmployee({ onClose }: { onClose: () => void }) {
-  const [saved, setSaved] = useState(false)
+  const [saved, setSaved] = useState(false);
   const submit = (event: FormEvent) => {
-    event.preventDefault()
-    setSaved(true)
-    window.setTimeout(() => setSaved(false), 3000)
-  }
+    event.preventDefault();
+    setSaved(true);
+    window.setTimeout(() => setSaved(false), 3000);
+  };
   const docs = [
     "Resume",
     "Contract",
     "Certificate",
     "Medical License",
     "Government ID",
-  ]
+  ];
   return (
     <div className="green-stage">
       <form className="employee-form card" onSubmit={submit}>
@@ -616,16 +617,16 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
         </section>
       </div>
     </div>
-  )
+  );
 }
 
 function HistoryPage({ onView }: { onView: (id: string) => void }) {
-  const [query, setQuery] = useState("")
+  const [query, setQuery] = useState("");
   const filtered = employees.filter((employee) =>
     `${employee.name} ${employee.id}`
       .toLowerCase()
       .includes(query.toLowerCase()),
-  )
+  );
   return (
     <div className="green-stage history-stage">
       <div className="history-wrap">
@@ -707,7 +708,7 @@ function HistoryPage({ onView }: { onView: (id: string) => void }) {
         </div>
       </section>
     </div>
-  )
+  );
 }
 
 function PlaceholderPage({ title }: { title: string }) {
@@ -718,23 +719,21 @@ function PlaceholderPage({ title }: { title: string }) {
           <Icon file="aae3a.svg" />
         </span>
         <h1>{title}</h1>
-        <p>
-          Placeholder palang
-        </p>
+        <p>Placeholder palang</p>
       </div>
     </div>
-  )
+  );
 }
 
 export default function App() {
-  const [page, setPage] = useState<Page>("dashboard")
-  const [detailEmployee, setDetailEmployee] = useState<string | null>(null)
-  const showShell = page !== "add" && page !== "history"
+  const [page, setPage] = useState<Page>("dashboard");
+  const [detailEmployee, setDetailEmployee] = useState<string | null>(null);
+  const showShell = page !== "add" && page !== "history";
   const navigate = (next: Page) => {
-    setPage(next)
-    if (next !== "employees") setDetailEmployee(null)
-    window.scrollTo({ top: 0, behavior: "smooth" })
-  }
+    setPage(next);
+    if (next !== "employees") setDetailEmployee(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
     <div className="app">
@@ -763,8 +762,8 @@ export default function App() {
       ) : (
         <HistoryPage
           onView={(id) => {
-            setDetailEmployee(id)
-            navigate("employees")
+            setDetailEmployee(id);
+            navigate("employees");
           }}
         />
       )}
@@ -774,5 +773,5 @@ export default function App() {
         </button>
       )}
     </div>
-  )
+  );
 }
