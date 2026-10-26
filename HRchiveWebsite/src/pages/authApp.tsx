@@ -138,8 +138,8 @@ function LoginForm({ onRequest }: { onRequest: () => void }) {
 
       <div className="form-fields">
         <Field
-          label="Employee ID or DOH Email"
-          name="username"
+          label="Email address"
+          name="email"
           placeholder="e.g. EMP-2025-1049"
         />
 
