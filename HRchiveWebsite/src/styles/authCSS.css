@@ -46,7 +46,7 @@
          -webkit-tap-highlight-color: transparent;
     }
 }
-/* Fonts */
+
  @utility font-bold {
      font-family: "Inter:Bold", Arial, sans-serif;
      font-weight: 700;
@@ -67,7 +67,7 @@
      font-family: "Inter:Semi Bold", Arial, sans-serif;
      font-weight: 600;
 }
-/* Page */
+
  @layer components {
      .page {
          @apply flex min-h-dvh flex-col bg-[#f4f7f5];
@@ -75,7 +75,6 @@
      .content {
          @apply flex flex-1 items-center justify-center px-5 py-12;
     }
-    /* Header */
      .topbar {
          @apply border-b border-[#c2d1c8] bg-[#e6ece9] px-5 py-2 sm:px-8 lg:px-20;
     }
@@ -195,7 +194,6 @@
      .notice-text {
          @apply text-xs font-medium leading-[1.4] text-[#0f5b3c];
     }
-    /* Footer */
      .footer {
          @apply bg-[#0f5b3c] px-5 pb-8 pt-6 text-white sm:px-8 lg:px-20;
     }

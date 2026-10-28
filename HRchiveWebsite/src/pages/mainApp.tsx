@@ -2,8 +2,11 @@ import { FormEvent, ReactNode, useMemo, useState } from "react";
 
 const A = "/assets";
 
-type Page =
-  "dashboard" | "employees" | "add" | "documents" | "history" | "settings";
+type Page = | "dashboard" | "employees" | "add" | "documents" | "payroll" | "schedule" | "history" | "settings";
+
+type ScheduleTab = | "calendar" | "shifts" | "assign" | "requests" | "history" | "report";
+
+type Tone = "mint" | "blue" | "purple" | "yellow" | "red" | "gray";
 
 type Employee = {
   id: string;
@@ -11,6 +14,19 @@ type Employee = {
   department: string;
   position: string;
   activity: string;
+};
+
+type Stat = [label: string, value: string, icon: string, kind: string];
+
+type ShiftType = {
+  id: number;
+  name: string;
+  start: string;
+  end: string;
+  breakTime: string;
+  hours: string;
+  tone: Tone;
+  active: boolean;
 };
 
 const employees: Employee[] = [
@@ -129,8 +145,116 @@ const navItems: { page: Page; label: string; icon: string }[] = [
   { page: "employees", label: "Employees Records", icon: "ac5b0.svg" },
   { page: "add", label: "Add Employee/Record", icon: "9393c.svg" },
   { page: "documents", label: "Document Management", icon: "b71bc.svg" },
+  { page: "payroll", label: "Payroll", icon: "383b1.svg" },
+  { page: "schedule", label: "Schedule Management", icon: "36919.svg" },
   { page: "history", label: "Activity History", icon: "b616e.svg" },
   { page: "settings", label: "Settings", icon: "6793b.svg" },
+];
+
+const departments = [
+  "Medical Services Department",
+  "Administrative Department",
+  "Clinical Services Department",
+];
+
+const recordStats: Stat[] = [
+  ["Total Employees", "123", "a377b.svg", ""],
+  ["Active Employees", "123", "e1b4f.svg", ""],
+  ["Documents", "123", "aae3a.svg", ""],
+  ["Pending Updates", "9", "86ec4.svg", "warning"],
+];
+
+const scheduleStats: Stat[] = [
+  ["Total Employees", "123", "a377b.svg", ""],
+  ["Scheduled This Week", "123", "36919.svg", ""],
+  ["Unfilled Shifts", "123", "aae3a.svg", "warning"],
+  ["Pending Request", "9", "86ec4.svg", "warning"],
+];
+
+const scheduleTabs: { id: ScheduleTab; label: string; icon: string }[] = [
+  { id: "calendar", label: "Schedule Calendar", icon: "69e78.svg" },
+  { id: "shifts", label: "Shift Types", icon: "eaa05.svg" },
+  { id: "assign", label: "Assign Shifts", icon: "11617.svg" },
+  { id: "requests", label: "Shift Change Request", icon: "79399.svg" },
+  { id: "history", label: "Schedule History", icon: "96d16.svg" },
+  { id: "report", label: "Schedule Report", icon: "b0040.svg" },
+];
+
+const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+const dayShifts: [string, Tone][] = [
+  ["Morning", "mint"],
+  ["Afternoon", "blue"],
+  ["Night", "purple"],
+  ["Rest Day", "yellow"],
+  ["Leave", "red"],
+];
+
+const tones: Tone[] = ["mint", "blue", "purple", "yellow", "red", "gray"];
+
+const breakOptions = ["No break", "30 minutes", "1 hour"];
+
+const initialShifts: ShiftType[] = [
+  {
+    id: 1,
+    name: "Morning Shift",
+    start: "6:00 AM",
+    end: "2:00 PM",
+    breakTime: "1 hour",
+    hours: "8 hours",
+    tone: "mint",
+    active: true,
+  },
+  {
+    id: 2,
+    name: "Afternoon Shift",
+    start: "2:00 PM",
+    end: "10:00 PM",
+    breakTime: "1 hour",
+    hours: "8 hours",
+    tone: "blue",
+    active: true,
+  },
+  {
+    id: 3,
+    name: "Night Shift",
+    start: "10:00 PM",
+    end: "6:00 AM",
+    breakTime: "1 hour",
+    hours: "8 hours",
+    tone: "purple",
+    active: true,
+  },
+  {
+    id: 4,
+    name: "Rotating Shift",
+    start: "8:00 AM",
+    end: "4:00 PM",
+    breakTime: "1 hour",
+    hours: "8 hours",
+    tone: "yellow",
+    active: true,
+  },
+  {
+    id: 5,
+    name: "On-Call",
+    start: "12:00 AM",
+    end: "11:59 PM",
+    breakTime: "–",
+    hours: "24 hours",
+    tone: "red",
+    active: true,
+  },
+  {
+    id: 6,
+    name: "Training Shift",
+    start: "9:00 AM",
+    end: "5:00 PM",
+    breakTime: "1 hour",
+    hours: "8 hours",
+    tone: "gray",
+    active: false,
+  },
 ];
 
 function Icon({ file, alt = "" }: { file: string; alt?: string }) {
@@ -152,16 +276,18 @@ function Header() {
         </div>
       </div>
       <header className="site-header">
-        <div className="brand">
+        <div className="agency-info">
           <img
-            className="brand-seal"
+            className="agency-logo"
             src={`${A}/018a4.png`}
             alt="Treatment and Rehabilitation Center Tagaytay seal"
           />
-          <div>
-            <span>Republic of the Philippines</span>
-            <strong>Department of Health</strong>
-            <small>Treatment and Rehabilitation Center - Tagaytay City</small>
+          <div className="agency-text">
+            <span className="agency-label">Republic of the Philippines</span>
+            <strong className="agency-name">Department of Health</strong>
+            <small className="agency-subtitle">
+              Treatment and Rehabilitation Center - Tagaytay City
+            </small>
           </div>
         </div>
         <div className="system-tag">
@@ -209,7 +335,7 @@ function Footer() {
   return (
     <footer>
       <div className="footer-main">
-        <div className="footer-brand">
+        <div className="footer-agency">
           <img src={`${A}/018a4.png`} alt="" />
           <div>
             <strong>Department of Health</strong>
@@ -251,13 +377,7 @@ function Footer() {
   );
 }
 
-function StatCards() {
-  const stats = [
-    ["Total Employees", "123", "a377b.svg", ""],
-    ["Active Employees", "123", "e1b4f.svg", ""],
-    ["Documents", "123", "aae3a.svg", ""],
-    ["Pending Updates", "9", "86ec4.svg", "warning"],
-  ];
+function StatCards({ stats = recordStats }: { stats?: Stat[] }) {
   return (
     <div className="stats">
       {stats.map(([label, value, icon, kind]) => (
@@ -454,11 +574,13 @@ function RecordsPage({
 function Field({
   label,
   placeholder,
+  name,
   type = "text",
   wide = false,
 }: {
   label: string;
   placeholder: string;
+  name?: string;
   type?: string;
   wide?: boolean;
 }) {
@@ -466,6 +588,7 @@ function Field({
     <label className={wide ? "wide" : ""}>
       <span>{label}</span>
       <input
+        name={name}
         type={type}
         placeholder={placeholder}
         required={label.includes("*")}
@@ -477,20 +600,26 @@ function Field({
 function SelectField({
   label,
   placeholder,
+  name,
+  options = departments,
+  wide = false,
 }: {
   label: string;
   placeholder: string;
+  name?: string;
+  options?: string[];
+  wide?: boolean;
 }) {
   return (
-    <label>
+    <label className={wide ? "wide" : ""}>
       <span>{label}</span>
-      <select defaultValue="" required>
+      <select name={name} defaultValue="" required={label.includes("*")}>
         <option value="" disabled>
           {placeholder}
         </option>
-        <option>Medical Services Department</option>
-        <option>Administrative Department</option>
-        <option>Clinical Services Department</option>
+        {options.map((option) => (
+          <option key={option}>{option}</option>
+        ))}
       </select>
     </label>
   );
@@ -531,90 +660,104 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
     "Government ID",
   ];
   return (
-    <div className="green-stage">
-      <form className="employee-form card" onSubmit={submit}>
-        <FormSection title="Basic Information" icon="a7bbf.svg">
-          <Field label="Employee ID*" placeholder="Enter employee ID" />
-          <Field label="First Name*" placeholder="Enter first name" />
-          <Field label="Last Name*" placeholder="Enter last name" />
-          <Field label="Middle Name*" placeholder="Enter middle name" />
-          <SelectField label="Suffix*" placeholder="Select suffix" />
-          <Field label="Date of Birth*" placeholder="mm/dd/yyyy" type="date" />
-        </FormSection>
-        <FormSection title="Job Information" icon="801ad.svg">
-          <SelectField label="Department*" placeholder="Select department" />
-          <SelectField label="Position*" placeholder="Select position" />
-          <SelectField label="Employment Status*" placeholder="Select status" />
-          <Field label="Date Hired*" placeholder="mm/dd/yyyy" type="date" />
-        </FormSection>
-        <FormSection title="Contact Information" icon="2ea4e.svg">
-          <Field
-            label="Email Address*"
-            placeholder="Enter email"
-            type="email"
-          />
-          <Field
-            label="Contact Number*"
-            placeholder="Enter contact number"
-            type="tel"
-          />
-        </FormSection>
-        <FormSection title="Address Information" icon="602dd.svg">
-          <Field label="Address*" placeholder="Enter complete address" wide />
-          <Field label="City*" placeholder="Enter city" />
-          <SelectField label="Province*" placeholder="Select province" />
-          <Field label="ZIP Code*" placeholder="Enter ZIP code" />
-        </FormSection>
-        <div className="form-actions">
-          <button type="button" onClick={onClose}>
-            Close
-          </button>
-          <button className="primary" type="submit">
-            <Icon file="229e1.svg" /> Save Employee
-          </button>
+    <div className="page-wrap">
+      <div className="page-heading compact">
+        <div>
+          <h1>Add Employee/Records</h1>
         </div>
-        {saved && (
-          <div className="toast" role="status">
-            Employee record saved successfully.
+      </div>
+      <div className="form-layout">
+        <form className="employee-form card" onSubmit={submit}>
+          <FormSection title="Basic Information" icon="a7bbf.svg">
+            <Field label="Employee ID*" placeholder="Enter employee ID" />
+            <Field label="First Name*" placeholder="Enter first name" />
+            <Field label="Last Name*" placeholder="Enter last name" />
+            <Field label="Middle Name*" placeholder="Enter middle name" />
+            <SelectField label="Suffix*" placeholder="Select suffix" />
+            <Field
+              label="Date of Birth*"
+              placeholder="mm/dd/yyyy"
+              type="date"
+            />
+          </FormSection>
+          <FormSection title="Job Information" icon="801ad.svg">
+            <SelectField label="Department*" placeholder="Select department" />
+            <SelectField label="Position*" placeholder="Select position" />
+            <SelectField
+              label="Employment Status*"
+              placeholder="Select status"
+            />
+            <Field label="Date Hired*" placeholder="mm/dd/yyyy" type="date" />
+          </FormSection>
+          <FormSection title="Contact Information" icon="2ea4e.svg">
+            <Field
+              label="Email Address*"
+              placeholder="Enter email"
+              type="email"
+            />
+            <Field
+              label="Contact Number*"
+              placeholder="Enter contact number"
+              type="tel"
+            />
+          </FormSection>
+          <FormSection title="Address Information" icon="602dd.svg">
+            <Field label="Address*" placeholder="Enter complete address" wide />
+            <Field label="City*" placeholder="Enter city" />
+            <SelectField label="Province*" placeholder="Select province" />
+            <Field label="ZIP Code*" placeholder="Enter ZIP code" />
+          </FormSection>
+          <div className="form-actions">
+            <button type="button" onClick={onClose}>
+              Close
+            </button>
+            <button className="primary" type="submit">
+              <Icon file="229e1.svg" /> Save Employee
+            </button>
           </div>
-        )}
-      </form>
-      <div className="form-side">
-        <section className="profile-upload card">
-          <h2>
-            <Icon file="51766.svg" /> Profile Image
-          </h2>
-          <label>
-            <span className="profile-placeholder">
-              <Icon file="6d2d1.svg" />
-            </span>
-            <input type="file" accept="image/png,image/jpeg" />
-            <b>
-              <Icon file="15213.svg" /> Upload Image
-            </b>
-          </label>
-          <small>Supported formats: JPG, PNG (Max 2MB)</small>
-        </section>
-        <section className="required-docs card">
-          <h2>
-            <Icon file="1cc19.svg" /> Required Documents
-          </h2>
-          {docs.map((doc) => (
-            <div key={doc}>
-              <span className="doc-icon">
-                <Icon file="e1322.svg" />
-              </span>
-              <span>
-                <strong>{doc}</strong>
-                <small>PDF, DOC, DOCX (Max 5MB)</small>
-              </span>
-              <label>
-                <input type="file" />
-                <Icon file="048d9.svg" /> Upload
-              </label>
+          {saved && (
+            <div className="toast" role="status">
+              Employee record saved successfully.
             </div>
-          ))}
-        </section>
+          )}
+        </form>
+        <div className="form-side">
+          <section className="profile-upload card">
+            <h2>
+              <Icon file="51766.svg" /> Profile Image
+            </h2>
+            <label>
+              <span className="profile-placeholder">
+                <Icon file="6d2d1.svg" />
+              </span>
+              <input type="file" accept="image/png,image/jpeg" />
+              <b>
+                <Icon file="15213.svg" /> Upload Image
+              </b>
+            </label>
+            <small>Supported formats: JPG, PNG (Max 2MB)</small>
+          </section>
+          <section className="required-docs card">
+            <h2>
+              <Icon file="1cc19.svg" /> Required Documents
+            </h2>
+            {docs.map((doc) => (
+              <div key={doc}>
+                <span className="doc-icon">
+                  <Icon file="e1322.svg" />
+                </span>
+                <span>
+                  <strong>{doc}</strong>
+                  <small>PDF, DOC, DOCX (Max 5MB)</small>
+                </span>
+                <label>
+                  <input type="file" />
+                  <Icon file="048d9.svg" /> Upload
+                </label>
+              </div>
+            ))}
+          </section>
+        </div>
       </div>
     </div>
   );
@@ -628,85 +771,428 @@ function HistoryPage({ onView }: { onView: (id: string) => void }) {
       .includes(query.toLowerCase()),
   );
   return (
-    <div className="green-stage history-stage">
-      <div className="history-wrap">
-        <div className="history-filters card">
-          <label>
-            <Icon file="69229.svg" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by name, ID, or document..."
-            />
-          </label>
-          <select>
-            <option>All Activities</option>
-            <option>Document Uploaded</option>
-            <option>Information Updated</option>
-          </select>
-          <button>
-            <Icon file="29ff0.svg" /> View Calendar⌄
-          </button>
+    <div className="page-wrap">
+      <div className="page-heading compact">
+        <div>
+          <h1>View History</h1>
         </div>
-        <section className="activity-log card">
-          <header>
-            <h2>
-              <Icon file="c4d94.svg" /> Employee Activity Log
-            </h2>
-            <span>Recent⌄</span>
-          </header>
-          <div className="activity-list">
-            {filtered.map((employee) => (
-              <div className="activity-employee" key={employee.id}>
-                <span className="avatar">
-                  <Icon file="06b68.svg" />
-                </span>
-                <span>
-                  <small>{employee.id}</small>
-                  <strong>{employee.name}</strong>
-                  <span>
-                    {employee.department} · {employee.position}
+      </div>
+      <div className="history-grid">
+        <div className="history-wrap">
+          <div className="history-filters card">
+            <label>
+              <Icon file="69229.svg" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search by name, ID, or document..."
+              />
+            </label>
+            <select>
+              <option>All Activities</option>
+              <option>Document Uploaded</option>
+              <option>Information Updated</option>
+            </select>
+            <button>
+              <Icon file="29ff0.svg" /> View Calendar⌄
+            </button>
+          </div>
+          <section className="activity-log card">
+            <header>
+              <h2>
+                <Icon file="c4d94.svg" /> Employee Activity Log
+              </h2>
+              <span>Recent⌄</span>
+            </header>
+            <div className="activity-list">
+              {filtered.map((employee) => (
+                <div className="activity-employee" key={employee.id}>
+                  <span className="avatar">
+                    <Icon file="06b68.svg" />
                   </span>
-                  <em>Last activity: {employee.activity}</em>
+                  <span>
+                    <small>{employee.id}</small>
+                    <strong>{employee.name}</strong>
+                    <span>
+                      {employee.department} · {employee.position}
+                    </span>
+                    <em>Last activity: {employee.activity}</em>
+                  </span>
+                  <button onClick={() => onView(employee.id)}>
+                    View Details ›
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+        <section className="timeline card">
+          <h2>Recent Activity Timeline</h2>
+          <div>
+            {recentActivity.map(([title, person, detail, date, time, type]) => (
+              <article key={`${title}-${person}`}>
+                <span className="timeline-icon">
+                  <Icon
+                    file={
+                      type === "edit"
+                        ? "c1761.svg"
+                        : type === "trash"
+                          ? "3cc32.svg"
+                          : "c2673.svg"
+                    }
+                  />
                 </span>
-                <button onClick={() => onView(employee.id)}>
-                  View Details ›
-                </button>
-              </div>
+                <p>
+                  <strong>{title}</strong>
+                  <b>{person}</b>
+                  <span>{detail}</span>
+                </p>
+                <time>
+                  {date}
+                  <br />
+                  {time}
+                </time>
+              </article>
             ))}
           </div>
         </section>
       </div>
-      <section className="timeline card">
-        <h2>Recent Activity Timeline</h2>
-        <div>
-          {recentActivity.map(([title, person, detail, date, time, type]) => (
-            <article key={`${title}-${person}`}>
-              <span className="timeline-icon">
-                <Icon
-                  file={
-                    type === "edit"
-                      ? "c1761.svg"
-                      : type === "trash"
-                        ? "3cc32.svg"
-                        : "c2673.svg"
-                  }
-                />
-              </span>
-              <p>
-                <strong>{title}</strong>
-                <b>{person}</b>
-                <span>{detail}</span>
-              </p>
-              <time>
-                {date}
-                <br />
-                {time}
-              </time>
-            </article>
+    </div>
+  );
+}
+
+function SchedulePerson({ name, detail }: { name: string; detail: string }) {
+  return (
+    <div className="schedule-person">
+      <span className="mini-avatar">
+        <Icon file="35a49.svg" />
+      </span>
+      <span>
+        <strong>{name}</strong>
+        <small>{detail}</small>
+      </span>
+    </div>
+  );
+}
+
+function ScheduleCalendar() {
+  const [view, setView] = useState("Weekly");
+  const filters = [
+    ["Departments", "All Departments"],
+    ["Employee", "All Employees"],
+    ["Shift Type", "All Shift Types"],
+  ];
+  return (
+    <>
+      <StatCards stats={scheduleStats} />
+      <section className="calendar-card card">
+        <div className="calendar-filters">
+          {filters.map(([label, all]) => (
+            <label key={label}>
+              <span>{label}</span>
+              <select>
+                <option>{all}</option>
+              </select>
+            </label>
           ))}
+          <label className="date-range">
+            <span>Date Range</span>
+            <input value="Apr 21, 2025 – Apr 27, 2025" readOnly />
+          </label>
+          <div className="view-toggle">
+            {["Daily", "Weekly", "Monthly"].map((option) => (
+              <button
+                key={option}
+                className={view === option ? "active" : ""}
+                onClick={() => setView(option)}
+                type="button"
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="legend">
+          {dayShifts.map(([label, tone]) => (
+            <span key={label}>
+              <i className={`color-dot tone-${tone}`} />
+              {label}
+            </span>
+          ))}
+          <button type="button">+ Add Schedule</button>
+          <button className="primary" type="button">
+            Publish Schedule
+          </button>
+        </div>
+        <div className="schedule-content">
+          <div className="schedule-table">
+            <h3>
+              <Icon file="36919.svg" /> Weekly Schedule
+            </h3>
+            <div className="schedule-grid">
+              <div className="schedule-row schedule-head">
+                <b>Employee</b>
+                {weekDays.map((day, index) => (
+                  <span key={day}>
+                    {day}
+                    <small>Apr {21 + index}</small>
+                  </span>
+                ))}
+              </div>
+              {employees.map((employee, row) => (
+                <div className="schedule-row" key={employee.id}>
+                  <SchedulePerson
+                    name={employee.name}
+                    detail={employee.position}
+                  />
+                  {weekDays.map((day, col) => {
+                    const [label, tone] = dayShifts[(row + col) % 5];
+                    return (
+                      <span className={`shift tone-${tone}`} key={day}>
+                        {label}
+                      </span>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
+          <aside className="on-duty">
+            <h3>
+              <Icon file="36919.svg" /> Employees on Duty{" "}
+              <span>18 scheduled</span>
+            </h3>
+            {employees.map((employee, index) => {
+              const [label, tone] = dayShifts[index % 3];
+              return (
+                <div className="on-duty-row" key={employee.id}>
+                  <SchedulePerson
+                    name={employee.name}
+                    detail={employee.department}
+                  />
+                  <span className={`shift tone-${tone}`}>{label}</span>
+                </div>
+              );
+            })}
+            <button type="button">View All Scheduled Employees</button>
+          </aside>
         </div>
       </section>
+    </>
+  );
+}
+
+function ShiftTypes() {
+  const [shifts, setShifts] = useState(initialShifts);
+  const [tone, setTone] = useState<Tone>("mint");
+  const [search, setSearch] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  const visible = shifts.filter((shift) =>
+    shift.name.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const text = (key: string) => String(data.get(key) ?? "");
+    setShifts((current) => [
+      ...current,
+      {
+        id: Date.now(),
+        name: text("name"),
+        start: text("start"),
+        end: text("end"),
+        breakTime: text("breakTime"),
+        hours: text("hours"),
+        tone,
+        active: text("status") !== "Inactive",
+      },
+    ]);
+    form.reset();
+    setTone("mint");
+    setSaved(true);
+    window.setTimeout(() => setSaved(false), 3000);
+  };
+
+  return (
+    <div className="shift-layout">
+      <section className="shift-list card">
+        <div className="title-row">
+          <div>
+            <h2>
+              <Icon file="eaa05.svg" />
+              Shift Types
+            </h2>
+            <p>Create and manage shift types used for employee scheduling.</p>
+          </div>
+          <label>
+            <Icon file="69229.svg" />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search shift type..."
+            />
+          </label>
+        </div>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                {[
+                  "Shift Time",
+                  "Start Time",
+                  "End Time",
+                  "Break Time",
+                  "Total Hours",
+                  "Color",
+                  "Status",
+                  "Action",
+                ].map((heading) => (
+                  <th key={heading}>{heading}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((shift) => (
+                <tr key={shift.id}>
+                  <td>{shift.name}</td>
+                  <td>{shift.start}</td>
+                  <td>{shift.end}</td>
+                  <td>{shift.breakTime}</td>
+                  <td>{shift.hours}</td>
+                  <td>
+                    <i className={`color-block tone-${shift.tone}`} />
+                  </td>
+                  <td>
+                    <span className={`status ${shift.active ? "" : "inactive"}`}>
+                      {shift.active ? "Active" : "Inactive"}
+                    </span>
+                  </td>
+                  <td className="row-actions">
+                    <button aria-label={`Edit ${shift.name}`} type="button">
+                      <Icon file="c1761.svg" />
+                    </button>
+                    <button
+                      aria-label={`Delete ${shift.name}`}
+                      onClick={() =>
+                        setShifts((current) =>
+                          current.filter((item) => item.id !== shift.id),
+                        )
+                      }
+                      type="button"
+                    >
+                      <Icon file="3cc32.svg" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {visible.length === 0 && (
+            <p className="empty">No shift types match your search.</p>
+          )}
+        </div>
+      </section>
+
+      <form className="shift-form card" onSubmit={submit}>
+        <h2>＋ Add New Shift Type</h2>
+        <div className="field-grid">
+          <Field
+            label="Shift Name*"
+            name="name"
+            placeholder="Enter shift name"
+            wide
+          />
+          <Field label="Start Time*" name="start" placeholder="08:00 AM" />
+          <Field label="End Time*" name="end" placeholder="02:00 PM" />
+          <SelectField
+            label="Break Duration*"
+            name="breakTime"
+            options={breakOptions}
+            placeholder="Select break"
+          />
+          <Field label="Total Hours*" name="hours" placeholder="8 hours" />
+          <div className="swatch-field">
+            <span>Shift Color*</span>
+            <div className="swatches">
+              {tones.map((item) => (
+                <button
+                  aria-label={`${item} color`}
+                  aria-pressed={tone === item}
+                  className={`swatch tone-${item} ${
+                    tone === item ? "selected" : ""
+                  }`}
+                  key={item}
+                  onClick={() => setTone(item)}
+                  type="button"
+                />
+              ))}
+            </div>
+          </div>
+          <SelectField
+            label="Status*"
+            name="status"
+            options={["Active", "Inactive"]}
+            placeholder="Select status"
+            wide
+          />
+          <label className="wide">
+            <span>Description (Optional)</span>
+            <textarea
+              name="description"
+              placeholder="Enter description or notes about this shift..."
+            />
+          </label>
+        </div>
+        <div className="form-actions">
+          <button onClick={() => setTone("mint")} type="reset">
+            Cancel
+          </button>
+          <button className="primary" type="submit">
+            <Icon file="229e1.svg" /> Save Shift Type
+          </button>
+        </div>
+        {saved && (
+          <div className="toast" role="status">
+            Shift type saved successfully.
+          </div>
+        )}
+      </form>
+    </div>
+  );
+}
+
+function SchedulePage() {
+  const [tab, setTab] = useState<ScheduleTab>("calendar");
+  const current = scheduleTabs.find((item) => item.id === tab);
+  return (
+    <div className="page-wrap">
+      <div className="page-heading compact">
+        <div>
+          <h1>Schedule Management</h1>
+        </div>
+      </div>
+      <div className="schedule-tabs" role="tablist">
+        {scheduleTabs.map((item) => (
+          <button
+            aria-selected={tab === item.id}
+            className={tab === item.id ? "active" : ""}
+            key={item.id}
+            onClick={() => setTab(item.id)}
+            role="tab"
+          >
+            <Icon file={item.icon} />
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {tab === "calendar" && <ScheduleCalendar />}
+      {tab === "shifts" && <ShiftTypes />}
+      {tab !== "calendar" && tab !== "shifts" && (
+        <PlaceholderPage title={current?.label ?? "Schedule"} />
+      )}
     </div>
   );
 }
@@ -728,7 +1214,6 @@ function PlaceholderPage({ title }: { title: string }) {
 export default function App() {
   const [page, setPage] = useState<Page>("dashboard");
   const [detailEmployee, setDetailEmployee] = useState<string | null>(null);
-  const showShell = page !== "add" && page !== "history";
   const navigate = (next: Page) => {
     setPage(next);
     if (next !== "employees") setDetailEmployee(null);
@@ -737,41 +1222,34 @@ export default function App() {
 
   return (
     <div className="app">
-      {showShell && <Header />}
-      {showShell ? (
-        <>
-          <div className="portal-body">
-            <Sidebar page={page} setPage={navigate} />
-            <main>
-              {(page === "dashboard" || page === "employees") && (
-                <RecordsPage
-                  key={detailEmployee ?? page}
-                  initialSelected={detailEmployee}
-                />
-              )}
-              {page === "documents" && (
-                <PlaceholderPage title="Document Management" />
-              )}
-              {page === "settings" && <PlaceholderPage title="Settings" />}
-            </main>
-          </div>
-          <Footer />
-        </>
-      ) : page === "add" ? (
-        <AddEmployee onClose={() => navigate("dashboard")} />
-      ) : (
-        <HistoryPage
-          onView={(id) => {
-            setDetailEmployee(id);
-            navigate("employees");
-          }}
-        />
-      )}
-      {!showShell && (
-        <button className="floating-back" onClick={() => navigate("dashboard")}>
-          ← Back to portal
-        </button>
-      )}
+      <Header />
+      <div className="portal-body">
+        <Sidebar page={page} setPage={navigate} />
+        <main>
+          {(page === "dashboard" || page === "employees") && (
+            <RecordsPage
+              key={detailEmployee ?? page}
+              initialSelected={detailEmployee}
+            />
+          )}
+          {page === "add" && <AddEmployee onClose={() => navigate("dashboard")} />}
+          {page === "schedule" && <SchedulePage />}
+          {page === "history" && (
+            <HistoryPage
+              onView={(id) => {
+                setDetailEmployee(id);
+                navigate("employees");
+              }}
+            />
+          )}
+          {page === "documents" && (
+            <PlaceholderPage title="Document Management" />
+          )}
+          {page === "payroll" && <PlaceholderPage title="Payroll" />}
+          {page === "settings" && <PlaceholderPage title="Settings" />}
+        </main>
+      </div>
+      <Footer />
     </div>
   );
 }

@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="64" height="82.6667" viewBox="0 0 64 82.6667" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Frame">
+<mask id="path-1-inside-1_0_37" fill="white">
+<path d="M0 0H64V82.6667H0V0Z"/>
+</mask>
+<path d="M64 0H63V82.6667H64H65V0H64Z" fill="#EDF3F3" mask="url(#path-1-inside-1_0_37)"/>
+<path id="Rectangle" d="M17 32.3334C17 29.0197 19.6863 26.3334 23 26.3334H40C43.3137 26.3334 46 29.0197 46 32.3334V49.3334C46 52.6471 43.3137 55.3334 40 55.3334H23C19.6863 55.3334 17 52.6471 17 49.3334V32.3334Z" fill="#91B8FF"/>
+</g>
+</svg>
