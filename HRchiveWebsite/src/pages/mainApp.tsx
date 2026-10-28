@@ -261,43 +261,59 @@ function Icon({ file, alt = "" }: { file: string; alt?: string }) {
   return <img className="icon" src={`${A}/${file}`} alt={alt} />;
 }
 
+
 function Header() {
   return (
     <>
-      <div className="gov-ribbon">
-        <div>
-          <Icon file="7343e.svg" /> Treatment and Rehabilitation Center -
-          Tagaytay City
+      <div className="topbar">
+        <div className="topbar-content">
+          <Icon file="7343e.svg" />
+          <p className="topbar-label">
+            Treatment and Rehabilitation Center - Tagaytay City
+          </p>
         </div>
+
         <div className="auth-links">
           <a href="/login">Log in</a>
           <span aria-hidden="true">•</span>
           <a href="/register">Register</a>
         </div>
       </div>
-      <header className="site-header">
-        <div className="agency-info">
-          <img
-            className="agency-logo"
-            src={`${A}/018a4.png`}
-            alt="Treatment and Rehabilitation Center Tagaytay seal"
-          />
-          <div className="agency-text">
-            <span className="agency-label">Republic of the Philippines</span>
-            <strong className="agency-name">Department of Health</strong>
-            <small className="agency-subtitle">
-              Treatment and Rehabilitation Center - Tagaytay City
-            </small>
+
+      <header className="header">
+        <div className="header-content">
+          <div className="agency-info">
+            <img
+              className="agency-logo"
+              src={`${A}/018a4.png`}
+              alt="Treatment and Rehabilitation Center Tagaytay seal"
+            />
+
+            <div className="agency-text">
+              <p className="agency-label">
+                Republic of the Philippines
+              </p>
+              <p className="agency-name">
+                Department of Health
+              </p>
+              <p className="agency-subtitle">
+                Treatment and Rehabilitation Center - Tagaytay City
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="system-tag">
-          <b>Employee Portal</b>
-          <span>Secure Administrator Workspace</span>
+
+          <div className="header-info">
+            <span className="header-badge">Employee Portal</span>
+            <p className="muted-text">
+              Secure Administrator Workspace
+            </p>
+          </div>
         </div>
       </header>
     </>
   );
 }
+
 
 function Sidebar({
   page,
