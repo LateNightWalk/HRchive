@@ -2,9 +2,18 @@ import { FormEvent, ReactNode, useMemo, useState } from "react";
 
 const A = "/assets";
 
-type Page = | "dashboard" | "employees" | "add" | "documents" | "payroll" | "schedule" | "history" | "settings";
+type Page =
+  | "dashboard"
+  | "employees"
+  | "add"
+  | "documents"
+  | "payroll"
+  | "schedule"
+  | "history"
+  | "settings";
 
-type ScheduleTab = | "calendar" | "shifts" | "assign" | "requests" | "history" | "report";
+type ScheduleTab =
+  "calendar" | "shifts" | "assign" | "requests" | "history" | "report";
 
 type Tone = "mint" | "blue" | "purple" | "yellow" | "red" | "gray";
 
@@ -261,7 +270,6 @@ function Icon({ file, alt = "" }: { file: string; alt?: string }) {
   return <img className="icon" src={`${A}/${file}`} alt={alt} />;
 }
 
-
 function Header() {
   return (
     <>
@@ -271,12 +279,6 @@ function Header() {
           <p className="topbar-label">
             Treatment and Rehabilitation Center - Tagaytay City
           </p>
-        </div>
-
-        <div className="auth-links">
-          <a href="/login">Log in</a>
-          <span aria-hidden="true">•</span>
-          <a href="/register">Register</a>
         </div>
       </div>
 
@@ -290,12 +292,8 @@ function Header() {
             />
 
             <div className="agency-text">
-              <p className="agency-label">
-                Republic of the Philippines
-              </p>
-              <p className="agency-name">
-                Department of Health
-              </p>
+              <p className="agency-label">Republic of the Philippines</p>
+              <p className="agency-name">Department of Health</p>
               <p className="agency-subtitle">
                 Treatment and Rehabilitation Center - Tagaytay City
               </p>
@@ -304,16 +302,13 @@ function Header() {
 
           <div className="header-info">
             <span className="header-badge">Employee Portal</span>
-            <p className="muted-text">
-              Secure Administrator Workspace
-            </p>
+            <p className="muted-text">Secure Administrator Workspace</p>
           </div>
         </div>
       </header>
     </>
   );
 }
-
 
 function Sidebar({
   page,
@@ -556,7 +551,7 @@ function RecordsPage({
     <div className="records-page">
       <div className="page-heading">
         <div>
-          <h1>Employee Records</h1>
+          <h1>Records Management</h1>
           <p>
             View and manage employee information and documents in a<br />{" "}
             centralized system.
@@ -1082,7 +1077,9 @@ function ShiftTypes() {
                     <i className={`color-block tone-${shift.tone}`} />
                   </td>
                   <td>
-                    <span className={`status ${shift.active ? "" : "inactive"}`}>
+                    <span
+                      className={`status ${shift.active ? "" : "inactive"}`}
+                    >
                       {shift.active ? "Active" : "Inactive"}
                     </span>
                   </td>
@@ -1248,7 +1245,9 @@ export default function App() {
               initialSelected={detailEmployee}
             />
           )}
-          {page === "add" && <AddEmployee onClose={() => navigate("dashboard")} />}
+          {page === "add" && (
+            <AddEmployee onClose={() => navigate("dashboard")} />
+          )}
           {page === "schedule" && <SchedulePage />}
           {page === "history" && (
             <HistoryPage
