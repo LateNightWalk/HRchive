@@ -683,8 +683,8 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
             <Field label="Employee ID*" placeholder="Enter employee ID" />
             <Field label="First Name*" placeholder="Enter first name" />
             <Field label="Last Name*" placeholder="Enter last name" />
-            <Field label="Middle Name*" placeholder="Enter middle name" />
-            <SelectField label="Suffix*" placeholder="Select suffix" />
+            <Field label="Middle Name" placeholder="Enter middle name" />
+            <SelectField label="Suffix" placeholder="Select suffix" />
             <Field
               label="Date of Birth*"
               placeholder="mm/dd/yyyy"
