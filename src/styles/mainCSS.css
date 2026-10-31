@@ -1295,7 +1295,7 @@ footer {
 .schedule-tabs {
   margin: 0 8px 14px;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 12px;
 }
 .schedule-tabs button {
@@ -1743,7 +1743,6 @@ footer {
      color: #cf0e12;
 }
  
-/* ---------- shared ---------- */
  .sched-pane {
      font-size: 12px;
 }
@@ -1858,7 +1857,6 @@ footer {
      font-size: 8px;
 }
  
-/* ---------- Assign Shifts ---------- */
  .assign-layout {
      margin: 0 8px;
      display: grid;
@@ -2118,7 +2116,6 @@ footer {
      border-top: 1px solid #e6e6e6;
 }
  
-/* ---------- Shift Change Request / Schedule History ---------- */
  .data-layout {
      margin: 0 8px;
      display: grid;

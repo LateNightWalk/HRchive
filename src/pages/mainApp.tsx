@@ -20,7 +20,8 @@ type Page =
   | "settings";
 
 type ScheduleTab =
-  "calendar" | "shifts" | "assign" | "requests" | "history" | "report";
+  //"calendar" | "shifts" | "assign" | "requests" | "history" | "report";  
+  "calendar" | "shifts" | "assign" | "history" | "report";
 
 type Tone = "mint" | "blue" | "purple" | "yellow" | "red" | "gray";
 
@@ -154,12 +155,12 @@ const scheduleStats: Stat[] = [
   ["Pending Request", "9", "86ec4.svg", "warning"],
 ];
 
-const requestStats: Stat[] = [
-  ["Total Request", "12", "ca0c3.svg", ""],
-  ["Pending", "3", "685ad.svg", "warning"],
-  ["Approved", "7", "89120.svg", "success"],
-  ["Rejected", "2", "81cff.svg", "danger"],
-];
+// const requestStats: Stat[] = [
+//   ["Total Request", "12", "ca0c3.svg", ""],
+//   ["Pending", "3", "685ad.svg", "warning"],
+//   ["Approved", "7", "89120.svg", "success"],
+//   ["Rejected", "2", "81cff.svg", "danger"],
+// ];
 
 const historyStats: Stat[] = [
   ["Total Changes", "42", "ca0c3.svg", ""],
@@ -172,7 +173,6 @@ const scheduleTabs: { id: ScheduleTab; label: string; icon: string }[] = [
   { id: "calendar", label: "Schedule Calendar", icon: "69e78.svg" },
   { id: "shifts", label: "Shift Types", icon: "eaa05.svg" },
   { id: "assign", label: "Assign Shifts", icon: "11617.svg" },
-  { id: "requests", label: "Shift Change Request", icon: "79399.svg" },
   { id: "history", label: "Schedule History", icon: "96d16.svg" },
   { id: "report", label: "Schedule Report", icon: "b0040.svg" },
 ];
@@ -289,88 +289,88 @@ const initialAssignments: Assignment[] = [
   },
 ];
 
-const shiftRequests = [
-  [
-    "Maria Santos",
-    "EMP-2025-1050",
-    "Administrative",
-    "Morning",
-    "Afternoon",
-    "Apr 23, 2025",
-    "Personal errands",
-    "Pending",
-  ],
-  [
-    "Ramon Reyes",
-    "EMP-2025-1051",
-    "Clinical Services",
-    "Night",
-    "Morning",
-    "Apr 24, 2025",
-    "Family commitment",
-    "Approved",
-  ],
-  [
-    "Liza Fernandez",
-    "EMP-2025-1052",
-    "Medical Services",
-    "Afternoon",
-    "Night",
-    "Apr 24, 2025",
-    "Health reasons",
-    "Pending",
-  ],
-  [
-    "Carlo Villanueva",
-    "EMP-2025-1053",
-    "Support Services",
-    "Morning",
-    "Afternoon",
-    "Apr 25, 2025",
-    "Cover for colleague",
-    "Rejected",
-  ],
-  [
-    "Angela Ramos",
-    "EMP-2025-1054",
-    "Administrative",
-    "Afternoon",
-    "Morning",
-    "Apr 25, 2025",
-    "Class schedule",
-    "Approved",
-  ],
-  [
-    "Mark Timario",
-    "EMP-2025-1055",
-    "Clinical Services",
-    "Night",
-    "Afternoon",
-    "Apr 26, 2025",
-    "Transportation issue",
-    "Pending",
-  ],
-  [
-    "Elaine Cruz",
-    "EMP-2025-1056",
-    "HR",
-    "Morning",
-    "Night",
-    "Apr 26, 2025",
-    "Family matter",
-    "Approved",
-  ],
-  [
-    "Juan Dela Cruz",
-    "EMP-2025-1049",
-    "Medical Services",
-    "Afternoon",
-    "Morning",
-    "Apr 27, 2025",
-    "Swap with teammate",
-    "Pending",
-  ],
-];
+// const shiftRequests = [
+//   [
+//     "Maria Santos",
+//     "EMP-2025-1050",
+//     "Administrative",
+//     "Morning",
+//     "Afternoon",
+//     "Apr 23, 2025",
+//     "Personal errands",
+//     "Pending",
+//   ],
+//   [
+//     "Ramon Reyes",
+//     "EMP-2025-1051",
+//     "Clinical Services",
+//     "Night",
+//     "Morning",
+//     "Apr 24, 2025",
+//     "Family commitment",
+//     "Approved",
+//   ],
+//   [
+//     "Liza Fernandez",
+//     "EMP-2025-1052",
+//     "Medical Services",
+//     "Afternoon",
+//     "Night",
+//     "Apr 24, 2025",
+//     "Health reasons",
+//     "Pending",
+//   ],
+//   [
+//     "Carlo Villanueva",
+//     "EMP-2025-1053",
+//     "Support Services",
+//     "Morning",
+//     "Afternoon",
+//     "Apr 25, 2025",
+//     "Cover for colleague",
+//     "Rejected",
+//   ],
+//   [
+//     "Angela Ramos",
+//     "EMP-2025-1054",
+//     "Administrative",
+//     "Afternoon",
+//     "Morning",
+//     "Apr 25, 2025",
+//     "Class schedule",
+//     "Approved",
+//   ],
+//   [
+//     "Mark Timario",
+//     "EMP-2025-1055",
+//     "Clinical Services",
+//     "Night",
+//     "Afternoon",
+//     "Apr 26, 2025",
+//     "Transportation issue",
+//     "Pending",
+//   ],
+//   [
+//     "Elaine Cruz",
+//     "EMP-2025-1056",
+//     "HR",
+//     "Morning",
+//     "Night",
+//     "Apr 26, 2025",
+//     "Family matter",
+//     "Approved",
+//   ],
+//   [
+//     "Juan Dela Cruz",
+//     "EMP-2025-1049",
+//     "Medical Services",
+//     "Afternoon",
+//     "Morning",
+//     "Apr 27, 2025",
+//     "Swap with teammate",
+//     "Pending",
+//   ],
+// ];
 
 function Icon({ file, alt = "" }: { file: string; alt?: string }) {
   return <img className="icon" src={`${A}/${file}`} alt={alt} />;
@@ -1648,151 +1648,151 @@ function TablePagination({ label, pages }: { label: string; pages: number }) {
   );
 }
 
-function RequestDetails({
-  status,
-  setStatus,
-}: {
-  status: string;
-  setStatus: (value: string) => void;
-}) {
-  return (
-    <aside className="card details">
-      <h3>
-        <Icon file="87fc5.svg" /> Request Details
-      </h3>
-      <div className="request-id">
-        <span className={`request-status ${status.toLowerCase()}`}>
-          {status}
-        </span>
-        <span>
-          Request ID: <b>REQ-2025-003</b>
-        </span>
-      </div>
-      <DetailLabel label="Employee">
-        <PersonLine name="Maria Santos" id="EMP-2025-1050" />
-      </DetailLabel>
-      <DetailLabel label="Department">Administrative</DetailLabel>
-      <DetailLabel label="Current Shift">
-        <ShiftPill shift="Morning" />
-      </DetailLabel>
-      <DetailLabel label="Requested Shift">
-        <ShiftPill shift="Afternoon" />
-      </DetailLabel>
-      <DetailLabel label="Requested Date">April 23, 2025</DetailLabel>
-      <DetailLabel label="Requested On">April 20, 2025, 10:32 AM</DetailLabel>
-      <DetailLabel label="Reason">
-        <p className="reason">
-          I have a personal appointment scheduled in the morning that I need to
-          attend. Because of this, I would like to kindly request an afternoon
-          shift instead.
-        </p>
-      </DetailLabel>
-      <div className="decision">
-        <button onClick={() => setStatus("Rejected")} type="button">
-          × &nbsp; Reject
-        </button>
-        <button
-          className="primary"
-          onClick={() => setStatus("Approved")}
-          type="button"
-        >
-          ✓ &nbsp; Approve
-        </button>
-      </div>
-    </aside>
-  );
-}
+// function RequestDetails({
+//   status,
+//   setStatus,
+// }: {
+//   status: string;
+//   setStatus: (value: string) => void;
+// }) {
+//   return (
+//     <aside className="card details">
+//       <h3>
+//         <Icon file="87fc5.svg" /> Request Details
+//       </h3>
+//       <div className="request-id">
+//         <span className={`request-status ${status.toLowerCase()}`}>
+//           {status}
+//         </span>
+//         <span>
+//           Request ID: <b>REQ-2025-003</b>
+//         </span>
+//       </div>
+//       <DetailLabel label="Employee">
+//         <PersonLine name="Maria Santos" id="EMP-2025-1050" />
+//       </DetailLabel>
+//       <DetailLabel label="Department">Administrative</DetailLabel>
+//       <DetailLabel label="Current Shift">
+//         <ShiftPill shift="Morning" />
+//       </DetailLabel>
+//       <DetailLabel label="Requested Shift">
+//         <ShiftPill shift="Afternoon" />
+//       </DetailLabel>
+//       <DetailLabel label="Requested Date">April 23, 2025</DetailLabel>
+//       <DetailLabel label="Requested On">April 20, 2025, 10:32 AM</DetailLabel>
+//       <DetailLabel label="Reason">
+//         <p className="reason">
+//           I have a personal appointment scheduled in the morning that I need to
+//           attend. Because of this, I would like to kindly request an afternoon
+//           shift instead.
+//         </p>
+//       </DetailLabel>
+//       <div className="decision">
+//         <button onClick={() => setStatus("Rejected")} type="button">
+//           × &nbsp; Reject
+//         </button>
+//         <button
+//           className="primary"
+//           onClick={() => setStatus("Approved")}
+//           type="button"
+//         >
+//           ✓ &nbsp; Approve
+//         </button>
+//       </div>
+//     </aside>
+//   );
+// }
 
-function ShiftRequests() {
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("Pending");
-  const rows = useMemo(
-    () =>
-      shiftRequests.filter((row) =>
-        row.join(" ").toLowerCase().includes(query.toLowerCase()),
-      ),
-    [query],
-  );
-  return (
-    <>
-      <StatCards stats={requestStats} />
-      <div className="data-layout sched-pane">
-        <section className="card data-card">
-          <div className="data-title-row">
-            <PanelTitle
-              title="Shift Change Requests"
-              subtitle="View and manage employee requests for shift changes."
-            />
-            <label className="table-search">
-              <Icon file="bfdda.svg" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search requests..."
-              />
-            </label>
-          </div>
-          <ScheduleFilters />
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  {[
-                    "Employee",
-                    "Department",
-                    "Current Shift",
-                    "Requested Shift",
-                    "Date",
-                    "Reason",
-                    "Status",
-                    "Action",
-                  ].map((heading) => (
-                    <th key={heading}>{heading}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row[1]}>
-                    <td>
-                      <PersonLine name={row[0]} id={row[1]} />
-                    </td>
-                    <td>{row[2]}</td>
-                    <td>
-                      <ShiftPill shift={row[3]} />
-                    </td>
-                    <td>
-                      <ShiftPill shift={row[4]} />
-                    </td>
-                    <td>{row[5]}</td>
-                    <td>{row[6]}</td>
-                    <td>
-                      <span
-                        className={`request-status ${row[7].toLowerCase()}`}
-                      >
-                        {row[7]}
-                      </span>
-                    </td>
-                    <td>
-                      <button className="more" type="button">
-                        <Icon file="a3beb.svg" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <TablePagination
-            label={`Showing 1-${rows.length} of 12 request`}
-            pages={2}
-          />
-        </section>
-        <RequestDetails status={status} setStatus={setStatus} />
-      </div>
-    </>
-  );
-}
+// function ShiftRequests() {
+//   const [query, setQuery] = useState("");
+//   const [status, setStatus] = useState("Pending");
+//   const rows = useMemo(
+//     () =>
+//       shiftRequests.filter((row) =>
+//         row.join(" ").toLowerCase().includes(query.toLowerCase()),
+//       ),
+//     [query],
+//   );
+//   return (
+//     <>
+//       <StatCards stats={requestStats} />
+//       <div className="data-layout sched-pane">
+//         <section className="card data-card">
+//           <div className="data-title-row">
+//             <PanelTitle
+//               title="Shift Change Requests"
+//               subtitle="View and manage employee requests for shift changes."
+//             />
+//             <label className="table-search">
+//               <Icon file="bfdda.svg" />
+//               <input
+//                 value={query}
+//                 onChange={(e) => setQuery(e.target.value)}
+//                 placeholder="Search requests..."
+//               />
+//             </label>
+//           </div>
+//           <ScheduleFilters />
+//           <div className="table-wrap">
+//             <table>
+//               <thead>
+//                 <tr>
+//                   {[
+//                     "Employee",
+//                     "Department",
+//                     "Current Shift",
+//                     "Requested Shift",
+//                     "Date",
+//                     "Reason",
+//                     "Status",
+//                     "Action",
+//                   ].map((heading) => (
+//                     <th key={heading}>{heading}</th>
+//                   ))}
+//                 </tr>
+//               </thead>
+//               <tbody>
+//                 {rows.map((row) => (
+//                   <tr key={row[1]}>
+//                     <td>
+//                       <PersonLine name={row[0]} id={row[1]} />
+//                     </td>
+//                     <td>{row[2]}</td>
+//                     <td>
+//                       <ShiftPill shift={row[3]} />
+//                     </td>
+//                     <td>
+//                       <ShiftPill shift={row[4]} />
+//                     </td>
+//                     <td>{row[5]}</td>
+//                     <td>{row[6]}</td>
+//                     <td>
+//                       <span
+//                         className={`request-status ${row[7].toLowerCase()}`}
+//                       >
+//                         {row[7]}
+//                       </span>
+//                     </td>
+//                     <td>
+//                       <button className="more" type="button">
+//                         <Icon file="a3beb.svg" />
+//                       </button>
+//                     </td>
+//                   </tr>
+//                 ))}
+//               </tbody>
+//             </table>
+//           </div>
+//           <TablePagination
+//             label={`Showing 1-${rows.length} of 12 request`}
+//             pages={2}
+//           />
+//         </section>
+//         <RequestDetails status={status} setStatus={setStatus} />
+//       </div>
+//     </>
+//   );
+// }
 
 function ScheduleHistory() {
   return (
@@ -1881,11 +1881,10 @@ function SchedulePage() {
       {tab === "calendar" && <ScheduleCalendar />}
       {tab === "shifts" && <ShiftTypes />}
       {tab === "assign" && <AssignShifts />}
-      {tab === "requests" && <ShiftRequests />}
       {tab === "history" && <ScheduleHistory />}
-      {tab === "report" && (
+      {/* {tab === "report" && (
         <PlaceholderPage title={current?.label ?? "Schedule"} />
-      )}
+      )} */}
     </div>
   );
 }
