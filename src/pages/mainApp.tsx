@@ -19,6 +19,8 @@ type ScheduleTab =
 
 type Tone = "mint" | "blue" | "purple" | "yellow" | "red" | "gray";
 
+type ShiftName = "Morning" | "Afternoon" | "Night";
+
 type Employee = {
   id: String;
   agency_employee_no: string;
@@ -40,6 +42,13 @@ type ShiftType = {
   active: boolean;
 };
 
+type Assignment = {
+  name: string;
+  id: string;
+  date: string;
+  shift: ShiftName;
+};
+
 const text = (v: FormDataEntryValue | null): string | null => {
   const s = typeof v === "string" ? v.trim() : "";
   return s === "" ? null : s;
@@ -52,10 +61,8 @@ const num = (v: FormDataEntryValue | null): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
-// <input type="date"> already gives "YYYY-MM-DD", which Postgres accepts
 const date = text;
 
-// checkboxes are only present in FormData when checked
 const bool = (v: FormDataEntryValue | null): boolean => v === "on";
 
 const employees: Employee[] = [
@@ -180,13 +187,6 @@ const navItems: { page: Page; label: string; icon: string }[] = [
   { page: "settings", label: "Settings", icon: "6793b.svg" },
 ];
 
-// Deprecated
-// const departments = [
-//   "Medical Services Department",
-//   "Administrative Department",
-//   "Clinical Services Department",
-// ];
-
 const recordStats: Stat[] = [
   ["Total Employees", "123", "a377b.svg", ""],
   ["Active Employees", "123", "e1b4f.svg", ""],
@@ -199,6 +199,20 @@ const scheduleStats: Stat[] = [
   ["Scheduled This Week", "123", "36919.svg", ""],
   ["Unfilled Shifts", "123", "aae3a.svg", "warning"],
   ["Pending Request", "9", "86ec4.svg", "warning"],
+];
+
+const requestStats: Stat[] = [
+  ["Total Request", "12", "ca0c3.svg", ""],
+  ["Pending", "3", "685ad.svg", "warning"],
+  ["Approved", "7", "89120.svg", "success"],
+  ["Rejected", "2", "81cff.svg", "danger"],
+];
+
+const historyStats: Stat[] = [
+  ["Total Changes", "42", "ca0c3.svg", ""],
+  ["Changed Employees", "28", "11617.svg", ""],
+  ["Changed This Month", "12", "69e78.svg", ""],
+  ["Latest Change", "Apr. 27, 2025", "eaa05.svg", ""],
 ];
 
 const scheduleTabs: { id: ScheduleTab; label: string; icon: string }[] = [
@@ -285,6 +299,124 @@ const initialShifts: ShiftType[] = [
     tone: "gray",
     active: false,
   },
+];
+
+const shiftTimes: Record<string, string> = {
+  Morning: "6:00 AM – 2:00 PM",
+  Afternoon: "2:00 PM – 10:00 PM",
+  Night: "10:00 PM – 6:00 AM",
+};
+
+const shiftLegend = [
+  ["Morning Shift", "6:00 AM – 2:00 PM", "green"],
+  ["Afternoon Shift", "2:00 PM – 10:00 PM", "blue"],
+  ["Night Shift", "10:00 PM – 6:00 AM", "purple"],
+  ["Rest Day", "", "gray"],
+  ["Leave", "", "red"],
+];
+
+const initialAssignments: Assignment[] = [
+  {
+    name: "Juan Dela Cruz",
+    id: "EMP-2025-1049",
+    date: "Apr 23, 2025",
+    shift: "Morning",
+  },
+  {
+    name: "Maria Santos",
+    id: "EMP-2025-1050",
+    date: "Apr 23, 2025",
+    shift: "Afternoon",
+  },
+  {
+    name: "Carlos Reyes",
+    id: "EMP-2025-1051",
+    date: "Apr 23, 2025",
+    shift: "Night",
+  },
+];
+
+const shiftRequests = [
+  [
+    "Maria Santos",
+    "EMP-2025-1050",
+    "Administrative",
+    "Morning",
+    "Afternoon",
+    "Apr 23, 2025",
+    "Personal errands",
+    "Pending",
+  ],
+  [
+    "Ramon Reyes",
+    "EMP-2025-1051",
+    "Clinical Services",
+    "Night",
+    "Morning",
+    "Apr 24, 2025",
+    "Family commitment",
+    "Approved",
+  ],
+  [
+    "Liza Fernandez",
+    "EMP-2025-1052",
+    "Medical Services",
+    "Afternoon",
+    "Night",
+    "Apr 24, 2025",
+    "Health reasons",
+    "Pending",
+  ],
+  [
+    "Carlo Villanueva",
+    "EMP-2025-1053",
+    "Support Services",
+    "Morning",
+    "Afternoon",
+    "Apr 25, 2025",
+    "Cover for colleague",
+    "Rejected",
+  ],
+  [
+    "Angela Ramos",
+    "EMP-2025-1054",
+    "Administrative",
+    "Afternoon",
+    "Morning",
+    "Apr 25, 2025",
+    "Class schedule",
+    "Approved",
+  ],
+  [
+    "Mark Timario",
+    "EMP-2025-1055",
+    "Clinical Services",
+    "Night",
+    "Afternoon",
+    "Apr 26, 2025",
+    "Transportation issue",
+    "Pending",
+  ],
+  [
+    "Elaine Cruz",
+    "EMP-2025-1056",
+    "HR",
+    "Morning",
+    "Night",
+    "Apr 26, 2025",
+    "Family matter",
+    "Approved",
+  ],
+  [
+    "Juan Dela Cruz",
+    "EMP-2025-1049",
+    "Medical Services",
+    "Afternoon",
+    "Morning",
+    "Apr 27, 2025",
+    "Swap with teammate",
+    "Pending",
+  ],
 ];
 
 function Icon({ file, alt = "" }: { file: string; alt?: string }) {
@@ -1307,6 +1439,456 @@ function ShiftTypes() {
   );
 }
 
+function PanelTitle({ title, subtitle }: { title: string; subtitle: string }) {
+  return (
+    <div className="panel-title">
+      <Icon file="c1b56.svg" />
+      <div>
+        <h2>{title}</h2>
+        <p>{subtitle}</p>
+      </div>
+    </div>
+  );
+}
+
+function ScheduleSelect({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className="sched-field">
+      <span>{label}</span>
+      <select defaultValue="">
+        <option value="">{children}</option>
+      </select>
+    </label>
+  );
+}
+
+function ShiftPill({ shift }: { shift: string }) {
+  return (
+    <span className={`shift-pill ${shift.toLowerCase()}`}>
+      <strong>{shift}</strong>
+      <small>{shiftTimes[shift]}</small>
+    </span>
+  );
+}
+
+function AssignShifts() {
+  const [assignments, setAssignments] = useState(initialAssignments);
+  return (
+    <div className="assign-layout sched-pane">
+      <section className="card assignment-card">
+        <PanelTitle
+          title="Assign Employee to Shift"
+          subtitle="Select an employee, date, and shift to create schedule assignment."
+        />
+        <div className="assign-fields">
+          <ScheduleSelect label="Department*">Medical Services</ScheduleSelect>
+          <ScheduleSelect label="Employee*">
+            Juan Dela Cruz (EMP-2025-1049)
+          </ScheduleSelect>
+          <label className="sched-field">
+            <span>Position</span>
+            <input value="Nurse" readOnly />
+          </label>
+          <label className="sched-field">
+            <span>Date*</span>
+            <input value="April 23, 2025" readOnly />
+          </label>
+          <ScheduleSelect label="Shift*">
+            Morning Shift (6:00 AM - 2:00 PM)
+          </ScheduleSelect>
+          <label className="sched-field">
+            <span>Break Duration</span>
+            <input value="1 hour" readOnly />
+          </label>
+        </div>
+        <div className="time-summary">
+          <div>
+            <strong>Shift Time</strong>
+            <span>6:00 AM - 2:00 PM</span>
+          </div>
+          <div>
+            <strong>Break Time</strong>
+            <span>1 hour</span>
+          </div>
+          <div>
+            <strong>Total Hours</strong>
+            <span>6:00 AM - 2:00 PM</span>
+          </div>
+          <button
+            className="primary"
+            onClick={() =>
+              setAssignments((list) => [
+                ...list,
+                {
+                  name: "Juan Dela Cruz",
+                  id: "EMP-2025-1049",
+                  date: "Apr 23, 2025",
+                  shift: "Morning",
+                },
+              ])
+            }
+            type="button"
+          >
+            ＋ Add To Schedule List
+          </button>
+        </div>
+        <div className="calendar-box">
+          <h3>
+            <Icon file="69e78.svg" /> Select Date
+          </h3>
+          <div className="calendar-placeholder">Calendar</div>
+          <div className="shift-legend">
+            <strong>Shift Legend</strong>
+            {shiftLegend.map(([name, time, color]) => (
+              <div className="legend-row" key={name}>
+                <i className={color} />
+                <span>
+                  <b>{name}</b>
+                  {time && <small>{time}</small>}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+      <aside className="assign-side">
+        <section className="card conflict">
+          <h3>
+            <Icon file="87fc5.svg" /> Schedule Conflict Check
+          </h3>
+          <div className="success-banner">
+            <b>✓</b>
+            <span>
+              <strong>No conflict detected</strong>
+              <small>This employee is available for the selected schedule.</small>
+            </span>
+          </div>
+          <ul>
+            <li>Employee has no existing schedule for this date.</li>
+            <li>No approve leave on this date.</li>
+            <li>Meets rest hour requirement.</li>
+          </ul>
+        </section>
+        <section className="card schedule-list">
+          <h3>
+            <Icon file="87fc5.svg" /> Assigned Schedule List{" "}
+            <b>{assignments.length}</b>
+          </h3>
+          <div className="assigned-head">
+            <span>Employee</span>
+            <span>Date</span>
+            <span>Shift</span>
+            <span>Remove</span>
+          </div>
+          {assignments.map((item, index) => (
+            <div className="assigned-row" key={`${item.name}-${index}`}>
+              <div>
+                <strong>{item.name}</strong>
+                <small>{item.id}</small>
+              </div>
+              <span>{item.date}</span>
+              <ShiftPill shift={item.shift} />
+              <button
+                aria-label={`Remove ${item.name}`}
+                onClick={() =>
+                  setAssignments((list) => list.filter((_, i) => i !== index))
+                }
+                type="button"
+              >
+                <Icon file="8961b.svg" />
+              </button>
+            </div>
+          ))}
+          <div className="list-actions">
+            <button onClick={() => setAssignments([])} type="button">
+              Clear List
+            </button>
+            <button className="primary" type="button">
+              ✓ &nbsp; Assign Schedule
+            </button>
+          </div>
+        </section>
+      </aside>
+    </div>
+  );
+}
+
+function ScheduleFilters({ history = false }: { history?: boolean }) {
+  return (
+    <div className="data-filters">
+      <ScheduleSelect label={history ? "Date Range" : "Status"}>
+        {history ? "Apr 01, 2025 – Apr 30, 2025" : "All Status"}
+      </ScheduleSelect>
+      <ScheduleSelect label="Department">All Department</ScheduleSelect>
+      {history && <ScheduleSelect label="Employee">All Employee</ScheduleSelect>}
+      {!history && (
+        <ScheduleSelect label="Date Range">
+          Apr 21, 2025 – Apr 27, 2025
+        </ScheduleSelect>
+      )}
+      <ScheduleSelect label={history ? "Change Type" : "Request Type"}>
+        All Types
+      </ScheduleSelect>
+    </div>
+  );
+}
+
+function DetailLabel({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="detail-item">
+      <strong>{label}</strong>
+      <span>{children}</span>
+    </div>
+  );
+}
+
+function PersonLine({ name, id }: { name: string; id: string }) {
+  return (
+    <span className="person-line">
+      <Icon file="f397c.svg" />
+      <span>
+        {name}
+        <small>{id}</small>
+      </span>
+    </span>
+  );
+}
+
+function TablePagination({ label, pages }: { label: string; pages: number }) {
+  return (
+    <div className="pagination">
+      <span>{label}</span>
+      <div>
+        <button type="button">‹</button>
+        {Array.from({ length: pages }, (_, i) => (
+          <button className={i === 0 ? "current" : ""} key={i} type="button">
+            {i + 1}
+          </button>
+        ))}
+        <button type="button">›</button>
+      </div>
+    </div>
+  );
+}
+
+function RequestDetails({
+  status,
+  setStatus,
+}: {
+  status: string;
+  setStatus: (value: string) => void;
+}) {
+  return (
+    <aside className="card details">
+      <h3>
+        <Icon file="87fc5.svg" /> Request Details
+      </h3>
+      <div className="request-id">
+        <span className={`request-status ${status.toLowerCase()}`}>
+          {status}
+        </span>
+        <span>
+          Request ID: <b>REQ-2025-003</b>
+        </span>
+      </div>
+      <DetailLabel label="Employee">
+        <PersonLine name="Maria Santos" id="EMP-2025-1050" />
+      </DetailLabel>
+      <DetailLabel label="Department">Administrative</DetailLabel>
+      <DetailLabel label="Current Shift">
+        <ShiftPill shift="Morning" />
+      </DetailLabel>
+      <DetailLabel label="Requested Shift">
+        <ShiftPill shift="Afternoon" />
+      </DetailLabel>
+      <DetailLabel label="Requested Date">April 23, 2025</DetailLabel>
+      <DetailLabel label="Requested On">April 20, 2025, 10:32 AM</DetailLabel>
+      <DetailLabel label="Reason">
+        <p className="reason">
+          I have a personal appointment scheduled in the morning that I need to
+          attend. Because of this, I would like to kindly request an afternoon
+          shift instead.
+        </p>
+      </DetailLabel>
+      <div className="decision">
+        <button onClick={() => setStatus("Rejected")} type="button">
+          × &nbsp; Reject
+        </button>
+        <button
+          className="primary"
+          onClick={() => setStatus("Approved")}
+          type="button"
+        >
+          ✓ &nbsp; Approve
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+function ShiftRequests() {
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("Pending");
+  const rows = useMemo(
+    () =>
+      shiftRequests.filter((row) =>
+        row.join(" ").toLowerCase().includes(query.toLowerCase()),
+      ),
+    [query],
+  );
+  return (
+    <>
+      <StatCards stats={requestStats} />
+      <div className="data-layout sched-pane">
+        <section className="card data-card">
+          <div className="data-title-row">
+            <PanelTitle
+              title="Shift Change Requests"
+              subtitle="View and manage employee requests for shift changes."
+            />
+            <label className="table-search">
+              <Icon file="bfdda.svg" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search requests..."
+              />
+            </label>
+          </div>
+          <ScheduleFilters />
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  {[
+                    "Employee",
+                    "Department",
+                    "Current Shift",
+                    "Requested Shift",
+                    "Date",
+                    "Reason",
+                    "Status",
+                    "Action",
+                  ].map((heading) => (
+                    <th key={heading}>{heading}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row[1]}>
+                    <td>
+                      <PersonLine name={row[0]} id={row[1]} />
+                    </td>
+                    <td>{row[2]}</td>
+                    <td>
+                      <ShiftPill shift={row[3]} />
+                    </td>
+                    <td>
+                      <ShiftPill shift={row[4]} />
+                    </td>
+                    <td>{row[5]}</td>
+                    <td>{row[6]}</td>
+                    <td>
+                      <span
+                        className={`request-status ${row[7].toLowerCase()}`}
+                      >
+                        {row[7]}
+                      </span>
+                    </td>
+                    <td>
+                      <button className="more" type="button">
+                        <Icon file="a3beb.svg" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <TablePagination
+            label={`Showing 1-${rows.length} of 12 request`}
+            pages={2}
+          />
+        </section>
+        <RequestDetails status={status} setStatus={setStatus} />
+      </div>
+    </>
+  );
+}
+
+function ScheduleHistory() {
+  return (
+    <>
+      <StatCards stats={historyStats} />
+      <div className="data-layout sched-pane">
+        <section className="card data-card">
+          <div className="data-title-row">
+            <PanelTitle
+              title="Schedule History"
+              subtitle="View the history of all schedule changes, including who made the changes and the reason."
+            />
+            <label className="table-search">
+              <Icon file="bfdda.svg" />
+              <input placeholder="Search history..." />
+            </label>
+          </div>
+          <ScheduleFilters history />
+          <div className="empty-table">TABLE</div>
+          <TablePagination label="Showing 1-8 of 42 history records" pages={4} />
+        </section>
+        <aside className="card details history-details">
+          <h3>
+            <Icon file="87fc5.svg" /> Change Details
+          </h3>
+          <DetailLabel label="Change ID:">CHG-2025-042</DetailLabel>
+          <DetailLabel label="Date & Time:">April 27, 2025, 10:32 AM</DetailLabel>
+          <DetailLabel label="Changed by:">Maria Santos</DetailLabel>
+          <DetailLabel label="Employee">
+            <PersonLine name="Juan Dela Cruz" id="EMP-2025-1049" />
+          </DetailLabel>
+          <DetailLabel label="Department">Medical Services</DetailLabel>
+          <div className="shift-change">
+            <div>
+              <strong>Old Shift</strong>
+              <ShiftPill shift="Morning" />
+            </div>
+            <b>→</b>
+            <div>
+              <strong>New Shift</strong>
+              <ShiftPill shift="Afternoon" />
+            </div>
+          </div>
+          <DetailLabel label="Change Type">
+            <span className="request-status approved">Shift Change</span>
+          </DetailLabel>
+          <DetailLabel label="Reason">
+            <p className="note">
+              Personal appointment. Employee requested to attend to a family
+              event.
+            </p>
+          </DetailLabel>
+          <DetailLabel label="Remarks">
+            <p className="note">Approved. No schedule conflict detected.</p>
+          </DetailLabel>
+        </aside>
+      </div>
+    </>
+  );
+}
+
 function SchedulePage() {
   const [tab, setTab] = useState<ScheduleTab>("calendar");
   const current = scheduleTabs.find((item) => item.id === tab);
@@ -1333,7 +1915,10 @@ function SchedulePage() {
       </div>
       {tab === "calendar" && <ScheduleCalendar />}
       {tab === "shifts" && <ShiftTypes />}
-      {tab !== "calendar" && tab !== "shifts" && (
+      {tab === "assign" && <AssignShifts />}
+      {tab === "requests" && <ShiftRequests />}
+      {tab === "history" && <ScheduleHistory />}
+      {tab === "report" && (
         <PlaceholderPage title={current?.label ?? "Schedule"} />
       )}
     </div>
