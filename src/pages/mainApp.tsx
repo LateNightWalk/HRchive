@@ -1,6 +1,11 @@
 import { supabase } from "@/lib/supabaseClient";
 import { FormEvent, ReactNode, useMemo, useState } from "react";
 import { useEnums } from "../backend/EnumsContext";
+import {
+  useEmployees,
+  Employee,
+  EmployeesProvider,
+} from "@/backend/EmployeesContext";
 
 const A = "/assets";
 
@@ -64,58 +69,6 @@ const num = (v: FormDataEntryValue | null): number | null => {
 const date = text;
 
 const bool = (v: FormDataEntryValue | null): boolean => v === "on";
-
-const employees: Employee[] = [
-  {
-    id: "",
-    agency_employee_no: "EMP-2025-1049",
-    name: "Juan Dela Cruz",
-    department: "Medical Services Department",
-    position: "Nurse",
-  },
-  {
-    id: "",
-    agency_employee_no: "EMP-2025-1050",
-    name: "Maria Santos",
-    department: "Administrative Department",
-    position: "Administrative Aide",
-  },
-  {
-    id: "",
-    agency_employee_no: "EMP-2025-1051",
-    name: "Ramon Reyes",
-    department: "Clinical Services Department",
-    position: "Registered Nurse",
-  },
-  {
-    id: "",
-    agency_employee_no: "EMP-2025-1052",
-    name: "Liza Fernandez",
-    department: "Medical Services Department",
-    position: "Physician",
-  },
-  {
-    id: "",
-    agency_employee_no: "EMP-2025-1053",
-    name: "Carlo Villanueva",
-    department: "Support Services Department",
-    position: "Utility Worker",
-  },
-  {
-    id: "",
-    agency_employee_no: "EMP-2025-1054",
-    name: "Angela Ramos",
-    department: "Administrative Department",
-    position: "HR Staff",
-  },
-  {
-    id: "",
-    agency_employee_no: "EMP-2025-1055",
-    name: "Mark Tamorio",
-    department: "Clinical Services Department",
-    position: "Medical Technologist",
-  },
-];
 
 const recentActivity = [
   [
@@ -576,6 +529,7 @@ function EmployeeList({
   search: string;
   setSearch: (value: string) => void;
 }) {
+  const { employees, loading, error } = useEmployees();
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return employees.slice(0, 6);
@@ -584,7 +538,7 @@ function EmployeeList({
         .toLowerCase()
         .includes(query),
     );
-  }, [search]);
+  }, [search, employees]);
 
   return (
     <section className="employee-list card">
@@ -604,13 +558,19 @@ function EmployeeList({
         </select>
       </div>
       <div className="employee-rows">
+        {loading && <p className="empty">Loading employees…</p>}
+        {error && (
+          <p role="alert" className="empty">
+            {error}
+          </p>
+        )}
         {filtered.map((employee) => (
           <button
-            key={employee.agency_employee_no}
+            key={employee.id}
             className={`employee-row ${
-              selected === employee.agency_employee_no ? "selected" : ""
+              selected === employee.id ? "selected" : ""
             }`}
-            onClick={() => setSelected(employee.agency_employee_no)}
+            onClick={() => setSelected(employee.id)}
           >
             <span className="avatar">
               <Icon file="35a49.svg" />
@@ -622,7 +582,7 @@ function EmployeeList({
                 {employee.department} · {employee.position}
               </span>
             </span>
-            <span className="status">Active</span>
+            <span className="status">{employee.status}</span>
             <b className="chevron">›</b>
           </button>
         ))}
@@ -636,11 +596,11 @@ function EmployeeList({
 
 function EmployeeDetails({ employee }: { employee: Employee }) {
   const info = [
-    ["656b4.svg", "Contact No.", "+63 912 345 6789"],
-    ["40bd9.svg", "Email", "juan.delacruz@doh.gov.ph"],
+    ["656b4.svg", "Contact No.", employee.mobile ?? "-"],
+    ["40bd9.svg", "Email", employee.email ?? "-"],
     ["8f4bb.svg", "Department", employee.department],
     ["8bd69.svg", "Position", employee.position],
-    ["5c01a.svg", "Status", "Active"],
+    ["5c01a.svg", "Status", employee.status],
   ];
   const docs = [
     ["Resume.pdf", "Apr 12, 2025"],
@@ -703,6 +663,7 @@ function RecordsPage({
 }: {
   initialSelected?: string | null;
 }) {
+  const { employees } = useEmployees();
   const [selected, setSelected] = useState<string | null>(initialSelected);
   const [search, setSearch] = useState("");
   const employee = employees.find((item) => item.id === selected);
@@ -816,6 +777,7 @@ function FormSection({
 }
 
 function AddEmployee({ onClose }: { onClose: () => void }) {
+  const { refresh } = useEmployees();
   const enums = useEnums();
   const [saved, setSaved] = useState(false);
   const docs = [
@@ -867,6 +829,7 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
 
     formE1.reset();
     setSaved(true);
+    await refresh();
   }
 
   return (
@@ -1034,6 +997,7 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
 }
 
 function HistoryPage({ onView }: { onView: (id: string) => void }) {
+  const { employees } = useEmployees();
   const [query, setQuery] = useState("");
   const filtered = employees.filter((employee) =>
     `${employee.name} ${employee.agency_employee_no}`
@@ -1149,6 +1113,7 @@ function SchedulePerson({ name, detail }: { name: string; detail: string }) {
 }
 
 function ScheduleCalendar() {
+  const { employees } = useEmployees();
   const [view, setView] = useState("Weekly");
   const filters = [
     ["Departments", "All Departments"],
@@ -1949,37 +1914,39 @@ export default function App() {
   };
 
   return (
-    <div className="app">
-      <Header />
-      <div className="portal-body">
-        <Sidebar page={page} setPage={navigate} />
-        <main>
-          {(page === "dashboard" || page === "employees") && (
-            <RecordsPage
-              key={detailEmployee ?? page}
-              initialSelected={detailEmployee}
-            />
-          )}
-          {page === "add" && (
-            <AddEmployee onClose={() => navigate("dashboard")} />
-          )}
-          {page === "schedule" && <SchedulePage />}
-          {page === "history" && (
-            <HistoryPage
-              onView={(id) => {
-                setDetailEmployee(id);
-                navigate("employees");
-              }}
-            />
-          )}
-          {page === "documents" && (
-            <PlaceholderPage title="Document Management" />
-          )}
-          {page === "payroll" && <PlaceholderPage title="Payroll" />}
-          {page === "settings" && <PlaceholderPage title="Settings" />}
-        </main>
+    <EmployeesProvider>
+      <div className="app">
+        <Header />
+        <div className="portal-body">
+          <Sidebar page={page} setPage={navigate} />
+          <main>
+            {(page === "dashboard" || page === "employees") && (
+              <RecordsPage
+                key={detailEmployee ?? page}
+                initialSelected={detailEmployee}
+              />
+            )}
+            {page === "add" && (
+              <AddEmployee onClose={() => navigate("dashboard")} />
+            )}
+            {page === "schedule" && <SchedulePage />}
+            {page === "history" && (
+              <HistoryPage
+                onView={(id) => {
+                  setDetailEmployee(id);
+                  navigate("employees");
+                }}
+              />
+            )}
+            {page === "documents" && (
+              <PlaceholderPage title="Document Management" />
+            )}
+            {page === "payroll" && <PlaceholderPage title="Payroll" />}
+            {page === "settings" && <PlaceholderPage title="Settings" />}
+          </main>
+        </div>
+        <Footer />
       </div>
-      <Footer />
-    </div>
+    </EmployeesProvider>
   );
 }
