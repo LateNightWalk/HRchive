@@ -20,11 +20,11 @@ type ScheduleTab =
 type Tone = "mint" | "blue" | "purple" | "yellow" | "red" | "gray";
 
 type Employee = {
-  id: string;
+  id: String;
+  agency_employee_no: string;
   name: string;
   department: string;
   position: string;
-  activity: string;
 };
 
 type Stat = [label: string, value: string, icon: string, kind: string];
@@ -60,53 +60,53 @@ const bool = (v: FormDataEntryValue | null): boolean => v === "on";
 
 const employees: Employee[] = [
   {
-    id: "EMP-2025-1049",
+    id: "",
+    agency_employee_no: "EMP-2025-1049",
     name: "Juan Dela Cruz",
     department: "Medical Services Department",
     position: "Nurse",
-    activity: "May 23, 2025 · Document updated",
   },
   {
-    id: "EMP-2025-1050",
+    id: "",
+    agency_employee_no: "EMP-2025-1050",
     name: "Maria Santos",
     department: "Administrative Department",
     position: "Administrative Aide",
-    activity: "May 22, 2025 · Record updated",
   },
   {
-    id: "EMP-2025-1051",
+    id: "",
+    agency_employee_no: "EMP-2025-1051",
     name: "Ramon Reyes",
     department: "Clinical Services Department",
     position: "Registered Nurse",
-    activity: "May 20, 2025 · New document uploaded",
   },
   {
-    id: "EMP-2025-1052",
+    id: "",
+    agency_employee_no: "EMP-2025-1052",
     name: "Liza Fernandez",
     department: "Medical Services Department",
     position: "Physician",
-    activity: "May 19, 2025 · Information updated",
   },
   {
-    id: "EMP-2025-1053",
+    id: "",
+    agency_employee_no: "EMP-2025-1053",
     name: "Carlo Villanueva",
     department: "Support Services Department",
     position: "Utility Worker",
-    activity: "May 18, 2025 · Document deleted",
   },
   {
-    id: "EMP-2025-1054",
+    id: "",
+    agency_employee_no: "EMP-2025-1054",
     name: "Angela Ramos",
     department: "Administrative Department",
     position: "HR Staff",
-    activity: "May 17, 2025 · Record updated",
   },
   {
-    id: "EMP-2025-1055",
+    id: "",
+    agency_employee_no: "EMP-2025-1055",
     name: "Mark Tamorio",
     department: "Clinical Services Department",
     position: "Medical Technologist",
-    activity: "May 16, 2025 · Document uploaded",
   },
 ];
 
@@ -448,7 +448,7 @@ function EmployeeList({
     const query = search.trim().toLowerCase();
     if (!query) return employees.slice(0, 6);
     return employees.filter((employee) =>
-      `${employee.id} ${employee.name} ${employee.department}`
+      `${employee.agency_employee_no} ${employee.name} ${employee.department}`
         .toLowerCase()
         .includes(query),
     );
@@ -474,17 +474,17 @@ function EmployeeList({
       <div className="employee-rows">
         {filtered.map((employee) => (
           <button
-            key={employee.id}
+            key={employee.agency_employee_no}
             className={`employee-row ${
-              selected === employee.id ? "selected" : ""
+              selected === employee.agency_employee_no ? "selected" : ""
             }`}
-            onClick={() => setSelected(employee.id)}
+            onClick={() => setSelected(employee.agency_employee_no)}
           >
             <span className="avatar">
               <Icon file="35a49.svg" />
             </span>
             <span className="employee-copy">
-              <small>{employee.id}</small>
+              <small>{employee.agency_employee_no}</small>
               <strong>{employee.name}</strong>
               <span>
                 {employee.department} · {employee.position}
@@ -522,7 +522,7 @@ function EmployeeDetails({ employee }: { employee: Employee }) {
           <Icon file="0df35.svg" />
         </span>
         <div>
-          <small>{employee.id}</small>
+          <small>{employee.agency_employee_no}</small>
           <strong>
             {employee.name} <em>Active</em>
           </strong>
@@ -904,7 +904,7 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
 function HistoryPage({ onView }: { onView: (id: string) => void }) {
   const [query, setQuery] = useState("");
   const filtered = employees.filter((employee) =>
-    `${employee.name} ${employee.id}`
+    `${employee.name} ${employee.agency_employee_no}`
       .toLowerCase()
       .includes(query.toLowerCase()),
   );
@@ -944,19 +944,22 @@ function HistoryPage({ onView }: { onView: (id: string) => void }) {
             </header>
             <div className="activity-list">
               {filtered.map((employee) => (
-                <div className="activity-employee" key={employee.id}>
+                <div
+                  className="activity-employee"
+                  key={employee.agency_employee_no}
+                >
                   <span className="avatar">
                     <Icon file="06b68.svg" />
                   </span>
                   <span>
-                    <small>{employee.id}</small>
+                    <small>{employee.agency_employee_no}</small>
                     <strong>{employee.name}</strong>
                     <span>
                       {employee.department} · {employee.position}
                     </span>
-                    <em>Last activity: {employee.activity}</em>
+                    {/* <em>Last activity: {employee.activity}</em> */}
                   </span>
-                  <button onClick={() => onView(employee.id)}>
+                  <button onClick={() => onView(employee.agency_employee_no)}>
                     View Details ›
                   </button>
                 </div>
@@ -1078,7 +1081,7 @@ function ScheduleCalendar() {
                 ))}
               </div>
               {employees.map((employee, row) => (
-                <div className="schedule-row" key={employee.id}>
+                <div className="schedule-row" key={employee.agency_employee_no}>
                   <SchedulePerson
                     name={employee.name}
                     detail={employee.position}
@@ -1103,7 +1106,7 @@ function ScheduleCalendar() {
             {employees.map((employee, index) => {
               const [label, tone] = dayShifts[index % 3];
               return (
-                <div className="on-duty-row" key={employee.id}>
+                <div className="on-duty-row" key={employee.agency_employee_no}>
                   <SchedulePerson
                     name={employee.name}
                     detail={employee.department}
