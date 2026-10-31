@@ -1,4 +1,6 @@
+import { supabase } from "@/lib/supabaseClient";
 import { FormEvent, ReactNode, useMemo, useState } from "react";
+import { useEnums } from "../backend/EnumsContext";
 
 const A = "/assets";
 
@@ -37,6 +39,24 @@ type ShiftType = {
   tone: Tone;
   active: boolean;
 };
+
+const text = (v: FormDataEntryValue | null): string | null => {
+  const s = typeof v === "string" ? v.trim() : "";
+  return s === "" ? null : s;
+};
+
+const num = (v: FormDataEntryValue | null): number | null => {
+  const s = text(v);
+  if (s === null) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+};
+
+// <input type="date"> already gives "YYYY-MM-DD", which Postgres accepts
+const date = text;
+
+// checkboxes are only present in FormData when checked
+const bool = (v: FormDataEntryValue | null): boolean => v === "on";
 
 const employees: Employee[] = [
   {
@@ -160,11 +180,12 @@ const navItems: { page: Page; label: string; icon: string }[] = [
   { page: "settings", label: "Settings", icon: "6793b.svg" },
 ];
 
-const departments = [
-  "Medical Services Department",
-  "Administrative Department",
-  "Clinical Services Department",
-];
+// Deprecated
+// const departments = [
+//   "Medical Services Department",
+//   "Administrative Department",
+//   "Clinical Services Department",
+// ];
 
 const recordStats: Stat[] = [
   ["Total Employees", "123", "a377b.svg", ""],
@@ -335,11 +356,17 @@ function Sidebar({
           </button>
         ))}
       </nav>
-      <a className="logout" href="/login">
+      <a className="logout" href="#" onClick={onLogout}>
         <Icon file="31aea.svg" /> Log Out
       </a>
     </aside>
   );
+}
+
+async function onLogout(event: React.MouseEvent) {
+  event.preventDefault();
+  const { error } = await supabase.auth.signOut();
+  if (error) console.error(error);
 }
 
 function Footer() {
@@ -591,7 +618,7 @@ function Field({
 }: {
   label: string;
   placeholder: string;
-  name?: string;
+  name: string;
   type?: string;
   wide?: boolean;
 }) {
@@ -612,13 +639,13 @@ function SelectField({
   label,
   placeholder,
   name,
-  options = departments,
+  options,
   wide = false,
 }: {
   label: string;
   placeholder: string;
-  name?: string;
-  options?: string[];
+  name: string;
+  options: string[];
   wide?: boolean;
 }) {
   return (
@@ -657,12 +684,8 @@ function FormSection({
 }
 
 function AddEmployee({ onClose }: { onClose: () => void }) {
+  const enums = useEnums();
   const [saved, setSaved] = useState(false);
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    setSaved(true);
-    window.setTimeout(() => setSaved(false), 3000);
-  };
   const docs = [
     "Resume",
     "Contract",
@@ -670,6 +693,50 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
     "Medical License",
     "Government ID",
   ];
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formE1 = event.currentTarget;
+    const form = new FormData(formE1);
+
+    setError(null);
+    setSaved(false);
+    setLoading(true);
+
+    const { error: insertError } = await supabase.from("employees").insert({
+      agency_employee_no: text(form.get("agency_employee_no")),
+      surname: text(form.get("surname")),
+      first_name: text(form.get("first_name")),
+      middle_name: text(form.get("middle_name")),
+      name_extension: text(form.get("name_extension")),
+      birth_date: date(form.get("birth_date")),
+      birth_place: text(form.get("birth_place")),
+      sex: text(form.get("sex")),
+      civil_status: text(form.get("civil_status")),
+      height_m: num(form.get("height_m")),
+      weight_kg: num(form.get("weight_kg")),
+      blood_type: text(form.get("blood_type")),
+      pagibig_id_no: text(form.get("pagibig_id_no")),
+      philhealth_no: text(form.get("philhealth_no")),
+      philsys_no: text(form.get("philsys_no")),
+      tin: text(form.get("tin")),
+      employee_status: text(form.get("employee_status")),
+    });
+
+    setLoading(false);
+
+    if (insertError) {
+      console.error(insertError.code, insertError.message);
+      setError(insertError.message);
+      return;
+    }
+
+    formE1.reset();
+    setSaved(true);
+  }
+
   return (
     <div className="page-wrap">
       <div className="page-heading compact">
@@ -680,43 +747,98 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
       <div className="form-layout">
         <form className="employee-form card" onSubmit={submit}>
           <FormSection title="Basic Information" icon="a7bbf.svg">
-            <Field label="Employee ID*" placeholder="Enter employee ID" />
-            <Field label="First Name*" placeholder="Enter first name" />
-            <Field label="Last Name*" placeholder="Enter last name" />
-            <Field label="Middle Name" placeholder="Enter middle name" />
-            <SelectField label="Suffix" placeholder="Select suffix" />
             <Field
+              name="agency_employee_no"
+              label="Agency Employee Number*"
+              placeholder="Enter agency employee number"
+            />
+            <Field
+              name="first_name"
+              label="First Name*"
+              placeholder="Enter first name"
+            />
+            <Field
+              name="surname"
+              label="Last Name*"
+              placeholder="Enter last name"
+            />
+            <Field
+              name="middle_name"
+              label="Middle Name"
+              placeholder="Enter middle name"
+            />
+            <Field
+              name="name_extension"
+              label="Suffix"
+              placeholder="Select suffix"
+            />
+            <Field
+              name="birth_date"
               label="Date of Birth*"
-              placeholder="mm/dd/yyyy"
+              placeholder="dd/mm/yyyy"
               type="date"
             />
-          </FormSection>
-          <FormSection title="Job Information" icon="801ad.svg">
-            <SelectField label="Department*" placeholder="Select department" />
-            <SelectField label="Position*" placeholder="Select position" />
+            <Field
+              name="birth_place"
+              label="Place of Birth"
+              placeholder="Enter birthplace"
+            />
             <SelectField
-              label="Employment Status*"
-              placeholder="Select status"
+              name="sex"
+              label="Sex at Birth*"
+              placeholder="Select sex"
+              options={enums.sex_type ?? []}
             />
-            <Field label="Date Hired*" placeholder="mm/dd/yyyy" type="date" />
-          </FormSection>
-          <FormSection title="Contact Information" icon="2ea4e.svg">
+            <SelectField
+              name="civil_status"
+              label="Civil Status*"
+              placeholder="Select civil status"
+              options={enums.civil_status_type ?? []}
+            />
             <Field
-              label="Email Address*"
-              placeholder="Enter email"
-              type="email"
+              name="height_m"
+              label="Height (m)"
+              placeholder="Enter height in meters"
+              type="number"
             />
             <Field
-              label="Contact Number*"
-              placeholder="Enter contact number"
-              type="tel"
+              name="weight_kg"
+              label="Weight (kg)"
+              placeholder="Enter weight in kilograms"
+              type="number"
             />
-          </FormSection>
-          <FormSection title="Address Information" icon="602dd.svg">
-            <Field label="Address*" placeholder="Enter complete address" wide />
-            <Field label="City*" placeholder="Enter city" />
-            <SelectField label="Province*" placeholder="Select province" />
-            <Field label="ZIP Code*" placeholder="Enter ZIP code" />
+            <SelectField
+              name="blood_type"
+              label="Blood Type"
+              placeholder="Select blood type"
+              options={enums.blood_type_enum ?? []}
+            />
+            <Field
+              name="pagibig_id_no"
+              label="Pag-IBIG ID number"
+              placeholder="Enter Pag-IBIG ID number"
+            />
+            <Field
+              name="philhealth_no"
+              label="PhilHealth Number"
+              placeholder="Enter PhilHealth number"
+            />
+            <Field
+              name="philsys_no"
+              label="PhilSys Card Number (PCN)"
+              placeholder="Enter PCN"
+            />
+            <Field
+              name="tin"
+              label="Tax Identification Number (TIN)"
+              placeholder="Enter TIN"
+            />
+            <SelectField
+              name="employee_status"
+              label="Employement Status"
+              placeholder="Select employment status"
+              options={enums.employee_status_type ?? []}
+            />
           </FormSection>
           <div className="form-actions">
             <button type="button" onClick={onClose}>
@@ -726,6 +848,11 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
               <Icon file="229e1.svg" /> Save Employee
             </button>
           </div>
+          {error && (
+            <div role="alert" className="text-sm text-red-600">
+              {error}
+            </div>
+          )}
           {saved && (
             <div className="toast" role="status">
               Employee record saved successfully.
