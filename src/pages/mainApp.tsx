@@ -20,20 +20,12 @@ type Page =
   | "settings";
 
 type ScheduleTab =
-  //"calendar" | "shifts" | "assign" | "requests" | "history" | "report";  
+  //"calendar" | "shifts" | "assign" | "requests" | "history" | "report";
   "calendar" | "shifts" | "assign" | "history" | "report";
 
 type Tone = "mint" | "blue" | "purple" | "yellow" | "red" | "gray";
 
 type ShiftName = "Morning" | "Afternoon" | "Night";
-
-type Employee = {
-  id: String;
-  agency_employee_no: string;
-  name: string;
-  department: string;
-  position: string;
-};
 
 type Stat = [label: string, value: string, icon: string, kind: string];
 
@@ -1531,7 +1523,9 @@ function AssignShifts() {
             <b>✓</b>
             <span>
               <strong>No conflict detected</strong>
-              <small>This employee is available for the selected schedule.</small>
+              <small>
+                This employee is available for the selected schedule.
+              </small>
             </span>
           </div>
           <ul>
@@ -1591,7 +1585,9 @@ function ScheduleFilters({ history = false }: { history?: boolean }) {
         {history ? "Apr 01, 2025 – Apr 30, 2025" : "All Status"}
       </ScheduleSelect>
       <ScheduleSelect label="Department">All Department</ScheduleSelect>
-      {history && <ScheduleSelect label="Employee">All Employee</ScheduleSelect>}
+      {history && (
+        <ScheduleSelect label="Employee">All Employee</ScheduleSelect>
+      )}
       {!history && (
         <ScheduleSelect label="Date Range">
           Apr 21, 2025 – Apr 27, 2025
@@ -1812,14 +1808,19 @@ function ScheduleHistory() {
           </div>
           <ScheduleFilters history />
           <div className="empty-table">TABLE</div>
-          <TablePagination label="Showing 1-8 of 42 history records" pages={4} />
+          <TablePagination
+            label="Showing 1-8 of 42 history records"
+            pages={4}
+          />
         </section>
         <aside className="card details history-details">
           <h3>
             <Icon file="87fc5.svg" /> Change Details
           </h3>
           <DetailLabel label="Change ID:">CHG-2025-042</DetailLabel>
-          <DetailLabel label="Date & Time:">April 27, 2025, 10:32 AM</DetailLabel>
+          <DetailLabel label="Date & Time:">
+            April 27, 2025, 10:32 AM
+          </DetailLabel>
           <DetailLabel label="Changed by:">Maria Santos</DetailLabel>
           <DetailLabel label="Employee">
             <PersonLine name="Juan Dela Cruz" id="EMP-2025-1049" />
