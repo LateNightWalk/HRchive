@@ -37,15 +37,15 @@ function Header() {
 
             <div className="agency-text">
               <p className="agency-label">Republic of the Philippines</p>
-              <p className="agency-name">Department of Health</p>
+              <p className="agency-name">Treatment and Rehabilitation Center</p>
               <p className="agency-subtitle">
-                Treatment and Rehabilitation Center - Tagaytay City
+                Department of Health
               </p>
             </div>
           </div>
 
           <div className="header-info">
-            <span className="header-badge">Employee Portal</span>
+            <span className="header-badge">HR Employee</span>
             <p className="muted-text">Secure Administrator Workspace</p>
           </div>
         </div>
@@ -163,17 +163,17 @@ function LoginForm({ onRequest }: { onRequest: () => void }) {
   return (
     <form className="form-card login-card" onSubmit={submit}>
       <div className="section-content">
-        <h1 className="form-title">Sign In to Employee Portal</h1>
+        <h1 className="form-title">Sign In to HR Portal</h1>
         <p className="form-description">
           Access restricted to registered Treatment and Rehabilitation Center
-          administrators and internal employees.
+          administrators and HR employees.
         </p>
       </div>
 
-      <Notice icon={icons.shield}>
+      {/* <Notice icon={icons.shield}>
         Unauthorized access attempts are monitored and prosecutable under
         Philippine cybercrime laws.
-      </Notice>
+      </Notice> */}
 
       <div className="form-fields">
         <Field
@@ -351,7 +351,7 @@ function RequestForm({ onLogin }: { onLogin: () => void }) {
       <label className="checkbox-description">
         <input className="form-checkbox mt-px" required type="checkbox" />
         <span>
-          I certify that I am a bona fide employee of the Treatment and
+          I certify that I am a bona fide employee under the Human Resource Department of the Treatment and
           Rehabilitation Center in Tagaytay City and agree to abide by the
           center’s information security policy.
         </span>

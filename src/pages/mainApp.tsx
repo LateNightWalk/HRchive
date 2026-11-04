@@ -391,15 +391,15 @@ function Header() {
 
             <div className="agency-text">
               <p className="agency-label">Republic of the Philippines</p>
-              <p className="agency-name">Department of Health</p>
+              <p className="agency-name">Treatment and Rehabilitation Center</p>
               <p className="agency-subtitle">
-                Treatment and Rehabilitation Center - Tagaytay City
+                Department of Health
               </p>
             </div>
           </div>
 
           <div className="header-info">
-            <span className="header-badge">Employee Portal</span>
+            <span className="header-badge">HR Employee</span>
             <p className="muted-text">Secure Administrator Workspace</p>
           </div>
         </div>
