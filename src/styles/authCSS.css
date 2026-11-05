@@ -184,7 +184,6 @@
      .action-link {
          @apply flex items-center gap-1 text-[13px] font-bold text-[#168051] hover:underline;
     }
-    /* Notices */
      .notice {
          @apply flex w-full items-start gap-2 rounded border border-[#168051] bg-[#e6f3ec] p-3;
     }
@@ -200,11 +199,12 @@
      .footer-request {
          @apply pt-12;
     }
-     .footer-content {
-         @apply mx-auto flex max-w-[1280px] flex-col gap-8;
+    .footer-content {
+    @apply mx-auto flex w-full max-w-[1280px] flex-col gap-8;
     }
-     .footer-columns {
-         @apply flex flex-col items-start justify-between gap-10 md:flex-row;
+
+    .footer-columns {
+    @apply flex w-full flex-col items-start justify-between gap-10 md:flex-row;
     }
      .footer-info {
          @apply flex max-w-[400px] flex-col gap-4;
@@ -224,26 +224,23 @@
      .footer-description {
          @apply text-[13px] font-regular leading-normal text-[#b2dfdb];
     }
-     .footer-resources {
-         @apply grid grid-cols-2 gap-8 sm:gap-16;
+    .footer-systems {
+        @apply flex w-full max-w-[400px] flex-col;
     }
-     .footer-link-group {
-         @apply flex w-auto flex-col gap-3 sm:w-[180px];
+    .footer-system {
+        @apply flex flex-col gap-2;
     }
-     .footer-heading {
-         @apply text-xs font-bold uppercase;
+    .footer-system-title {
+        @apply text-sm font-bold;
     }
-     .footer-link {
-         @apply text-[13px] font-regular text-[#b2dfdb] hover:text-white;
+    .footer-system-description {
+        @apply text-xs font-regular leading-[1.7] text-[#b2dfdb];
     }
-     .footer-divider {
-         @apply h-px w-full overflow-hidden;
+    .footer-bottom {
+        @apply flex w-full flex-col items-start justify-between gap-4 border-t border-white/20 pt-6 md:flex-row md:items-center;
     }
-     .footer-bottom {
-         @apply flex flex-col items-start justify-between gap-4 md:flex-row md:items-center;
-    }
-     .footer-text {
-         @apply text-xs font-regular leading-normal text-[#b2dfdb];
+    .footer-text {
+        @apply min-w-0 flex-1 text-xs font-regular leading-normal text-[#b2dfdb];
     }
      .access-label {
          @apply flex shrink-0 items-center gap-1.5 text-xs font-semi uppercase;

@@ -293,7 +293,7 @@ function RequestForm({ onLogin }: { onLogin: () => void }) {
       <div className="section-content">
         <h1 className="form-title">Account Request Form</h1>
         <p className="form-description">
-          Create a request for Treatment and Rehabilitation Center admin portal
+          Create a request for Treatment and Rehabilitation Center portal
           access. All submissions are verified.
         </p>
       </div>
@@ -404,9 +404,9 @@ function Footer({ request }: { request: boolean }) {
               <img alt="" className="footer-logo" src={`${assets}/018a4.png`} />
 
               <div className="flex flex-col gap-0.5">
-                <p className="footer-title">Department of Health</p>
+                <p className="footer-title">Treatment and Rehabilitation Center</p>
                 <p className="footer-subtitle">
-                  Treatment and Rehabilitation Center - Tagaytay City
+                  Department of Health - Tagaytay City
                 </p>
               </div>
             </div>
@@ -414,33 +414,20 @@ function Footer({ request }: { request: boolean }) {
             <p className="footer-description">
               {request
                 ? "The Treatment and Rehabilitation Center is a specialized facility of the Department of Health, serving patients and staff in Tagaytay City and surrounding areas."
-                : "The Treatment and Rehabilitation Center provides specialized care and support services in Tagaytay City. This portal is for authorized center staff only."}
+                : "The Treatment and Rehabilitation Center provides specialized care and support services in Tagaytay City. This portal is for authorized Human Resource staff only."}
             </p>
           </div>
 
-          <div className="footer-resources">
-            <FooterLinks
-              links={[
-                "Center Intranet",
-                "Center Helpdesk",
-                "Document Tracking",
-              ]}
-              title="Internal Resources"
-            />
-
-            <FooterLinks
-              links={[
-                "Data Privacy Act (NPC)",
-                "Terms of Use",
-                "Acceptable Use Policy",
-              ]}
-              title="Security & Rules"
-            />
+          <div className="footer-systems">
+            <div className="footer-system">
+              <p className="footer-system-title">HRchive</p>
+              <p className="footer-system-description">
+                The agency's digital records and document archiving system,
+                designed to manage and preserve employee records and important
+                HR documents.
+              </p>
+            </div>
           </div>
-        </div>
-
-        <div className="footer-divider">
-          <img alt="" className="block max-w-none" src={icons.line} />
         </div>
 
         <div className="footer-bottom">

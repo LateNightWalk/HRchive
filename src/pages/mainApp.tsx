@@ -124,7 +124,7 @@ const recentActivity = [
 
 const navItems: { page: Page; label: string; icon: string }[] = [
   { page: "dashboard", label: "Dashboard", icon: "90600.svg" },
-  { page: "employees", label: "Employees Records", icon: "ac5b0.svg" },
+  { page: "employees", label: "Employee Records", icon: "ac5b0.svg" },
   { page: "add", label: "Add Employee/Record", icon: "9393c.svg" },
   { page: "documents", label: "Document Management", icon: "b71bc.svg" },
   { page: "payroll", label: "Payroll", icon: "383b1.svg" },
@@ -446,47 +446,60 @@ async function onLogout(event: React.MouseEvent) {
   if (error) console.error(error);
 }
 
-function Footer() {
+function Footer({ request = false }: { request?: boolean }) {
   return (
-    <footer>
-      <div className="footer-main">
-        <div className="footer-agency">
-          <img src={`${A}/018a4.png`} alt="" />
-          <div>
-            <strong>Department of Health</strong>
-            <span>Treatment and Rehabilitation Center Tagaytay City</span>
+    <footer className={`footer ${request ? "footer-request" : ""}`}>
+      <div className="footer-content">
+        <div className="footer-columns">
+          <div className="footer-info">
+            <div className="footer-info-header">
+              <img alt="" className="footer-logo" src={`${A}/018a4.png`} />
+
+              <div className="flex flex-col gap-0.5">
+                <p className="footer-title">Treatment and Rehabilitation Center</p>
+                <p className="footer-subtitle">
+                  Department of Health - Tagaytay City
+                </p>
+              </div>
+            </div>
+
+            <p className="footer-description">
+              {request
+                ? "The Treatment and Rehabilitation Center is a specialized facility of the Department of Health, serving patients and staff in Tagaytay City and surrounding areas."
+                : "The Treatment and Rehabilitation Center provides specialized care and support services in Tagaytay City. This portal is for authorized Human Resource staff only."}
+            </p>
+          </div>
+
+          <div className="footer-systems">
+            <div className="footer-system">
+              <p className="footer-system-title">HRchive</p>
+              <p className="footer-system-description">
+                The agency's digital records and document archiving system,
+                designed to manage and preserve employee records and important
+                HR documents.
+              </p>
+            </div>
           </div>
         </div>
-        <p>
-          The Treatment and Rehabilitation Center provides specialized care and
-          support services in Tagaytay City. This portal is for authorized
-          center staff only.
-        </p>
-        <div>
-          <strong>Internal Resources</strong>
-          <a href="#">Center Intranet</a>
-          <a href="#">Center Helpdesk</a>
-          <a href="#">Document Tracking</a>
+
+        <div className="footer-bottom">
+          <div className="footer-text">
+            <p>
+              © 2025 Department of Health — Treatment and Rehabilitation Center
+              - Tagaytay City. All administrative actions are logged and subject
+              to audit.
+            </p>
+            <p className="font-semi">
+              Kaysuyo, Alfonso, Philippines, 4123 • 0917 126 4687 •
+              tagaytay@ttrc.doh.gov.ph
+            </p>
+          </div>
+
+          <div className="access-label">
+            <img alt="" className="size-3.5" src={`${A}/5e1f2.svg`} />
+            <p>Restricted Access</p>
+          </div>
         </div>
-        <div>
-          <strong>Security &amp; Rules</strong>
-          <a href="#">Terms of Use</a>
-          <a href="#">Data Privacy Act (NPC)</a>
-          <a href="#">Acceptable Use Policy</a>
-        </div>
-      </div>
-      <div className="footer-bottom">
-        <span>
-          © 2025 Department of Health — Treatment and Rehabilitation Center -
-          Tagaytay City. All administrative actions are logged and subject to
-          audit.
-          <br />
-          <b>
-            Kaysuyo, Alfonso, Philippines, 4123 • 0917 126 4687 •
-            tagaytay@ttrc.doh.gov.ph
-          </b>
-        </span>
-        <strong>⊗ Restricted Access</strong>
       </div>
     </footer>
   );
@@ -650,7 +663,65 @@ function EmployeeDetails({ employee }: { employee: Employee }) {
   );
 }
 
-function RecordsPage({
+// function RecordsPage({
+//   initialSelected = null,
+// }: {
+//   initialSelected?: string | null;
+// }) {
+//   const { employees } = useEmployees();
+//   const [selected, setSelected] = useState<string | null>(initialSelected);
+//   const [search, setSearch] = useState("");
+//   const employee = employees.find((item) => item.id === selected);
+//   return (
+//     <div className="records-page">
+//       <div className="page-heading">
+//         <div>
+//           <h1>Records Management</h1>
+//           <p>
+//             View and manage employee information and documents in a<br />{" "}
+//             centralized system.
+//           </p>
+//         </div>
+//         {employee && (
+//           <div className="heading-meta">
+//             <span>
+//               Department <b>{employee.department}</b>
+//             </span>
+//             <span>
+//               Position <b>{employee.position}</b>
+//             </span>
+//           </div>
+//         )}
+//       </div>
+//       <StatCards />
+//       <div className={`records-grid ${employee ? "with-detail" : ""}`}>
+//         <EmployeeList
+//           selected={selected}
+//           setSelected={setSelected}
+//           search={search}
+//           setSearch={setSearch}
+//         />
+//         {employee && <EmployeeDetails employee={employee} />}
+//       </div>
+//     </div>
+//   );
+// }
+
+function DashboardPage() {
+  return (
+    <div className="records-page">
+      <div className="page-heading">
+        <div>
+          <h1>Dashboard</h1>
+          <p>Overview of employee records and documents.</p>
+        </div>
+      </div>
+      <StatCards />
+    </div>
+  );
+}
+
+function EmployeeRecordsPage({
   initialSelected = null,
 }: {
   initialSelected?: string | null;
@@ -659,14 +730,15 @@ function RecordsPage({
   const [selected, setSelected] = useState<string | null>(initialSelected);
   const [search, setSearch] = useState("");
   const employee = employees.find((item) => item.id === selected);
+
   return (
     <div className="records-page">
       <div className="page-heading">
         <div>
-          <h1>Records Management</h1>
+          <h1>Employee Records</h1>
           <p>
-            View and manage employee information and documents in a<br />{" "}
-            centralized system.
+            View and manage employee information and documents in a centralized
+            system.
           </p>
         </div>
         {employee && (
@@ -680,7 +752,6 @@ function RecordsPage({
           </div>
         )}
       </div>
-      <StatCards />
       <div className={`records-grid ${employee ? "with-detail" : ""}`}>
         <EmployeeList
           selected={selected}
@@ -693,6 +764,8 @@ function RecordsPage({
     </div>
   );
 }
+
+
 
 function Field({
   label,
@@ -1920,12 +1993,14 @@ export default function App() {
         <div className="portal-body">
           <Sidebar page={page} setPage={navigate} />
           <main>
-            {(page === "dashboard" || page === "employees") && (
-              <RecordsPage
-                key={detailEmployee ?? page}
+          {page === "dashboard" && <DashboardPage />}
+            {page === "employees" && (
+              <EmployeeRecordsPage
+                key={detailEmployee ?? "employees"}
                 initialSelected={detailEmployee}
               />
             )}
+
             {page === "add" && (
               <AddEmployee onClose={() => navigate("dashboard")} />
             )}
