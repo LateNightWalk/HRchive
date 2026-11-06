@@ -2068,9 +2068,6 @@ function AdminPage({
             <span>
               Department <b>{profile.department}</b>
             </span>
-            <span>
-              Position <b>{profile.position}</b>
-            </span>
           </div>
         )}
         {/* {employees.map((employee, row) => ( */}
@@ -2078,28 +2075,28 @@ function AdminPage({
         {/*     <SchedulePerson name={employee.name} detail={employee.position} /> */}
         {/*   </div> */}
         {/* ))} */}
-        {filtered.map((employee) => (
-          <button
-            key={employee.id}
-            className={`employee-row ${
-              selected === employee.id ? "selected" : ""
-            }`}
-            onClick={() => setSelected(employee.id)}
-          >
-            <span className="avatar">
-              <Icon file="35a49.svg" />
-            </span>
-            <span className="employee-copy">
-              <small>{employee.agency_employee_no}</small>
-              <strong>{employee.name}</strong>
-              <span>
-                {employee.department} · {employee.position}
-              </span>
-            </span>
-            <span className="status">{employee.status}</span>
-            <b className="chevron">›</b>
-          </button>
-        ))}
+        {/* {filtered.map((employee) => ( */}
+        {/*   <button */}
+        {/*     key={employee.id} */}
+        {/*     className={`employee-row ${ */}
+        {/*       selected === employee.id ? "selected" : "" */}
+        {/*     }`} */}
+        {/*     onClick={() => setSelected(employee.id)} */}
+        {/*   > */}
+        {/*     <span className="avatar"> */}
+        {/*       <Icon file="35a49.svg" /> */}
+        {/*     </span> */}
+        {/*     <span className="employee-copy"> */}
+        {/*       <small>{employee.agency_employee_no}</small> */}
+        {/*       <strong>{employee.name}</strong> */}
+        {/*       <span> */}
+        {/*         {employee.department} · {employee.position} */}
+        {/*       </span> */}
+        {/*     </span> */}
+        {/*     <span className="status">{employee.status}</span> */}
+        {/*     <b className="chevron">›</b> */}
+        {/*   </button> */}
+        {/* ))} */}
       </div>
       <div className={``}>
         <ProfileList
