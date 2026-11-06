@@ -6,6 +6,11 @@ import {
   Employee,
   EmployeesProvider,
 } from "@/backend/EmployeesContext";
+import {
+  useProfiles,
+  Profile,
+  ProfilesProvider,
+} from "@/backend/ProfilesContext";
 
 const A = "/assets";
 
@@ -524,6 +529,82 @@ function StatCards({ stats = recordStats }: { stats?: Stat[] }) {
         </div>
       ))}
     </div>
+  );
+}
+
+function ProfileList({
+  selected,
+  setSelected,
+  search,
+  setSearch,
+}: {
+  selected: string | null;
+  setSelected: (id: string) => void;
+  search: string;
+  setSearch: (value: string) => void;
+}) {
+  const { employees, loading, error } = useEmployees();
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return employees.slice(0, 6);
+    return employees.filter((employee) =>
+      `${employee.agency_employee_no} ${employee.name} ${employee.department}`
+        .toLowerCase()
+        .includes(query),
+    );
+  }, [search, employees]);
+
+  return (
+    <section className="employee-list card">
+      <div className="list-filters">
+        <label>
+          <Icon file="69229.svg" />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search by name, ID, or department..."
+          />
+        </label>
+        <select aria-label="Department">
+          <option>All Departments</option>
+          <option>Medical Services</option>
+          <option>Administrative</option>
+        </select>
+      </div>
+      <div className="employee-rows">
+        {loading && <p className="empty">Loading employees…</p>}
+        {error && (
+          <p role="alert" className="empty">
+            {error}
+          </p>
+        )}
+        {filtered.map((employee) => (
+          <button
+            key={employee.id}
+            className={`employee-row ${
+              selected === employee.id ? "selected" : ""
+            }`}
+            onClick={() => setSelected(employee.id)}
+          >
+            <span className="avatar">
+              <Icon file="35a49.svg" />
+            </span>
+            <span className="employee-copy">
+              <small>{employee.agency_employee_no}</small>
+              <strong>{employee.name}</strong>
+              <span>
+                {employee.department} · {employee.position}
+              </span>
+            </span>
+            <span className="status">{employee.status}</span>
+            <b className="chevron">›</b>
+          </button>
+        ))}
+        {filtered.length === 0 && (
+          <p className="empty">No employees match your search.</p>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -1965,6 +2046,74 @@ function SchedulePage() {
   );
 }
 
+function AdminPage({
+  initialSelected = null,
+}: {
+  initialSelected?: string | null;
+}) {
+  const { profiles } = useProfiles();
+  const [selected, setSelected] = useState<string | null>(initialSelected);
+  const [search, setSearch] = useState("");
+  const profile = profiles.find((item) => item.id === selected);
+
+  return (
+    <div className="admin-page">
+      <div className="page-heading">
+        <div>
+          <h1>Admin Page</h1>
+          <p>View and manage user profiles.</p>
+        </div>
+        {profile && (
+          <div className="heading-meta">
+            <span>
+              Department <b>{profile.department}</b>
+            </span>
+            <span>
+              Position <b>{profile.position}</b>
+            </span>
+          </div>
+        )}
+        {/* {employees.map((employee, row) => ( */}
+        {/*   <div className="schedule-row" key={employee.agency_employee_no}> */}
+        {/*     <SchedulePerson name={employee.name} detail={employee.position} /> */}
+        {/*   </div> */}
+        {/* ))} */}
+        {filtered.map((employee) => (
+          <button
+            key={employee.id}
+            className={`employee-row ${
+              selected === employee.id ? "selected" : ""
+            }`}
+            onClick={() => setSelected(employee.id)}
+          >
+            <span className="avatar">
+              <Icon file="35a49.svg" />
+            </span>
+            <span className="employee-copy">
+              <small>{employee.agency_employee_no}</small>
+              <strong>{employee.name}</strong>
+              <span>
+                {employee.department} · {employee.position}
+              </span>
+            </span>
+            <span className="status">{employee.status}</span>
+            <b className="chevron">›</b>
+          </button>
+        ))}
+      </div>
+      <div className={``}>
+        <ProfileList
+          selected={selected}
+          setSelected={setSelected}
+          search={search}
+          setSearch={setSearch}
+        />
+        {/* {employee && <EmployeeDetails employee={employee} />} */}
+      </div>
+    </div>
+  );
+}
+
 function PlaceholderPage({ title }: { title: string }) {
   return (
     <div className="placeholder-page">
@@ -2020,7 +2169,12 @@ export default function App() {
             )}
             {page === "payroll" && <PlaceholderPage title="Payroll" />}
             {page === "settings" && <PlaceholderPage title="Settings" />}
-            {page === "admin" && <PlaceholderPage title="Admin" />}
+            {page === "admin" && (
+              <AdminPage
+                key={detailEmployee ?? "employees"}
+                initialSelected={detailEmployee}
+              />
+            )}
           </main>
         </div>
         <Footer />
