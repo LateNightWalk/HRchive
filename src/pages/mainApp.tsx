@@ -20,7 +20,7 @@ type Page =
   | "settings";
 
 type ScheduleTab =
-  //"calendar" | "shifts" | "assign" | "requests" | "history" | "report";
+  // "calendar" | "shifts" | "assign" | "requests" | "history" | "report"; Deprecated requests tab
   "calendar" | "shifts" | "assign" | "history" | "report";
 
 type Tone = "mint" | "blue" | "purple" | "yellow" | "red" | "gray";
@@ -138,6 +138,8 @@ const recordStats: Stat[] = [
   ["Active Employees", "123", "e1b4f.svg", ""],
   ["Documents", "123", "aae3a.svg", ""],
   ["Pending Updates", "9", "86ec4.svg", "warning"],
+  ["Employees on Leave", "9", "a377b.svg", ""],
+  ["Missing Documents", "9", "aae3a.svg", ""],
 ];
 
 const scheduleStats: Stat[] = [
@@ -392,9 +394,7 @@ function Header() {
             <div className="agency-text">
               <p className="agency-label">Republic of the Philippines</p>
               <p className="agency-name">Treatment and Rehabilitation Center</p>
-              <p className="agency-subtitle">
-                Department of Health
-              </p>
+              <p className="agency-subtitle">Department of Health</p>
             </div>
           </div>
 
@@ -456,7 +456,9 @@ function Footer({ request = false }: { request?: boolean }) {
               <img alt="" className="footer-logo" src={`${A}/018a4.png`} />
 
               <div className="flex flex-col gap-0.5">
-                <p className="footer-title">Treatment and Rehabilitation Center</p>
+                <p className="footer-title">
+                  Treatment and Rehabilitation Center
+                </p>
                 <p className="footer-subtitle">
                   Department of Health - Tagaytay City
                 </p>
@@ -764,8 +766,6 @@ function EmployeeRecordsPage({
     </div>
   );
 }
-
-
 
 function Field({
   label,
@@ -1993,7 +1993,7 @@ export default function App() {
         <div className="portal-body">
           <Sidebar page={page} setPage={navigate} />
           <main>
-          {page === "dashboard" && <DashboardPage />}
+            {page === "dashboard" && <DashboardPage />}
             {page === "employees" && (
               <EmployeeRecordsPage
                 key={detailEmployee ?? "employees"}
