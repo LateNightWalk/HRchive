@@ -17,7 +17,8 @@ type Page =
   | "payroll"
   | "schedule"
   | "history"
-  | "settings";
+  | "settings"
+  | "admin";
 
 type ScheduleTab =
   // "calendar" | "shifts" | "assign" | "requests" | "history" | "report"; Deprecated requests tab
@@ -131,6 +132,7 @@ const navItems: { page: Page; label: string; icon: string }[] = [
   { page: "schedule", label: "Schedule Management", icon: "36919.svg" },
   { page: "history", label: "Activity History", icon: "b616e.svg" },
   { page: "settings", label: "Settings", icon: "6793b.svg" },
+  { page: "admin", label: "Admin", icon: "ac5b0.svg" },
 ];
 
 const recordStats: Stat[] = [
@@ -2018,6 +2020,7 @@ export default function App() {
             )}
             {page === "payroll" && <PlaceholderPage title="Payroll" />}
             {page === "settings" && <PlaceholderPage title="Settings" />}
+            {page === "admin" && <PlaceholderPage title="Admin" />}
           </main>
         </div>
         <Footer />
