@@ -148,7 +148,7 @@ const scheduleStats: Stat[] = [
   ["Total Employees", "123", "a377b.svg", ""],
   ["Scheduled This Week", "123", "36919.svg", ""],
   ["Unfilled Shifts", "123", "aae3a.svg", "warning"],
-  ["Pending Request", "9", "86ec4.svg", "warning"],
+  ["Employees on Leave", "9", "86ec4.svg", "warning"],
 ];
 
 // const requestStats: Stat[] = [
