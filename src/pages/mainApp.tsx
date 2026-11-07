@@ -1,14 +1,15 @@
 import { supabase } from "@/lib/supabaseClient";
 import { FormEvent, ReactNode, useMemo, useState } from "react";
 import { useEnums } from "../backend/EnumsContext";
+import { tableFeatures, useTable, type ColumnDef } from "@tanstack/react-table";
 import {
   useEmployees,
-  Employee,
+  type Employee,
   EmployeesProvider,
 } from "@/backend/EmployeesContext";
 import {
   useProfiles,
-  Profile,
+  type Profile,
   ProfilesProvider,
 } from "@/backend/ProfilesContext";
 
@@ -543,67 +544,94 @@ function ProfileList({
   search: string;
   setSearch: (value: string) => void;
 }) {
-  const { employees, loading, error } = useEmployees();
+  const { profiles, loading, error } = useProfiles();
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return employees.slice(0, 6);
-    return employees.filter((employee) =>
-      `${employee.agency_employee_no} ${employee.name} ${employee.department}`
+    if (!query) return profiles.slice(0, 6);
+    return profiles.filter((profile) =>
+      `${profile.id} ${profile.full_name} ${profile.department}`
         .toLowerCase()
         .includes(query),
     );
-  }, [search, employees]);
+  }, [search, profiles]);
 
+  // Tanstack variables
+  const features = tableFeatures({});
+  const columns: Array<ColumnDef<typeof features, Profile>> = [
+    {
+      accessorKey: "agency_employee_no",
+      header: "Agency Employee No",
+      cell: (info) => info.getValue(),
+    },
+    {
+      accessorKey: "full_name",
+      header: "Full Name",
+      cell: (info) => info.getValue(),
+    },
+    {
+      accessorKey: "department",
+      header: "Department",
+      cell: (info) => info.getValue(),
+    },
+    {
+      accessorKey: "email",
+      header: "Email",
+      cell: (info) => info.getValue(),
+    },
+    {
+      accessorKey: "status",
+      header: "Status",
+      cell: (info) => info.getValue(),
+    },
+    {
+      accessorKey: "role",
+      header: "Role",
+      cell: (info) => info.getValue(),
+    },
+    {
+      accessorKey: "created_at",
+      header: "Created at",
+      cell: (info) => info.getValue(),
+    },
+  ];
+  const table = useTable({
+    key: "admin-table",
+    features,
+    columns,
+    data: profiles,
+  });
+  console.log(profiles.length, table.getRowModel().rows.length, {
+    loading,
+    error,
+  });
   return (
     <section className="employee-list card">
-      <div className="list-filters">
-        <label>
-          <Icon file="69229.svg" />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by name, ID, or department..."
-          />
-        </label>
-        <select aria-label="Department">
-          <option>All Departments</option>
-          <option>Medical Services</option>
-          <option>Administrative</option>
-        </select>
-      </div>
-      <div className="employee-rows">
-        {loading && <p className="empty">Loading employees…</p>}
-        {error && (
-          <p role="alert" className="empty">
-            {error}
-          </p>
-        )}
-        {filtered.map((employee) => (
-          <button
-            key={employee.id}
-            className={`employee-row ${
-              selected === employee.id ? "selected" : ""
-            }`}
-            onClick={() => setSelected(employee.id)}
-          >
-            <span className="avatar">
-              <Icon file="35a49.svg" />
-            </span>
-            <span className="employee-copy">
-              <small>{employee.agency_employee_no}</small>
-              <strong>{employee.name}</strong>
-              <span>
-                {employee.department} · {employee.position}
-              </span>
-            </span>
-            <span className="status">{employee.status}</span>
-            <b className="chevron">›</b>
-          </button>
-        ))}
-        {filtered.length === 0 && (
-          <p className="empty">No employees match your search.</p>
-        )}
-      </div>
+      <table>
+        <thead>
+          {table.getHeaderGroups().map((headerGroup) => (
+            <tr key={headerGroup.id}>
+              {headerGroup.headers.map((header) => (
+                <th key={header.id}>
+                  {header.isPlaceholder ? null : (
+                    <table.FlexRender header={header} />
+                  )}
+                </th>
+              ))}
+            </tr>
+          ))}
+        </thead>
+        <tbody>
+          {table.getRowModel().rows.map((row) => (
+            <tr key={row.id}>
+              {row.getAllCells().map((cell) => (
+                <td key={cell.id}>
+                  <table.FlexRender cell={cell} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }
@@ -2046,6 +2074,19 @@ function SchedulePage() {
   );
 }
 
+// function AdminProfile({ profile }: { profile: Profile }) {
+//   const id = profile.id;
+//   const agency_employee_no = profile.agency_employee_no;
+//   const full_name = profile.full_name;
+//   const department = profile.department;
+//   const email = profile.email;
+//   const status = profile.status;
+//   const role = profile.role;
+//   const created_at = profile.created_at;
+//
+//   return <div></div>;
+// }
+
 function AdminPage({
   initialSelected = null,
 }: {
@@ -2063,40 +2104,6 @@ function AdminPage({
           <h1>Admin Page</h1>
           <p>View and manage user profiles.</p>
         </div>
-        {profile && (
-          <div className="heading-meta">
-            <span>
-              Department <b>{profile.department}</b>
-            </span>
-          </div>
-        )}
-        {/* {employees.map((employee, row) => ( */}
-        {/*   <div className="schedule-row" key={employee.agency_employee_no}> */}
-        {/*     <SchedulePerson name={employee.name} detail={employee.position} /> */}
-        {/*   </div> */}
-        {/* ))} */}
-        {/* {filtered.map((employee) => ( */}
-        {/*   <button */}
-        {/*     key={employee.id} */}
-        {/*     className={`employee-row ${ */}
-        {/*       selected === employee.id ? "selected" : "" */}
-        {/*     }`} */}
-        {/*     onClick={() => setSelected(employee.id)} */}
-        {/*   > */}
-        {/*     <span className="avatar"> */}
-        {/*       <Icon file="35a49.svg" /> */}
-        {/*     </span> */}
-        {/*     <span className="employee-copy"> */}
-        {/*       <small>{employee.agency_employee_no}</small> */}
-        {/*       <strong>{employee.name}</strong> */}
-        {/*       <span> */}
-        {/*         {employee.department} · {employee.position} */}
-        {/*       </span> */}
-        {/*     </span> */}
-        {/*     <span className="status">{employee.status}</span> */}
-        {/*     <b className="chevron">›</b> */}
-        {/*   </button> */}
-        {/* ))} */}
       </div>
       <div className={``}>
         <ProfileList
@@ -2136,46 +2143,48 @@ export default function App() {
 
   return (
     <EmployeesProvider>
-      <div className="app">
-        <Header />
-        <div className="portal-body">
-          <Sidebar page={page} setPage={navigate} />
-          <main>
-            {page === "dashboard" && <DashboardPage />}
-            {page === "employees" && (
-              <EmployeeRecordsPage
-                key={detailEmployee ?? "employees"}
-                initialSelected={detailEmployee}
-              />
-            )}
+      <ProfilesProvider>
+        <div className="app">
+          <Header />
+          <div className="portal-body">
+            <Sidebar page={page} setPage={navigate} />
+            <main>
+              {page === "dashboard" && <DashboardPage />}
+              {page === "employees" && (
+                <EmployeeRecordsPage
+                  key={detailEmployee ?? "employees"}
+                  initialSelected={detailEmployee}
+                />
+              )}
 
-            {page === "add" && (
-              <AddEmployee onClose={() => navigate("dashboard")} />
-            )}
-            {page === "schedule" && <SchedulePage />}
-            {page === "history" && (
-              <HistoryPage
-                onView={(id) => {
-                  setDetailEmployee(id);
-                  navigate("employees");
-                }}
-              />
-            )}
-            {page === "documents" && (
-              <PlaceholderPage title="Document Management" />
-            )}
-            {page === "payroll" && <PlaceholderPage title="Payroll" />}
-            {page === "settings" && <PlaceholderPage title="Settings" />}
-            {page === "admin" && (
-              <AdminPage
-                key={detailEmployee ?? "employees"}
-                initialSelected={detailEmployee}
-              />
-            )}
-          </main>
+              {page === "add" && (
+                <AddEmployee onClose={() => navigate("dashboard")} />
+              )}
+              {page === "schedule" && <SchedulePage />}
+              {page === "history" && (
+                <HistoryPage
+                  onView={(id) => {
+                    setDetailEmployee(id);
+                    navigate("employees");
+                  }}
+                />
+              )}
+              {page === "documents" && (
+                <PlaceholderPage title="Document Management" />
+              )}
+              {page === "payroll" && <PlaceholderPage title="Payroll" />}
+              {page === "settings" && <PlaceholderPage title="Settings" />}
+              {page === "admin" && (
+                <AdminPage
+                  key={detailEmployee ?? "employees"}
+                  initialSelected={detailEmployee}
+                />
+              )}
+            </main>
+          </div>
+          <Footer />
         </div>
-        <Footer />
-      </div>
+      </ProfilesProvider>
     </EmployeesProvider>
   );
 }
