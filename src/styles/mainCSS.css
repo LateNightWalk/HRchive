@@ -939,6 +939,7 @@ input::placeholder {
   width: 14px;
   height: 14px;
 }
+/*ang lala ng CSS*/
 .activity-log {
   height: 647px;
   overflow: hidden;
@@ -2335,18 +2336,109 @@ input::placeholder {
      border-radius: 10px;
      font-size: 11px;
 }
-
-@media (max-width: 1050px) {
-  .form-layout,
-  .history-grid,
-  .schedule-content,
-  .shift-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .schedule-tabs {
-    grid-template-columns: repeat(3, 1fr);
-  }
+/* new CSS for employee record, old one isnt 
+deprecated but we can remove, please remove if you can thanks :) */
+.records-grid {
+  --pane-h: max(480px, calc(100dvh - 310px));
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
 }
+.records-grid.with-detail {
+  grid-template-columns: minmax(320px, 1fr) minmax(380px, 1.15fr);
+}
+.employee-list {
+  height: var(--pane-h);
+  display: flex;
+  flex-direction: column;
+}
+.employee-list .list-filters {
+  flex: none;
+}
+.employee-list .employee-rows {
+  flex: 1;
+  min-height: 0;
+  padding-right: 4px;
+  overflow-y: auto;
+  align-content: start;
+  scrollbar-color: rgba(15, 91, 60, 0.45) #f3f4f6;
+  scrollbar-width: thin;
+}
+.detail-card {
+  height: var(--pane-h);
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: rgba(15, 91, 60, 0.45) #f3f4f6;
+  scrollbar-width: thin;
+}
+.records-page {
+  --pane-h: max(480px, calc(100dvh - 310px));
+}
+.detail-card {
+  margin: 0 8px;
+  height: var(--pane-h);
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr;
+  overflow-y: auto;
+  scrollbar-color: rgba(15, 91, 60, 0.45) #f3f4f6;
+  scrollbar-width: thin;
+}
+.back-button {
+  grid-column: 1 / -1;
+  width: max-content;
+  margin: 14px 23px 0 auto;
+  padding: 6px 12px;
+  color: #0f5b3c;
+  background: #fff;
+  border: 1px solid #0f5b3c;
+  border-radius: 5px;
+  font: 500 11px "Inter:Medium";
+}
+.back-button:hover {
+  background: #e8f5f0;
+}
+.detail-card .detail-person {
+  grid-column: 1 / -1;
+  height: auto;
+  padding: 18px 23px;
+}
+.detail-card .detail-info {
+  grid-column: 1;
+  grid-row: 3 / 5;
+  align-content: start;
+  border-right: 1px solid #e6e6e6;
+  border-bottom: 0;
+}
+.detail-card .linked-title {
+  grid-column: 2;
+  grid-row: 3;
+}
+.detail-card .documents {
+  grid-column: 2;
+  grid-row: 4;
+  align-content: start;
+  padding-bottom: 18px;
+}
+.detail-card .detail-person strong {
+  font-size: 20px;
+}
+.detail-card .detail-info {
+  gap: 18px;
+}
+.detail-card .detail-info > div {
+  grid-template-columns: 20px 110px 1fr;
+}
+.detail-card .detail-info b {
+  font-size: 11px;
+}
+.detail-card .detail-info span {
+  font-size: 12px;
+}
+.detail-card .documents strong {
+  font-size: 12px;
+}
+
 @media (max-width: 720px) {
   .form-layout,
   .history-grid,
@@ -2384,6 +2476,73 @@ input::placeholder {
   .title-row label {
     width: 100%;
   }
+  .employee-list {
+    height: min(var(--pane-h), 70dvh);
+  }
+  .records-grid.with-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .detail-card {
+    height: auto;
+    overflow: visible;
+  }
+
+  .admin-card {
+    margin: 0 8px;
+  }
+  .admin-table table {
+    min-width: 900px;
+  }
+  .admin-table td {
+    color: #23485c;
+  }
+  .capitalize {
+    text-transform: capitalize;
+  }
+  .role-tag {
+    padding: 3px 10px;
+    color: #0f5b3c;
+    background: #e8f5f0;
+    border-radius: 10px;
+    font: 9px "Inter:Medium";
+    text-transform: capitalize;
+  }
+  .admin-card {
+    margin: 0;
+  }
+  .assign-layout, .data-layout {
+    margin: 0;
+  }
+  .assign-fields {
+    grid-template-columns: 1fr;
+  }
+  .time-summary {
+    grid-template-columns: 1fr 1fr;
+  }
+  .calendar-box {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+  .calendar-box h3 {
+    grid-column: 1;
+    min-height: 36px;
+  }
+  .shift-legend {
+    margin-block: 15px;
+  }
+  .assign-side {
+    grid-template-columns: 1fr;
+  }
+  .data-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .data-title-row {
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .panel-title h2 {
+    font-size: 18px;
+  }
 }
 @media (max-width: 480px) {
   .topbar {
@@ -2401,51 +2560,42 @@ input::placeholder {
 }
 
 @media (max-width: 1050px) {
-     .assign-layout, .data-layout {
-         grid-template-columns: minmax(0, 1fr);
-    }
-     .assign-side {
-         grid-template-columns: 1fr 1.4fr;
-         grid-template-rows: auto;
-    }
-     .details {
-         min-height: auto;
-    }
-}
- @media (max-width: 720px) {
-     .assign-layout, .data-layout {
-         margin: 0;
-    }
-     .assign-fields {
-         grid-template-columns: 1fr;
-    }
-     .time-summary {
-         grid-template-columns: 1fr 1fr;
-    }
-     .calendar-box {
-         grid-template-columns: 1fr;
-         grid-template-rows: auto;
-    }
-     .calendar-box h3 {
-         grid-column: 1;
-         min-height: 36px;
-    }
-     .shift-legend {
-         margin-block: 15px;
-    }
-     .assign-side {
-         grid-template-columns: 1fr;
-    }
-     .data-filters {
-         grid-template-columns: 1fr 1fr;
-    }
-     .data-title-row {
-         align-items: flex-start;
-         gap: 10px;
-    }
-     .panel-title h2 {
-         font-size: 18px;
-    }
+  .form-layout,
+  .history-grid,
+  .schedule-content,
+  .shift-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .schedule-tabs {
+    grid-template-columns: repeat(3, 1fr);
+  }  
+  .assign-layout, .data-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .assign-side {
+    grid-template-columns: 1fr 1.4fr;
+    grid-template-rows: auto;
+  }
+  .details {
+    min-height: auto;
+  }
+  .detail-card {
+    margin: 0;
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    overflow: visible;
+  }
+  .detail-card .detail-info,
+  .detail-card .linked-title,
+  .detail-card .documents {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .detail-card .detail-info {
+    border-right: 0;
+    border-bottom: 1px solid #e6e6e6;
+  }
 }
 @media (min-width: 768px) {
   .footer-columns {

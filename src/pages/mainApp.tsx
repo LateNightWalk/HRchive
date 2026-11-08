@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabaseClient";
-import { FormEvent, ReactNode, useMemo, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
 import { useEnums } from "../backend/EnumsContext";
 import { tableFeatures, useTable, type ColumnDef } from "@tanstack/react-table";
 import {
@@ -20,7 +20,6 @@ type Page =
   | "employees"
   | "add"
   | "documents"
-  | "payroll"
   | "schedule"
   | "history"
   | "settings"
@@ -134,11 +133,10 @@ const navItems: { page: Page; label: string; icon: string }[] = [
   { page: "employees", label: "Employee Records", icon: "ac5b0.svg" },
   { page: "add", label: "Add Employee/Record", icon: "9393c.svg" },
   { page: "documents", label: "Document Management", icon: "b71bc.svg" },
-  { page: "payroll", label: "Payroll", icon: "383b1.svg" },
   { page: "schedule", label: "Schedule Management", icon: "36919.svg" },
   { page: "history", label: "Activity History", icon: "b616e.svg" },
   { page: "settings", label: "Settings", icon: "6793b.svg" },
-  { page: "admin", label: "Admin", icon: "ac5b0.svg" },
+  { page: "admin", label: "Admin", icon: "11617.svg" },
 ];
 
 const recordStats: Stat[] = [
@@ -291,94 +289,36 @@ const initialAssignments: Assignment[] = [
   },
 ];
 
-// const shiftRequests = [
-//   [
-//     "Maria Santos",
-//     "EMP-2025-1050",
-//     "Administrative",
-//     "Morning",
-//     "Afternoon",
-//     "Apr 23, 2025",
-//     "Personal errands",
-//     "Pending",
-//   ],
-//   [
-//     "Ramon Reyes",
-//     "EMP-2025-1051",
-//     "Clinical Services",
-//     "Night",
-//     "Morning",
-//     "Apr 24, 2025",
-//     "Family commitment",
-//     "Approved",
-//   ],
-//   [
-//     "Liza Fernandez",
-//     "EMP-2025-1052",
-//     "Medical Services",
-//     "Afternoon",
-//     "Night",
-//     "Apr 24, 2025",
-//     "Health reasons",
-//     "Pending",
-//   ],
-//   [
-//     "Carlo Villanueva",
-//     "EMP-2025-1053",
-//     "Support Services",
-//     "Morning",
-//     "Afternoon",
-//     "Apr 25, 2025",
-//     "Cover for colleague",
-//     "Rejected",
-//   ],
-//   [
-//     "Angela Ramos",
-//     "EMP-2025-1054",
-//     "Administrative",
-//     "Afternoon",
-//     "Morning",
-//     "Apr 25, 2025",
-//     "Class schedule",
-//     "Approved",
-//   ],
-//   [
-//     "Mark Timario",
-//     "EMP-2025-1055",
-//     "Clinical Services",
-//     "Night",
-//     "Afternoon",
-//     "Apr 26, 2025",
-//     "Transportation issue",
-//     "Pending",
-//   ],
-//   [
-//     "Elaine Cruz",
-//     "EMP-2025-1056",
-//     "HR",
-//     "Morning",
-//     "Night",
-//     "Apr 26, 2025",
-//     "Family matter",
-//     "Approved",
-//   ],
-//   [
-//     "Juan Dela Cruz",
-//     "EMP-2025-1049",
-//     "Medical Services",
-//     "Afternoon",
-//     "Morning",
-//     "Apr 27, 2025",
-//     "Swap with teammate",
-//     "Pending",
-//   ],
-// ];
+function useIsAdmin() {
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .single();
+      if (active) setIsAdmin(data?.role === "admin");
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return isAdmin;
+}
 
 function Icon({ file, alt = "" }: { file: string; alt?: string }) {
   return <img className="icon" src={`${A}/${file}`} alt={alt} />;
 }
 
-function Header() {
+function Header({ isAdmin }: { isAdmin: boolean }) {
   return (
     <>
       <div className="topbar">
@@ -407,7 +347,9 @@ function Header() {
           </div>
 
           <div className="header-info">
-            <span className="header-badge">HR Employee</span>
+            <span className="header-badge">
+              {isAdmin ? "Administrator" : "HR Employee"}
+            </span>
             <p className="muted-text">Secure Administrator Workspace</p>
           </div>
         </div>
@@ -419,9 +361,11 @@ function Header() {
 function Sidebar({
   page,
   setPage,
+  isAdmin,
 }: {
   page: Page;
   setPage: (page: Page) => void;
+  isAdmin: boolean;
 }) {
   return (
     <aside className="sidebar">
@@ -430,16 +374,18 @@ function Sidebar({
         <Icon file="69229.svg" />
       </label>
       <nav aria-label="Employee portal">
-        {navItems.map((item) => (
-          <button
-            key={item.page}
-            className={page === item.page ? "active" : ""}
-            onClick={() => setPage(item.page)}
-          >
-            <Icon file={item.icon} />
-            <span>{item.label}</span>
-          </button>
-        ))}
+        {navItems
+          .filter((item) => item.page !== "admin" || isAdmin)
+          .map((item) => (
+            <button
+              key={item.page}
+              className={page === item.page ? "active" : ""}
+              onClick={() => setPage(item.page)}
+            >
+              <Icon file={item.icon} />
+              <span>{item.label}</span>
+            </button>
+          ))}
       </nav>
       <a className="logout" href="#" onClick={onLogout}>
         <Icon file="31aea.svg" /> Log Out
@@ -547,9 +493,9 @@ function ProfileList({
   const { profiles, loading, error } = useProfiles();
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return profiles.slice(0, 6);
+    if (!query) return profiles;
     return profiles.filter((profile) =>
-      `${profile.id} ${profile.full_name} ${profile.department}`
+      `${profile.agency_employee_no} ${profile.full_name} ${profile.department} ${profile.email}`
         .toLowerCase()
         .includes(query),
     );
@@ -559,14 +505,14 @@ function ProfileList({
   const features = tableFeatures({});
   const columns: Array<ColumnDef<typeof features, Profile>> = [
     {
-      accessorKey: "agency_employee_no",
-      header: "Agency Employee No",
-      cell: (info) => info.getValue(),
-    },
-    {
       accessorKey: "full_name",
-      header: "Full Name",
-      cell: (info) => info.getValue(),
+      header: "Employee",
+      cell: (info) => (
+        <PersonLine
+          name={String(info.getValue() ?? "-")}
+          id={String(info.row.original.agency_employee_no ?? "-")}
+        />
+      ),
     },
     {
       accessorKey: "department",
@@ -581,57 +527,95 @@ function ProfileList({
     {
       accessorKey: "status",
       header: "Status",
-      cell: (info) => info.getValue(),
+      cell: (info) => {
+        const value = String(info.getValue() ?? "");
+        return (
+          <span className={`request-status capitalize ${value.toLowerCase()}`}>
+            {value}
+          </span>
+        );
+      },
     },
     {
       accessorKey: "role",
       header: "Role",
-      cell: (info) => info.getValue(),
+      cell: (info) => <span className="role-tag">{String(info.getValue() ?? "-")}</span>,
     },
     {
       accessorKey: "created_at",
       header: "Created at",
-      cell: (info) => info.getValue(),
+      cell: (info) =>
+        new Date(String(info.getValue())).toLocaleDateString("en-PH", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        }),
     },
   ];
   const table = useTable({
     key: "admin-table",
     features,
     columns,
-    data: profiles,
+    data: filtered,
   });
-  console.log(profiles.length, table.getRowModel().rows.length, {
-    loading,
-    error,
-  });
+
   return (
-    <section className="employee-list card">
-      <table>
-        <thead>
-          {table.getHeaderGroups().map((headerGroup) => (
-            <tr key={headerGroup.id}>
-              {headerGroup.headers.map((header) => (
-                <th key={header.id}>
-                  {header.isPlaceholder ? null : (
-                    <table.FlexRender header={header} />
-                  )}
-                </th>
-              ))}
-            </tr>
-          ))}
-        </thead>
-        <tbody>
-          {table.getRowModel().rows.map((row) => (
-            <tr key={row.id}>
-              {row.getAllCells().map((cell) => (
-                <td key={cell.id}>
-                  <table.FlexRender cell={cell} />
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <section className="card data-card sched-pane admin-card">
+      <div className="data-title-row">
+        <PanelTitle
+          title="User Profiles"
+          subtitle="View and manage portal accounts and their access."
+        />
+        <label className="table-search">
+          <Icon file="bfdda.svg" />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search profiles..."
+          />
+        </label>
+      </div>
+      <div className="table-wrap admin-table">
+        <table>
+          <thead>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <tr key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <th key={header.id}>
+                    {header.isPlaceholder ? null : (
+                      <table.FlexRender header={header} />
+                    )}
+                  </th>
+                ))}
+              </tr>
+            ))}
+          </thead>
+          <tbody>
+            {table.getRowModel().rows.map((row) => (
+              <tr key={row.id}>
+                {row.getAllCells().map((cell) => (
+                  <td key={cell.id}>
+                    <table.FlexRender cell={cell} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {loading && <p className="empty">Loading profiles…</p>}
+        {error && (
+          <p role="alert" className="empty">
+            {error}
+          </p>
+        )}
+        {!loading && !error && filtered.length === 0 && (
+          <p className="empty">No profiles match your search.</p>
+        )}
+      </div>
+      <TablePagination
+        label={`Showing ${filtered.length} of ${profiles.length} profiles`}
+        pages={1}
+      />
     </section>
   );
 }
@@ -650,7 +634,7 @@ function EmployeeList({
   const { employees, loading, error } = useEmployees();
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return employees.slice(0, 6);
+    if (!query) return employees;
     return employees.filter((employee) =>
       `${employee.agency_employee_no} ${employee.name} ${employee.department}`
         .toLowerCase()
@@ -712,7 +696,13 @@ function EmployeeList({
   );
 }
 
-function EmployeeDetails({ employee }: { employee: Employee }) {
+function EmployeeDetails({
+  employee,
+  onBack,
+}: {
+  employee: Employee;
+  onBack: () => void;
+}) {
   const info = [
     ["656b4.svg", "Contact No.", employee.mobile ?? "-"],
     ["40bd9.svg", "Email", employee.email ?? "-"],
@@ -727,6 +717,9 @@ function EmployeeDetails({ employee }: { employee: Employee }) {
   ];
   return (
     <aside className="detail-card card">
+      <button className="back-button" onClick={onBack} type="button">
+        ‹ Back to list
+      </button>
       <div className="detail-person">
         <span className="avatar large">
           <Icon file="0df35.svg" />
@@ -776,50 +769,6 @@ function EmployeeDetails({ employee }: { employee: Employee }) {
   );
 }
 
-// function RecordsPage({
-//   initialSelected = null,
-// }: {
-//   initialSelected?: string | null;
-// }) {
-//   const { employees } = useEmployees();
-//   const [selected, setSelected] = useState<string | null>(initialSelected);
-//   const [search, setSearch] = useState("");
-//   const employee = employees.find((item) => item.id === selected);
-//   return (
-//     <div className="records-page">
-//       <div className="page-heading">
-//         <div>
-//           <h1>Records Management</h1>
-//           <p>
-//             View and manage employee information and documents in a<br />{" "}
-//             centralized system.
-//           </p>
-//         </div>
-//         {employee && (
-//           <div className="heading-meta">
-//             <span>
-//               Department <b>{employee.department}</b>
-//             </span>
-//             <span>
-//               Position <b>{employee.position}</b>
-//             </span>
-//           </div>
-//         )}
-//       </div>
-//       <StatCards />
-//       <div className={`records-grid ${employee ? "with-detail" : ""}`}>
-//         <EmployeeList
-//           selected={selected}
-//           setSelected={setSelected}
-//           search={search}
-//           setSearch={setSearch}
-//         />
-//         {employee && <EmployeeDetails employee={employee} />}
-//       </div>
-//     </div>
-//   );
-// }
-
 function DashboardPage() {
   return (
     <div className="records-page">
@@ -865,15 +814,18 @@ function EmployeeRecordsPage({
           </div>
         )}
       </div>
-      <div className={`records-grid ${employee ? "with-detail" : ""}`}>
-        <EmployeeList
-          selected={selected}
-          setSelected={setSelected}
-          search={search}
-          setSearch={setSearch}
-        />
-        {employee && <EmployeeDetails employee={employee} />}
-      </div>
+      {employee ? (
+        <EmployeeDetails employee={employee} onBack={() => setSelected(null)} />
+      ) : (
+        <div className="records-grid">
+          <EmployeeList
+            selected={selected}
+            setSelected={setSelected}
+            search={search}
+            setSearch={setSearch}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -1167,6 +1119,20 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
             ))}
           </section>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function DocumentsPage() {
+  return (
+    <div className="placeholder-page">
+      <div className="card">
+        <span className="stat-icon">
+          <Icon file="b71bc.svg" />
+        </span>
+        <h1>Document Management</h1>
+        <p>Placeholder palang</p>
       </div>
     </div>
   );
@@ -2097,22 +2063,33 @@ function AdminPage({
   const [search, setSearch] = useState("");
   const profile = profiles.find((item) => item.id === selected);
 
-  return (
-    <div className="admin-page">
+    return (
+    <div className="page-wrap">
       <div className="page-heading">
         <div>
           <h1>Admin Page</h1>
           <p>View and manage user profiles.</p>
         </div>
       </div>
-      <div className={``}>
-        <ProfileList
-          selected={selected}
-          setSelected={setSelected}
-          search={search}
-          setSearch={setSearch}
-        />
-        {/* {employee && <EmployeeDetails employee={employee} />} */}
+      <ProfileList
+        selected={selected}
+        setSelected={setSelected}
+        search={search}
+        setSearch={setSearch}
+      />
+    </div>
+  );
+}
+
+function SettingsPage() {
+  return (
+    <div className="placeholder-page">
+      <div className="card">
+        <span className="stat-icon">
+          <Icon file="6793b.svg" />
+        </span>
+        <h1>Settings</h1>
+        <p>Placeholder palang</p>
       </div>
     </div>
   );
@@ -2135,6 +2112,7 @@ function PlaceholderPage({ title }: { title: string }) {
 export default function App() {
   const [page, setPage] = useState<Page>("dashboard");
   const [detailEmployee, setDetailEmployee] = useState<string | null>(null);
+  const isAdmin = useIsAdmin();
   const navigate = (next: Page) => {
     setPage(next);
     if (next !== "employees") setDetailEmployee(null);
@@ -2145,9 +2123,9 @@ export default function App() {
     <EmployeesProvider>
       <ProfilesProvider>
         <div className="app">
-          <Header />
+          <Header isAdmin={isAdmin} />
           <div className="portal-body">
-            <Sidebar page={page} setPage={navigate} />
+            <Sidebar page={page} setPage={navigate} isAdmin={isAdmin} />
             <main>
               {page === "dashboard" && <DashboardPage />}
               {page === "employees" && (
@@ -2169,12 +2147,9 @@ export default function App() {
                   }}
                 />
               )}
-              {page === "documents" && (
-                <PlaceholderPage title="Document Management" />
-              )}
-              {page === "payroll" && <PlaceholderPage title="Payroll" />}
-              {page === "settings" && <PlaceholderPage title="Settings" />}
-              {page === "admin" && (
+              {page === "documents" && <DocumentsPage />}
+              {page === "settings" && <SettingsPage />}
+              {page === "admin" && isAdmin && (
                 <AdminPage
                   key={detailEmployee ?? "employees"}
                   initialSelected={detailEmployee}

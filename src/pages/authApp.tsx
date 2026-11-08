@@ -14,7 +14,7 @@ const icons = {
   shield: `${assets}/af27a.svg`,
 };
 
-function Header() {
+function Header({ isAdmin = false }: { isAdmin?: boolean }) {
   return (
     <>
       <div className="topbar">
@@ -45,7 +45,9 @@ function Header() {
           </div>
 
           <div className="header-info">
-            <span className="header-badge">HR Employee</span>
+            <span className="header-badge">
+              {isAdmin ? "Administrator" : "HR Employee"}
+            </span>
             <p className="muted-text">Secure Administrator Workspace</p>
           </div>
         </div>
@@ -104,19 +106,29 @@ function Field({
 function Notice({
   children,
   icon,
+  action,
 }: {
   children: React.ReactNode;
   icon: string;
+  action?: React.ReactNode;
 }) {
   return (
     <div className="notice">
       <img alt="" className="notice-icon" src={icon} />
-      <p className="notice-text">{children}</p>
+      <div className="flex flex-col items-start gap-1.5">
+        <p className="notice-text">{children}</p>
+        {action}
+      </div>
     </div>
   );
 }
 
-function LoginForm({ onRequest }: { onRequest: () => void }) {
+function LoginForm({ onRequest, adminMode, onToggleAdmin, }: 
+{
+  onRequest: () => void;
+  adminMode: boolean;
+  onToggleAdmin: () => void;
+}) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -140,7 +152,7 @@ function LoginForm({ onRequest }: { onRequest: () => void }) {
 
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("status")
+      .select("status, role")
       .eq("id", data.user.id)
       .single();
 
@@ -157,23 +169,41 @@ function LoginForm({ onRequest }: { onRequest: () => void }) {
       return;
     }
 
+    if (adminMode && profile?.role !== "admin") {
+      await supabase.auth.signOut();
+      setLoading(false);
+      setError("This account does not have administrator access.");
+      return;
+    }
+
     setLoading(false);
   }
 
   return (
     <form className="form-card login-card" onSubmit={submit}>
       <div className="section-content">
-        <h1 className="form-title">Sign In to HR Portal</h1>
+        <h1 className="form-title">
+          {adminMode ? "Sign In as Admin" : "Sign In to HR Portal"}
+        </h1>
         <p className="form-description">
           Access restricted to registered Treatment and Rehabilitation Center
           administrators and HR employees.
         </p>
       </div>
 
-      {/* <Notice icon={icons.shield}>
-        Unauthorized access attempts are monitored and prosecutable under
-        Philippine cybercrime laws.
-      </Notice> */}
+      <Notice
+        icon={adminMode ? icons.shield : icons.alert}
+        action={
+          <button className="action-link" onClick={onToggleAdmin} type="button">
+            {adminMode ? "Back to employee sign in" : "Sign in as Administrator"}
+            <img alt="" className="size-3" src={icons.arrow} />
+          </button>
+        }
+      >
+        {adminMode
+          ? "Administrator Mode: only accounts with administrator access can sign in here."
+          : "Notice: Administrators who review and approve portal access requests sign in separately."}
+      </Notice>
 
       <div className="form-fields">
         <Field
@@ -213,16 +243,18 @@ function LoginForm({ onRequest }: { onRequest: () => void }) {
         {loading ? "Signing in..." : "Sign In to Portal"}
       </button>
 
-      <div className="form-footer">
-        <p className="text-[13px] font-regular text-[#4b5563]">
-          Do not have active credentials?
-        </p>
+      {!adminMode && (
+        <div className="form-footer">
+          <p className="text-[13px] font-regular text-[#4b5563]">
+            Do not have active credentials?
+          </p>
 
-        <button className="action-link" onClick={onRequest} type="button">
-          Submit a Request for Portal Access
-          <img alt="" className="size-3" src={icons.arrow} />
-        </button>
-      </div>
+          <button className="action-link" onClick={onRequest} type="button">
+            Submit a Request for Portal Access
+            <img alt="" className="size-3" src={icons.arrow} />
+          </button>
+        </div>
+      )}
     </form>
   );
 }
@@ -455,16 +487,21 @@ function Footer({ request }: { request: boolean }) {
 
 export default function App() {
   const [request, setRequest] = useState(false);
+  const [adminMode, setAdminMode] = useState(false);
 
   return (
     <div className="page">
-      <Header />
+      <Header isAdmin={adminMode && !request} />
 
       <main className="content">
         {request ? (
           <RequestForm onLogin={() => setRequest(false)} />
         ) : (
-          <LoginForm onRequest={() => setRequest(true)} />
+          <LoginForm
+            adminMode={adminMode}
+            onRequest={() => setRequest(true)}
+            onToggleAdmin={() => setAdminMode((value) => !value)}
+          />
         )}
       </main>
 
