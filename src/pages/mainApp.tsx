@@ -29,6 +29,8 @@ type ScheduleTab =
   // "calendar" | "shifts" | "assign" | "requests" | "history" | "report"; Deprecated requests tab
   "calendar" | "shifts" | "assign" | "history" | "report";
 
+type RecordsTab = "employees" | "departments";
+
 type Tone = "mint" | "blue" | "purple" | "yellow" | "red" | "gray";
 
 type ShiftName = "Morning" | "Afternoon" | "Night";
@@ -175,6 +177,11 @@ const scheduleTabs: { id: ScheduleTab; label: string; icon: string }[] = [
   { id: "assign", label: "Assign Shifts", icon: "11617.svg" },
   { id: "history", label: "Schedule History", icon: "96d16.svg" },
   { id: "report", label: "Schedule Report", icon: "b0040.svg" },
+];
+
+const recordsTabs: { id: RecordsTab; label: string; icon: string }[] = [
+  { id: "employees", label: "Employees", icon: "11617.svg" },
+  { id: "departments", label: "Departments", icon: "team-svgrepo-com.svg" },
 ];
 
 const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -783,6 +790,45 @@ function DashboardPage() {
   );
 }
 
+function RecordsTabPage({
+  initialSelected = null,
+}: {
+  initialSelected?: string | null;
+}) {
+  const [tab, setTab] = useState<RecordsTab>("employees");
+  const current = recordsTabs.find((item) => item.id === tab);
+  return (
+    <div className="page-wrap">
+      <div className="page-heading compact">
+        <div>
+          <h1>Records Managment</h1>
+        </div>
+      </div>
+      <div className="tablist" role="tablist">
+        {recordsTabs.map((item) => (
+          <button
+            aria-selected={tab === item.id}
+            className={tab === item.id ? "active" : ""}
+            key={item.id}
+            onClick={() => setTab(item.id)}
+            role="tab"
+          >
+            <Icon file={item.icon} />
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {tab === "employees" && (
+        <EmployeeRecordsPage
+          key={initialSelected ?? "employees"}
+          initialSelected={initialSelected}
+        />
+      )}
+      {tab === "departments" && <DepartmentsRecordsPage />}
+    </div>
+  );
+}
+
 function EmployeeRecordsPage({
   initialSelected = null,
 }: {
@@ -795,25 +841,25 @@ function EmployeeRecordsPage({
 
   return (
     <div className="records-page">
-      <div className="page-heading">
-        <div>
-          <h1>Employee Records</h1>
-          <p>
-            View and manage employee information and documents in a centralized
-            system.
-          </p>
-        </div>
-        {employee && (
-          <div className="heading-meta">
-            <span>
-              Department <b>{employee.department}</b>
-            </span>
-            <span>
-              Position <b>{employee.position}</b>
-            </span>
-          </div>
-        )}
-      </div>
+      {/* <div className="page-heading"> */}
+      {/*   <div> */}
+      {/*     <h1>Employee Records</h1> */}
+      {/*     <p> */}
+      {/*       View and manage employee information and documents in a centralized */}
+      {/*       system. */}
+      {/*     </p> */}
+      {/*   </div> */}
+      {/*   {employee && ( */}
+      {/*     <div className="heading-meta"> */}
+      {/*       <span> */}
+      {/*         Department <b>{employee.department}</b> */}
+      {/*       </span> */}
+      {/*       <span> */}
+      {/*         Position <b>{employee.position}</b> */}
+      {/*       </span> */}
+      {/*     </div> */}
+      {/*   )} */}
+      {/* </div> */}
       {employee ? (
         <EmployeeDetails employee={employee} onBack={() => setSelected(null)} />
       ) : (
@@ -828,6 +874,10 @@ function EmployeeRecordsPage({
       )}
     </div>
   );
+}
+
+function DepartmentsRecordsPage() {
+  return <div></div>;
 }
 
 function Field({
@@ -2015,7 +2065,7 @@ function SchedulePage() {
           <h1>Schedule Management</h1>
         </div>
       </div>
-      <div className="schedule-tabs" role="tablist">
+      <div className="tablist schedule-tabs" role="tablist">
         {scheduleTabs.map((item) => (
           <button
             aria-selected={tab === item.id}
@@ -2110,8 +2160,8 @@ function PlaceholderPage({ title }: { title: string }) {
 }
 
 export default function App() {
-  const [page, setPage] = useState<Page>("dashboard");
   const [detailEmployee, setDetailEmployee] = useState<string | null>(null);
+  const [page, setPage] = useState<Page>("dashboard");
   const isAdmin = useIsAdmin();
   const navigate = (next: Page) => {
     setPage(next);
@@ -2129,7 +2179,7 @@ export default function App() {
             <main>
               {page === "dashboard" && <DashboardPage />}
               {page === "employees" && (
-                <EmployeeRecordsPage
+                <RecordsTabPage
                   key={detailEmployee ?? "employees"}
                   initialSelected={detailEmployee}
                 />
