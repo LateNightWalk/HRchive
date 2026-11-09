@@ -347,9 +347,7 @@ function Header({ isAdmin }: { isAdmin: boolean }) {
           </div>
 
           <div className="header-info">
-            <span className="header-badge">
-              {isAdmin ? "Administrator" : "HR Employee"}
-            </span>
+            <span className="header-badge">HR Portal</span>
             <p className="muted-text">Secure Administrator Workspace</p>
           </div>
         </div>
@@ -539,7 +537,9 @@ function ProfileList({
     {
       accessorKey: "role",
       header: "Role",
-      cell: (info) => <span className="role-tag">{String(info.getValue() ?? "-")}</span>,
+      cell: (info) => (
+        <span className="role-tag">{String(info.getValue() ?? "-")}</span>
+      ),
     },
     {
       accessorKey: "created_at",
@@ -2063,7 +2063,7 @@ function AdminPage({
   const [search, setSearch] = useState("");
   const profile = profiles.find((item) => item.id === selected);
 
-    return (
+  return (
     <div className="page-wrap">
       <div className="page-heading">
         <div>
