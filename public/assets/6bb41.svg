@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="26" height="32" viewBox="0 0 26 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="DOC file icon" clip-path="url(#clip0_0_55)">
+<path id="Vector" d="M3 0H17L26 9V29C26 29.7956 25.6839 30.5587 25.1213 31.1213C24.5587 31.6839 23.7956 32 23 32H3C2.20435 32 1.44129 31.6839 0.87868 31.1213C0.31607 30.5587 0 29.7956 0 29L0 3C0 2.20435 0.31607 1.44129 0.87868 0.87868C1.44129 0.31607 2.20435 0 3 0Z" fill="#0872CA"/>
+<path id="Vector_2" opacity="0.9" d="M17 1V9H25L17 1Z" fill="white"/>
+</g>
+<defs>
+<clipPath id="clip0_0_55">
+<rect width="26" height="32" fill="white"/>
+</clipPath>
+</defs>
+</svg>

@@ -155,13 +155,6 @@ const scheduleStats: Stat[] = [
   ["Employees on Leave", "9", "86ec4.svg", "warning"],
 ];
 
-// const requestStats: Stat[] = [
-//   ["Total Request", "12", "ca0c3.svg", ""],
-//   ["Pending", "3", "685ad.svg", "warning"],
-//   ["Approved", "7", "89120.svg", "success"],
-//   ["Rejected", "2", "81cff.svg", "danger"],
-// ];
-
 const historyStats: Stat[] = [
   ["Total Changes", "42", "ca0c3.svg", ""],
   ["Changed Employees", "28", "11617.svg", ""],
@@ -287,6 +280,75 @@ const initialAssignments: Assignment[] = [
     date: "Apr 23, 2025",
     shift: "Night",
   },
+];
+
+const dailyShifts = ["Morning", "Afternoon", "Night"] as const;
+
+const shiftTone: Record<ShiftName, Tone> = {
+  Morning: "mint",
+  Afternoon: "blue",
+  Night: "purple",
+};
+
+const shiftIcons: Record<ShiftName, string> = {
+  Morning: "888b0.svg",
+  Afternoon: "5517c.svg",
+  Night: "531b6.svg",
+};
+
+const departmentColors = [
+  "#22c55e",
+  "#3b82f6",
+  "#a855f7",
+  "#86efac",
+  "#eab308",
+  "#f97316",
+];
+
+const monthCells = Array.from({ length: 35 }, (_, i) => {
+  const day = i - 1;
+  if (day < 1) return { day, label: day + 31, inactive: true };
+  if (day > 30) return { day, label: day - 30, inactive: true };
+  return { day, label: day, inactive: false };
+});
+
+type DocumentTab = "all" | "employee" | "category" | "archive";
+
+type DocumentRow = {
+  id: number;
+  name: string;
+  size: string;
+  employee: string;
+  category: string;
+  department: string;
+  uploaded: string;
+  status: "Active" | "Archived";
+};
+
+const documentTabs: { id: DocumentTab; label: string; icon: string }[] = [
+  { id: "all", label: "All Documents", icon: "aae3a.svg" },
+  { id: "employee", label: "By Employee", icon: "11617.svg" },
+  { id: "category", label: "By Category", icon: "4b7a2.svg" },
+  { id: "archive", label: "Archive", icon: "7cb0c.svg" },
+];
+
+const documentStats: Stat[] = [
+  ["Total Documents", "248", "aae3a.svg", ""],
+  ["Active Files", "3", "e1b4f.svg", ""],
+  ["Recently Uploaded", "7", "048d9.svg", ""],
+  ["Archive Files", "2", "7cb0c.svg", "warning"],
+];
+
+const documentRows: DocumentRow[] = [
+  { id: 1, name: "Employment Contract.pdf", size: "1.2 MB", employee: "Juan Dela Cruz", category: "Contract", department: "Medical Services", uploaded: "Apr 20, 2025", status: "Active" },
+  { id: 2, name: "Training Certificate.docx", size: "892 KB", employee: "Maria Santos", category: "Certificate", department: "Administrative", uploaded: "Apr 18, 2025", status: "Active" },
+  { id: 3, name: "Medical Clearance.pdf", size: "1.5 MB", employee: "Ramon Reyes", category: "Medical", department: "Clinical Services", uploaded: "Apr 17, 2025", status: "Active" },
+  { id: 4, name: "ID Picture.png", size: "446 KB", employee: "Liza Fernandez", category: "Identification", department: "Medical Services", uploaded: "Apr 15, 2025", status: "Active" },
+  { id: 5, name: "Performance Evaluation.pdf", size: "1.1 MB", employee: "Carlo Villanueva", category: "Evaluation", department: "Support Services", uploaded: "Apr 10, 2025", status: "Archived" },
+  { id: 6, name: "Service Agreement.pdf", size: "980 KB", employee: "Ana Mendoza", category: "Contract", department: "Administrative", uploaded: "Apr 09, 2025", status: "Active" },
+  { id: 7, name: "BLS Certificate.pdf", size: "765 KB", employee: "Paolo Garcia", category: "Certificate", department: "Clinical Services", uploaded: "Apr 08, 2025", status: "Active" },
+  { id: 8, name: "Annual Physical Exam.pdf", size: "1.8 MB", employee: "Sofia Ramos", category: "Medical", department: "Medical Services", uploaded: "Apr 07, 2025", status: "Active" },
+  { id: 9, name: "Employee ID.png", size: "512 KB", employee: "Miguel Torres", category: "Identification", department: "Support Services", uploaded: "Apr 06, 2025", status: "Active" },
 ];
 
 function useIsAdmin() {
@@ -1125,15 +1187,168 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
 }
 
 function DocumentsPage() {
+  const [tab, setTab] = useState<DocumentTab>("all");
+  const [query, setQuery] = useState("");
+  const [department, setDepartment] = useState("All Departments");
+  const [category, setCategory] = useState("All Categories");
+  const [status, setStatus] = useState("All Status");
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return documentRows.filter(
+      (row) =>
+        (tab !== "archive" || row.status === "Archived") &&
+        (department === "All Departments" || row.department === department) &&
+        (category === "All Categories" || row.category === category) &&
+        (status === "All Status" || row.status === status) &&
+        `${row.name} ${row.employee} ${row.category} ${row.department}`
+          .toLowerCase()
+          .includes(q),
+    );
+  }, [tab, query, department, category, status]);
+
   return (
-    <div className="placeholder-page">
-      <div className="card">
-        <span className="stat-icon">
-          <Icon file="b71bc.svg" />
-        </span>
-        <h1>Document Management</h1>
-        <p>Placeholder palang</p>
+    <div className="page-wrap">
+      <div className="page-heading compact">
+        <div>
+          <h1>Document Management</h1>
+        </div>
       </div>
+      <StatCards stats={documentStats} />
+      <div className="schedule-tabs docm-tabs" role="tablist">
+        {documentTabs.map((item) => (
+          <button
+            aria-selected={tab === item.id}
+            className={tab === item.id ? "active" : ""}
+            key={item.id}
+            onClick={() => setTab(item.id)}
+            role="tab"
+            type="button"
+          >
+            <Icon file={item.icon} />
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <section className="card docm-card">
+        <div className="docm-filters">
+          <label className="docm-search">
+            <Icon file="69229.svg" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search by document, employee, or keyword..."
+            />
+          </label>
+          <select
+            aria-label="Department"
+            value={department}
+            onChange={(e) => setDepartment(e.target.value)}
+          >
+            <option>All Departments</option>
+            <option>Medical Services</option>
+            <option>Administrative</option>
+            <option>Clinical Services</option>
+            <option>Support Services</option>
+          </select>
+          <select
+            aria-label="Category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option>All Categories</option>
+            <option>Contract</option>
+            <option>Certificate</option>
+            <option>Medical</option>
+            <option>Identification</option>
+            <option>Evaluation</option>
+          </select>
+          <select
+            aria-label="Status"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            <option>All Status</option>
+            <option>Active</option>
+            <option>Archived</option>
+          </select>
+        </div>
+        <div className="table-wrap docm-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th />
+                {[
+                  "Document Name",
+                  "Employee",
+                  "Category",
+                  "Department",
+                  "Date Uploaded",
+                  "Status",
+                  "Actions",
+                ].map((heading) => (
+                  <th key={heading}>{heading}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <td>
+                    <input type="checkbox" aria-label={`Select ${row.name}`} />
+                  </td>
+                  <td>
+                    <span className="docm-name">
+                      <span className="doc-icon">
+                        <Icon file="e1322.svg" />
+                      </span>
+                      <span>
+                        <b>{row.name}</b>
+                        <small>{row.size}</small>
+                      </span>
+                    </span>
+                  </td>
+                  <td>{row.employee}</td>
+                  <td>
+                    <span className={`docm-cat ${row.category.toLowerCase()}`}>
+                      {row.category}
+                    </span>
+                  </td>
+                  <td>{row.department}</td>
+                  <td>{row.uploaded}</td>
+                  <td>
+                    <span
+                      className={`docm-status ${row.status.toLowerCase()}`}
+                    >
+                      ● {row.status}
+                    </span>
+                  </td>
+                  <td>
+                    <div className="docm-actions">
+                      <button aria-label={`View ${row.name}`} type="button">
+                        <Icon file="ed1dd.svg" />
+                      </button>
+                      <button aria-label={`Download ${row.name}`} type="button">
+                        <Icon file="c0a2d.svg" />
+                      </button>
+                      <button aria-label={`More for ${row.name}`} type="button">
+                        <Icon file="a3beb.svg" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {rows.length === 0 && (
+            <p className="empty">No documents match the selected filters.</p>
+          )}
+        </div>
+        <TablePagination
+          label={`Showing ${rows.length} of ${documentRows.length} documents`}
+          pages={1}
+        />
+      </section>
     </div>
   );
 }
@@ -1254,6 +1469,218 @@ function SchedulePerson({ name, detail }: { name: string; detail: string }) {
   );
 }
 
+function useDailyRoster() {
+  const { employees } = useEmployees();
+  const assigned = employees.map((employee, index) => ({
+    employee,
+    shift: dailyShifts[index % 3],
+  }));
+  const total = assigned.length;
+  const count = (shift: ShiftName) =>
+    assigned.filter((item) => item.shift === shift).length;
+  const percent = (shift: ShiftName) =>
+    total ? Math.round((count(shift) / total) * 100) : 0;
+  return { assigned, total, count, percent };
+}
+
+function ShiftTimeline() {
+  const { count, percent } = useDailyRoster();
+  return (
+    <div className="dv-block">
+      <h4>
+        <Icon file="eaa05.svg" /> Shift Timeline
+      </h4>
+      {dailyShifts.map((shift) => (
+        <div className={`dv-timeline-row tone-${shiftTone[shift]}`} key={shift}>
+          <Icon file={shiftIcons[shift]} />
+          <span>
+            <b>{shift} Shift</b>
+            <small>{shiftTimes[shift]}</small>
+          </span>
+          <strong>{count(shift)}</strong>
+          <i className="dv-bar">
+            <em style={{ width: `${percent(shift)}%` }} />
+          </i>
+          <small>{percent(shift)}%</small>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DailyView() {
+  const { assigned, total, count } = useDailyRoster();
+
+  const departments = Array.from(
+    assigned.reduce((map, { employee }) => {
+      const key = employee.department || "Unassigned";
+      map.set(key, (map.get(key) ?? 0) + 1);
+      return map;
+    }, new Map<string, number>()),
+  );
+  let running = 0;
+  const stops = departments.map(([, n], i) => {
+    const from = running;
+    running += (n / total) * 100;
+    return `${departmentColors[i % departmentColors.length]} ${from}% ${running}%`;
+  });
+  const ring = stops.length ? `conic-gradient(${stops.join(", ")})` : "#e5e7eb";
+
+  return (
+    <div className="dv-grid">
+      <section className="dv-panel">
+        <div className="dv-title">
+          <Icon file="69e78.svg" />
+          <b>Monday, April 21, 2025</b>
+          <span className="dv-badge">Total Employees: {total}</span>
+        </div>
+        <div className="dv-summary">
+          {dailyShifts.map((shift) => (
+            <div
+              className={`dv-summary-card tone-${shiftTone[shift]}`}
+              key={shift}
+            >
+              <Icon file={shiftIcons[shift]} />
+              <span>
+                <small>{shift} Shift</small>
+                <b>{count(shift)}</b>
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="dv-table">
+          <div className="dv-row dv-head">
+            <span>Employee</span>
+            <span>Department</span>
+            <span>Shift (Time)</span>
+            <span>Status</span>
+          </div>
+          {assigned.map(({ employee, shift }) => (
+            <div className="dv-row" key={employee.agency_employee_no}>
+              <span>
+                <span className="mini-avatar">
+                  <Icon file="35a49.svg" />
+                </span>
+                {employee.name}
+              </span>
+              <span>{employee.department}</span>
+              <span>
+                <i className={`dv-pill tone-${shiftTone[shift]}`}>{shift}</i>
+                <small>{shiftTimes[shift]}</small>
+              </span>
+              <span>
+                <i className="dv-assigned">Assigned</i>
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <aside className="dv-panel">
+        <div className="dv-overview-title">
+          <Icon file="69e78.svg" />
+          <span>
+            <b>Daily Schedule Overview</b>
+            <small>Shift coverage and staff distribution.</small>
+          </span>
+          <em className="dv-badge">Apr 21, 2025</em>
+        </div>
+        <ShiftTimeline />
+        <div className="dv-block">
+          <h4>
+            <Icon file="11617.svg" /> Staff by Department
+          </h4>
+          <div className="dv-department">
+            <div
+              className="dv-donut"
+              style={{
+                background: `radial-gradient(circle, #fff 43%, transparent 45%), ${ring}`,
+              }}
+            >
+              <b>{total}</b>
+              <small>Total Staff</small>
+            </div>
+            <div>
+              {departments.map(([name, n], i) => (
+                <p key={name}>
+                  <i
+                    style={{
+                      background: departmentColors[i % departmentColors.length],
+                    }}
+                  />
+                  {name}
+                  <b>{n}</b>
+                </p>
+              ))}
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+function MonthlyView() {
+  const { count } = useDailyRoster();
+  const [selected, setSelected] = useState(23);
+
+  return (
+    <div className="dv-grid">
+      <section className="dv-panel">
+        <div className="dv-title">
+          <Icon file="69e78.svg" />
+          <b>April 2025</b>
+        </div>
+        <div className="mv-weekdays">
+          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+            <b key={d}>{d}</b>
+          ))}
+        </div>
+        <div className="mv-days">
+          {monthCells.map((cell, i) => (
+            <button
+              className={`${cell.day === selected ? "selected" : ""} ${
+                cell.day === 18 ? "holiday" : ""
+              }`}
+              disabled={cell.inactive}
+              key={i}
+              onClick={() => setSelected(cell.day)}
+              type="button"
+            >
+              <span>{cell.label}</span>
+              {cell.day === selected && (
+                <span className="mv-chips">
+                  {dailyShifts.map((shift) => (
+                    <i className={`tone-${shiftTone[shift]}`} key={shift}>
+                      {shift[0]} {count(shift)}
+                    </i>
+                  ))}
+                </span>
+              )}
+              {cell.day === 18 && <small>Holiday</small>}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <aside className="dv-panel">
+        <div className="dv-overview-title">
+          <Icon file="69e78.svg" />
+          <span>
+            <b>April {selected}, 2025</b>
+            <small>
+              {selected === 18
+                ? "Holiday"
+                : "Shift coverage for the selected date."}
+            </small>
+          </span>
+        </div>
+        <ShiftTimeline />
+      </aside>
+    </div>
+  );
+}
+
 function ScheduleCalendar() {
   const { employees } = useEmployees();
   const [view, setView] = useState("Weekly");
@@ -1277,7 +1704,8 @@ function ScheduleCalendar() {
           ))}
           <label className="date-range">
             <span>Date Range</span>
-            <input value="Apr 21, 2025 – Apr 27, 2025" readOnly />
+            <input value={view === "Daily" ? "Apr 21, 2025" : 
+              view === "Monthly" ? "April 2025": "Apr 21, 2025 – Apr 27, 2025"} readOnly/>
           </label>
           <div className="view-toggle">
             {["Daily", "Weekly", "Monthly"].map((option) => (
@@ -1304,7 +1732,10 @@ function ScheduleCalendar() {
             Publish Schedule
           </button>
         </div>
-        <div className="schedule-content">
+        {view === "Daily" && <DailyView />}
+          {view === "Monthly" && <MonthlyView />}
+          {view === "Weekly" && (
+            <div className="schedule-content">
           <div className="schedule-table">
             <h3>
               <Icon file="36919.svg" /> Weekly Schedule
@@ -1357,6 +1788,7 @@ function ScheduleCalendar() {
             <button type="button">View All Scheduled Employees</button>
           </aside>
         </div>
+        )}
       </section>
     </>
   );
