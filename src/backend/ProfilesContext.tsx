@@ -12,7 +12,7 @@ export type Profile = {
   id: string; // uuid, used for keys and selection
   agency_employee_no: string; // agency_employee_no, shown in the UI
   full_name: string;
-  department: string;
+  office: string;
   email: string;
   status: string;
   role: string;
@@ -34,7 +34,7 @@ const toProfile = (r: Row): Profile => ({
   id: r.id,
   agency_employee_no: r.employee_number,
   full_name: r.full_name,
-  department: r.department,
+  office: r.department,
   status: r.status,
   email: r.email,
   role: r.role,

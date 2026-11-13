@@ -29,7 +29,7 @@ type ScheduleTab =
   // "calendar" | "shifts" | "assign" | "requests" | "history" | "report"; Deprecated requests tab
   "calendar" | "shifts" | "assign" | "history" | "report";
 
-type RecordsTab = "employees" | "departments";
+type RecordsTab = "employees" | "offices";
 
 type Tone = "mint" | "blue" | "purple" | "yellow" | "red" | "gray";
 
@@ -107,7 +107,7 @@ const recentActivity = [
   [
     "Record Updated",
     "Angela Ramos (EMP-2025-1054)",
-    "Department changed to HR",
+    "Office changed to HR",
     "May 16, 2025",
     "01:05 PM",
     "file",
@@ -132,7 +132,7 @@ const recentActivity = [
 
 const navItems: { page: Page; label: string; icon: string }[] = [
   { page: "dashboard", label: "Dashboard", icon: "90600.svg" },
-  { page: "employees", label: "Employee Records", icon: "ac5b0.svg" },
+  { page: "employees", label: "Records Management", icon: "ac5b0.svg" },
   { page: "add", label: "Add Employee/Record", icon: "9393c.svg" },
   { page: "documents", label: "Document Management", icon: "b71bc.svg" },
   { page: "schedule", label: "Schedule Management", icon: "36919.svg" },
@@ -181,7 +181,7 @@ const scheduleTabs: { id: ScheduleTab; label: string; icon: string }[] = [
 
 const recordsTabs: { id: RecordsTab; label: string; icon: string }[] = [
   { id: "employees", label: "Employees", icon: "11617.svg" },
-  { id: "departments", label: "Departments", icon: "team-svgrepo-com.svg" },
+  { id: "offices", label: "Offices", icon: "team-svgrepo-com.svg" },
 ];
 
 const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -500,7 +500,7 @@ function ProfileList({
     const query = search.trim().toLowerCase();
     if (!query) return profiles;
     return profiles.filter((profile) =>
-      `${profile.agency_employee_no} ${profile.full_name} ${profile.department} ${profile.email}`
+      `${profile.agency_employee_no} ${profile.full_name} ${profile.office} ${profile.email}`
         .toLowerCase()
         .includes(query),
     );
@@ -520,8 +520,8 @@ function ProfileList({
       ),
     },
     {
-      accessorKey: "department",
-      header: "Department",
+      accessorKey: "office",
+      header: "Office",
       cell: (info) => info.getValue(),
     },
     {
@@ -643,7 +643,7 @@ function EmployeeList({
     const query = search.trim().toLowerCase();
     if (!query) return employees;
     return employees.filter((employee) =>
-      `${employee.agency_employee_no} ${employee.name} ${employee.department}`
+      `${employee.agency_employee_no} ${employee.name} ${employee.office_name}`
         .toLowerCase()
         .includes(query),
     );
@@ -657,11 +657,11 @@ function EmployeeList({
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by name, ID, or department..."
+            placeholder="Search by name, ID, or office..."
           />
         </label>
-        <select aria-label="Department">
-          <option>All Departments</option>
+        <select aria-label="Office">
+          <option>All Offices</option>
           <option>Medical Services</option>
           <option>Administrative</option>
         </select>
@@ -688,7 +688,7 @@ function EmployeeList({
               <small>{employee.agency_employee_no}</small>
               <strong>{employee.name}</strong>
               <span>
-                {employee.department} · {employee.position}
+                {employee.office_name} · {employee.position}
               </span>
             </span>
             <span className="status">{employee.status}</span>
@@ -713,7 +713,7 @@ function EmployeeDetails({
   const info = [
     ["656b4.svg", "Contact No.", employee.mobile ?? "-"],
     ["40bd9.svg", "Email", employee.email ?? "-"],
-    ["8f4bb.svg", "Department", employee.department],
+    ["8f4bb.svg", "Office", employee.office_name],
     ["8bd69.svg", "Position", employee.position],
     ["5c01a.svg", "Status", employee.status],
   ];
@@ -724,9 +724,6 @@ function EmployeeDetails({
   ];
   return (
     <aside className="detail-card card">
-      <button className="back-button" onClick={onBack} type="button">
-        ‹ Back to list
-      </button>
       <div className="detail-person">
         <span className="avatar large">
           <Icon file="0df35.svg" />
@@ -737,9 +734,12 @@ function EmployeeDetails({
             {employee.name} <em>Active</em>
           </strong>
           <span>
-            {employee.position} · {employee.department}
+            {employee.position} · {employee.office_name}
           </span>
         </div>
+        <button className="back-button" onClick={onBack} type="button">
+          ‹ Back to list
+        </button>
       </div>
       <div className="detail-info">
         {info.map(([icon, label, value]) => (
@@ -824,7 +824,7 @@ function RecordsTabPage({
           initialSelected={initialSelected}
         />
       )}
-      {tab === "departments" && <DepartmentsRecordsPage />}
+      {tab === "offices" && <OfficesRecordsPage />}
     </div>
   );
 }
@@ -852,7 +852,7 @@ function EmployeeRecordsPage({
       {/*   {employee && ( */}
       {/*     <div className="heading-meta"> */}
       {/*       <span> */}
-      {/*         Department <b>{employee.department}</b> */}
+      {/*         Office <b>{employee.office_name}</b> */}
       {/*       </span> */}
       {/*       <span> */}
       {/*         Position <b>{employee.position}</b> */}
@@ -876,7 +876,7 @@ function EmployeeRecordsPage({
   );
 }
 
-function DepartmentsRecordsPage() {
+function OfficesRecordsPage() {
   return <div></div>;
 }
 
@@ -1243,7 +1243,7 @@ function HistoryPage({ onView }: { onView: (id: string) => void }) {
                     <small>{employee.agency_employee_no}</small>
                     <strong>{employee.name}</strong>
                     <span>
-                      {employee.department} · {employee.position}
+                      {employee.office_name} · {employee.position}
                     </span>
                     {/* <em>Last activity: {employee.activity}</em> */}
                   </span>
@@ -1308,7 +1308,7 @@ function ScheduleCalendar() {
   const { employees } = useEmployees();
   const [view, setView] = useState("Weekly");
   const filters = [
-    ["Departments", "All Departments"],
+    ["Offices", "All Offices"],
     ["Employee", "All Employees"],
     ["Shift Type", "All Shift Types"],
   ];
@@ -1398,7 +1398,7 @@ function ScheduleCalendar() {
                 <div className="on-duty-row" key={employee.agency_employee_no}>
                   <SchedulePerson
                     name={employee.name}
-                    detail={employee.department}
+                    detail={employee.office_name}
                   />
                   <span className={`shift tone-${tone}`}>{label}</span>
                 </div>
@@ -1644,7 +1644,7 @@ function AssignShifts() {
           subtitle="Select an employee, date, and shift to create schedule assignment."
         />
         <div className="assign-fields">
-          <ScheduleSelect label="Department*">Medical Services</ScheduleSelect>
+          <ScheduleSelect label="Office*">Medical Services</ScheduleSelect>
           <ScheduleSelect label="Employee*">
             Juan Dela Cruz (EMP-2025-1049)
           </ScheduleSelect>
@@ -1784,7 +1784,7 @@ function ScheduleFilters({ history = false }: { history?: boolean }) {
       <ScheduleSelect label={history ? "Date Range" : "Status"}>
         {history ? "Apr 01, 2025 – Apr 30, 2025" : "All Status"}
       </ScheduleSelect>
-      <ScheduleSelect label="Department">All Department</ScheduleSelect>
+      <ScheduleSelect label="Office">All Office</ScheduleSelect>
       {history && (
         <ScheduleSelect label="Employee">All Employee</ScheduleSelect>
       )}
@@ -1867,7 +1867,7 @@ function TablePagination({ label, pages }: { label: string; pages: number }) {
 //       <DetailLabel label="Employee">
 //         <PersonLine name="Maria Santos" id="EMP-2025-1050" />
 //       </DetailLabel>
-//       <DetailLabel label="Department">Administrative</DetailLabel>
+//       <DetailLabel label="Office">Administrative</DetailLabel>
 //       <DetailLabel label="Current Shift">
 //         <ShiftPill shift="Morning" />
 //       </DetailLabel>
@@ -1935,7 +1935,7 @@ function TablePagination({ label, pages }: { label: string; pages: number }) {
 //                 <tr>
 //                   {[
 //                     "Employee",
-//                     "Department",
+//                     "Office",
 //                     "Current Shift",
 //                     "Requested Shift",
 //                     "Date",
@@ -2025,7 +2025,7 @@ function ScheduleHistory() {
           <DetailLabel label="Employee">
             <PersonLine name="Juan Dela Cruz" id="EMP-2025-1049" />
           </DetailLabel>
-          <DetailLabel label="Department">Medical Services</DetailLabel>
+          <DetailLabel label="Office">Medical Services</DetailLabel>
           <div className="shift-change">
             <div>
               <strong>Old Shift</strong>
@@ -2094,7 +2094,7 @@ function SchedulePage() {
 //   const id = profile.id;
 //   const agency_employee_no = profile.agency_employee_no;
 //   const full_name = profile.full_name;
-//   const department = profile.department;
+//   const office = profile.office;
 //   const email = profile.email;
 //   const status = profile.status;
 //   const role = profile.role;
