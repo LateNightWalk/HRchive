@@ -12,6 +12,11 @@ import {
   type Profile,
   ProfilesProvider,
 } from "@/backend/ProfilesContext";
+import {
+  useOffices,
+  type Office,
+  OfficesProvider,
+} from "@/backend/OfficesContext";
 
 const A = "/assets";
 
@@ -627,6 +632,148 @@ function ProfileList({
   );
 }
 
+function OfficeList({
+  selected,
+  setSelected,
+  search,
+  setSearch,
+}: {
+  selected: string | null;
+  setSelected: (id: string) => void;
+  search: string;
+  setSearch: (value: string) => void;
+}) {
+  const { offices, loading, error } = useOffices();
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return offices;
+    return offices.filter((offices) =>
+      `${offices.code} ${offices.name} ${offices.parent_office_code} ${offices.parent_office_name}`
+        .toLowerCase()
+        .includes(query),
+    );
+  }, [search, offices]);
+
+  return (
+    <section className="employee-list card">
+      <div className="list-filters">
+        <label>
+          <Icon file="69229.svg" />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search by name, ID, or office..."
+          />
+        </label>
+        <select aria-label="Office">
+          <option>All Offices</option>
+          <option>Medical Services</option>
+          <option>Administrative</option>
+        </select>
+      </div>
+      <div className="employee-rows">
+        {loading && <p className="empty">Loading offices…</p>}
+        {error && (
+          <p role="alert" className="empty">
+            {error}
+          </p>
+        )}
+        {filtered.map((office) => (
+          <button
+            key={office.id}
+            className={`employee-row ${
+              selected === office.id ? "selected" : ""
+            }`}
+            onClick={() => setSelected(office.id)}
+          >
+            <span className="employee-copy">
+              <small>{office.code}</small>
+              <strong>{office.name}</strong>
+              <span>Last updated at · {office.updated_at}</span>
+            </span>
+            <span className="status">
+              {office.is_active ? "Active" : "Inactive"}
+            </span>
+            <b className="chevron">›</b>
+          </button>
+        ))}
+        {filtered.length === 0 && !loading && (
+          <p className="empty">No offices match your search.</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function OfficeDetails({
+  office,
+  onBack,
+}: {
+  office: Office;
+  onBack: () => void;
+}) {
+  const info = [
+    ["656b4.svg", "Parent Office", office.parent_office_name ?? "-"],
+    ["40bd9.svg", "Head", office.head_employee ?? "-"],
+    ["40bd9.svg", "Address", office.address ?? "-"],
+    ["8f4bb.svg", "Created at", office.created_at],
+    ["8bd69.svg", "Last updated at", office.updated_at],
+    ["5c01a.svg", "Status", office.is_active ? "Active" : "Inactive"],
+  ];
+  const docs = [
+    ["Resume.pdf", "Apr 12, 2025"],
+    ["Contract.pdf", "Apr 10, 2025"],
+    ["Certificate.pdf", "Mar 28, 2025"],
+  ];
+  return (
+    <aside className="detail-card card">
+      <div className="detail-person">
+        <div>
+          <small>{office.code}</small>
+          <strong>
+            {office.name} <em>{office.is_active}</em>
+          </strong>
+          <span>Last updated at · {office.updated_at}</span>
+        </div>
+        <button className="back-button" onClick={onBack} type="button">
+          ‹ Back to list
+        </button>
+      </div>
+      <div className="detail-info">
+        {info.map(([icon, label, value]) => (
+          <div key={label}>
+            <Icon file={icon} />
+            <b>{label}</b>
+            <span>{value}</span>
+          </div>
+        ))}
+      </div>
+      <div className="linked-title">
+        Attached Documents <b>3</b>
+      </div>
+      <div className="documents">
+        {docs.map(([name, date]) => (
+          <div key={name}>
+            <span className="doc-icon">
+              <Icon file="e1322.svg" />
+            </span>
+            <span>
+              <strong>{name}</strong>
+              <small>Uploaded on {date}</small>
+            </span>
+            <button>
+              <Icon file="ed1dd.svg" /> View
+            </button>
+            <button>
+              <Icon file="d40ea.svg" /> Remove
+            </button>
+          </div>
+        ))}
+      </div>
+    </aside>
+  );
+}
+
 function EmployeeList({
   selected,
   setSelected,
@@ -841,6 +988,7 @@ function EmployeeRecordsPage({
 
   return (
     <div className="records-page">
+      {/* Deprecated Employ}
       {/* <div className="page-heading"> */}
       {/*   <div> */}
       {/*     <h1>Employee Records</h1> */}
@@ -877,7 +1025,27 @@ function EmployeeRecordsPage({
 }
 
 function OfficesRecordsPage() {
-  return <div></div>;
+  const { offices } = useOffices();
+  const [selected, setSelected] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const office = offices.find((item) => item.id === selected);
+
+  return (
+    <div className="records-page">
+      {office ? (
+        <OfficeDetails office={office} onBack={() => setSelected(null)} />
+      ) : (
+        <div className="records-grid">
+          <OfficeList
+            selected={selected}
+            setSelected={setSelected}
+            search={search}
+            setSearch={setSearch}
+          />
+        </div>
+      )}
+    </div>
+  );
 }
 
 function Field({
@@ -2170,46 +2338,48 @@ export default function App() {
   };
 
   return (
-    <EmployeesProvider>
-      <ProfilesProvider>
-        <div className="app">
-          <Header isAdmin={isAdmin} />
-          <div className="portal-body">
-            <Sidebar page={page} setPage={navigate} isAdmin={isAdmin} />
-            <main>
-              {page === "dashboard" && <DashboardPage />}
-              {page === "employees" && (
-                <RecordsTabPage
-                  key={detailEmployee ?? "employees"}
-                  initialSelected={detailEmployee}
-                />
-              )}
+    <OfficesProvider>
+      <EmployeesProvider>
+        <ProfilesProvider>
+          <div className="app">
+            <Header isAdmin={isAdmin} />
+            <div className="portal-body">
+              <Sidebar page={page} setPage={navigate} isAdmin={isAdmin} />
+              <main>
+                {page === "dashboard" && <DashboardPage />}
+                {page === "employees" && (
+                  <RecordsTabPage
+                    key={detailEmployee ?? "employees"}
+                    initialSelected={detailEmployee}
+                  />
+                )}
 
-              {page === "add" && (
-                <AddEmployee onClose={() => navigate("dashboard")} />
-              )}
-              {page === "schedule" && <SchedulePage />}
-              {page === "history" && (
-                <HistoryPage
-                  onView={(id) => {
-                    setDetailEmployee(id);
-                    navigate("employees");
-                  }}
-                />
-              )}
-              {page === "documents" && <DocumentsPage />}
-              {page === "settings" && <SettingsPage />}
-              {page === "admin" && isAdmin && (
-                <AdminPage
-                  key={detailEmployee ?? "employees"}
-                  initialSelected={detailEmployee}
-                />
-              )}
-            </main>
+                {page === "add" && (
+                  <AddEmployee onClose={() => navigate("dashboard")} />
+                )}
+                {page === "schedule" && <SchedulePage />}
+                {page === "history" && (
+                  <HistoryPage
+                    onView={(id) => {
+                      setDetailEmployee(id);
+                      navigate("employees");
+                    }}
+                  />
+                )}
+                {page === "documents" && <DocumentsPage />}
+                {page === "settings" && <SettingsPage />}
+                {page === "admin" && isAdmin && (
+                  <AdminPage
+                    key={detailEmployee ?? "employees"}
+                    initialSelected={detailEmployee}
+                  />
+                )}
+              </main>
+            </div>
+            <Footer />
           </div>
-          <Footer />
-        </div>
-      </ProfilesProvider>
-    </EmployeesProvider>
+        </ProfilesProvider>
+      </EmployeesProvider>
+    </OfficesProvider>
   );
 }
