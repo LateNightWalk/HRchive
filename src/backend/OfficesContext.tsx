@@ -12,8 +12,9 @@ export type Office = {
   id: string; // uuid, used for keys and selection
   code: string;
   name: string;
-  parent_office_id: string | null; // uuid
-  head_employee_id: string | null; // head_employee_id uuid null,
+  parent_office_code: string | null; // uuid
+  parent_office_name: string | null; // uuid
+  head_employee: string | null; // head_employee_id uuid null,
   address: string | null; // address text null,
   is_active: boolean; // is_active boolean not null default true,
   created_at: string; // created_at timestamp with time zone not null default now(),
@@ -24,8 +25,9 @@ type OfficeRow = {
   id: string;
   code: string;
   name: string;
-  parent_office_id: string | null;
-  head_employee_id: string | null;
+  parent_office_code: string | null;
+  parent_office_name: string | null;
+  head_employee: string | null;
   address: string | null;
   is_active: boolean;
   created_at: string;
@@ -36,8 +38,9 @@ const toOffice = (r: OfficeRow): Office => ({
   id: r.id,
   code: r.code,
   name: r.name,
-  parent_office_id: r.parent_office_id,
-  head_employee_id: r.head_employee_id,
+  parent_office_code: r.parent_office_code,
+  parent_office_name: r.parent_office_name,
+  head_employee: r.head_employee,
   address: r.address,
   is_active: r.is_active,
   created_at: r.created_at,
@@ -66,7 +69,7 @@ export function OfficesProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase
-      .from("offices")
+      .from("office_directory")
       .select("*")
       .order("name");
 
@@ -90,3 +93,5 @@ export function OfficesProvider({ children }: { children: ReactNode }) {
     </OfficesContext.Provider>
   );
 }
+
+export const useOffices = () => useContext(OfficesContext);
