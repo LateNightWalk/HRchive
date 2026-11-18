@@ -1918,6 +1918,7 @@ input::placeholder {
   height: 16px;
   object-fit: contain;
 }
+
 .panel-title {
   display: flex;
   align-items: flex-start;
@@ -2610,6 +2611,46 @@ input::placeholder {
   height: 14px;
   object-fit: contain;
 }
+.settings-grid {
+  margin: 0 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.settings-card { padding: 18px; }
+.settings-card h2 {
+  margin: 0 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #0f5b3c;
+  font: 600 15px "Inter:Semi Bold";
+}
+.settings-card h2 .icon { width: 20px; height: 20px; object-fit: contain; }
+.settings-row {
+  padding: 9px 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #e6e6e6;
+  font-size: 11px;
+}
+.settings-row span:first-child { color: #6b7280; }
+.settings-row span:last-child { color: #111827; text-align: right; }
+.settings-row:last-of-type { border-bottom: 0; }
+.settings-card > p { margin: 12px 0 0; color: #8a9aa5; font-size: 10px; }
+.settings-card .settings-lead { margin-top: 0; }
+.settings-card > button {
+  margin-top: 14px;
+  height: 32px;
+  padding: 0 14px;
+  color: #fff;
+  background: #0f5b3c;
+  border: 0;
+  border-radius: 5px;
+  font-size: 10px;
+}
 
 @media (max-width: 1050px) {
   .portal-body {
@@ -2717,6 +2758,8 @@ input::placeholder {
     padding: 0 14px;
     gap: 7px;
   }
+
+  .settings-grid { margin: 0; grid-template-columns: 1fr; }
 
   .page-heading h1 {
     font-size: 26px;

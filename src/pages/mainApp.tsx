@@ -2513,33 +2513,88 @@ function AdminPage({
   );
 }
 
-function SettingsPage() {
+function SettingsPage({
+  isAdmin,
+  onNavigate,
+}: {
+  isAdmin: boolean;
+  onNavigate: (page: Page) => void;
+}) {
+  const { profiles } = useProfiles();
+  const [email, setEmail] = useState("");
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ""));
+  }, []);
+
+  const me = profiles.find((profile) => profile.email === email);
+  const role = me?.role ?? (isAdmin ? "admin" : "staff");
+
+  const accountRows = [
+    ["Employee No.", me?.agency_employee_no ?? "-"],
+    ["Name", me?.full_name ?? "HR Staff"],
+    ["Department", me?.department ?? "-"],
+    ["Role", role],
+    ["Status", me?.status ?? "Active"],
+  ];
+
   return (
-    <div className="placeholder-page">
-      <div className="card">
-        <span className="stat-icon">
-          <Icon file="6793b.svg" />
-        </span>
-        <h1>Settings</h1>
-        <p>Placeholder palang</p>
+    <div className="page-wrap">
+      <div className="page-heading compact">
+        <div>
+          <h1>Settings</h1>
+          <p>Your account details and portal access.</p>
+        </div>
+      </div>
+
+      <div className="settings-grid">
+        <section className="card settings-card">
+          <h2>
+            <Icon file="11617.svg" /> My Account
+          </h2>
+          {accountRows.map(([label, value]) => (
+            <div className="settings-row" key={label}>
+              <span>{label}</span>
+              <span>{value}</span>
+            </div>
+          ))}
+          <p>
+            Contact the HR administrator to update your account details or
+            access level.
+          </p>
+        </section>
+
+        {isAdmin && (
+          <section className="card settings-card">
+            <h2>
+              <Icon file="a3beb.svg" /> Administration
+            </h2>
+            <p className="settings-lead">
+              Manage user profiles and access roles.
+            </p>
+            <button type="button" onClick={() => onNavigate("admin")}>
+              Manage Users
+            </button>
+          </section>
+        )}
       </div>
     </div>
   );
 }
 
-function PlaceholderPage({ title }: { title: string }) {
-  return (
-    <div className="placeholder-page">
-      <div className="card">
-        <span className="stat-icon">
-          <Icon file="aae3a.svg" />
-        </span>
-        <h1>{title}</h1>
-        <p>Placeholder palang</p>
-      </div>
-    </div>
-  );
-}
+// function PlaceholderPage({ title }: { title: string }) {
+//   return (
+//     <div className="placeholder-page">
+//       <div className="card">
+//         <span className="stat-icon">
+//           <Icon file="aae3a.svg" />
+//         </span>
+//         <h1>{title}</h1>
+//         <p>Placeholder palang</p>
+//       </div>
+//     </div>
+//   );
+// }
 
 export default function App() {
   const [page, setPage] = useState<Page>("dashboard");
@@ -2580,7 +2635,9 @@ export default function App() {
                 />
               )}
               {page === "documents" && <DocumentsPage />}
-              {page === "settings" && <SettingsPage />}
+              {page === "settings" && (
+                <SettingsPage isAdmin={isAdmin} onNavigate={navigate} />
+              )}
               {page === "admin" && isAdmin && (
                 <AdminPage
                   key={detailEmployee ?? "employees"}
