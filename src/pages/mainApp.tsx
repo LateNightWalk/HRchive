@@ -166,7 +166,7 @@ const scheduleTabs: { id: ScheduleTab; label: string; icon: string }[] = [
   { id: "calendar", label: "Schedule Calendar", icon: "69e78.svg" },
   { id: "shifts", label: "Shift Types", icon: "eaa05.svg" },
   { id: "assign", label: "Assign Shifts", icon: "11617.svg" },
-  { id: "history", label: "Schedule History", icon: "96d16.svg" },
+  // { id: "history", label: "Schedule History", icon: "96d16.svg" },
   { id: "report", label: "Schedule Report", icon: "b0040.svg" },
 ];
 
@@ -2372,70 +2372,70 @@ function TablePagination({ label, pages }: { label: string; pages: number }) {
 //   );
 // }
 
-function ScheduleHistory() {
-  return (
-    <>
-      <StatCards stats={historyStats} />
-      <div className="data-layout sched-pane">
-        <section className="card data-card">
-          <div className="data-title-row">
-            <PanelTitle
-              title="Schedule History"
-              subtitle="View the history of all schedule changes, including who made the changes and the reason."
-            />
-            <label className="table-search">
-              <Icon file="bfdda.svg" />
-              <input placeholder="Search history..." />
-            </label>
-          </div>
-          <ScheduleFilters history />
-          <div className="empty-table">TABLE</div>
-          <TablePagination
-            label="Showing 1-8 of 42 history records"
-            pages={4}
-          />
-        </section>
-        <aside className="card details history-details">
-          <h3>
-            <Icon file="87fc5.svg" /> Change Details
-          </h3>
-          <DetailLabel label="Change ID:">CHG-2025-042</DetailLabel>
-          <DetailLabel label="Date & Time:">
-            April 27, 2025, 10:32 AM
-          </DetailLabel>
-          <DetailLabel label="Changed by:">Maria Santos</DetailLabel>
-          <DetailLabel label="Employee">
-            <PersonLine name="Juan Dela Cruz" id="EMP-2025-1049" />
-          </DetailLabel>
-          <DetailLabel label="Department">Medical Services</DetailLabel>
-          <div className="shift-change">
-            <div>
-              <strong>Old Shift</strong>
-              <ShiftPill shift="Morning" />
-            </div>
-            <b>→</b>
-            <div>
-              <strong>New Shift</strong>
-              <ShiftPill shift="Afternoon" />
-            </div>
-          </div>
-          <DetailLabel label="Change Type">
-            <span className="request-status approved">Shift Change</span>
-          </DetailLabel>
-          <DetailLabel label="Reason">
-            <p className="note">
-              Personal appointment. Employee requested to attend to a family
-              event.
-            </p>
-          </DetailLabel>
-          <DetailLabel label="Remarks">
-            <p className="note">Approved. No schedule conflict detected.</p>
-          </DetailLabel>
-        </aside>
-      </div>
-    </>
-  );
-}
+// function ScheduleHistory() {
+//   return (
+//     <>
+//       <StatCards stats={historyStats} />
+//       <div className="data-layout sched-pane">
+//         <section className="card data-card">
+//           <div className="data-title-row">
+//             <PanelTitle
+//               title="Schedule History"
+//               subtitle="View the history of all schedule changes, including who made the changes and the reason."
+//             />
+//             <label className="table-search">
+//               <Icon file="bfdda.svg" />
+//               <input placeholder="Search history..." />
+//             </label>
+//           </div>
+//           <ScheduleFilters history />
+//           <div className="empty-table">TABLE</div>
+//           <TablePagination
+//             label="Showing 1-8 of 42 history records"
+//             pages={4}
+//           />
+//         </section>
+//         <aside className="card details history-details">
+//           <h3>
+//             <Icon file="87fc5.svg" /> Change Details
+//           </h3>
+//           <DetailLabel label="Change ID:">CHG-2025-042</DetailLabel>
+//           <DetailLabel label="Date & Time:">
+//             April 27, 2025, 10:32 AM
+//           </DetailLabel>
+//           <DetailLabel label="Changed by:">Maria Santos</DetailLabel>
+//           <DetailLabel label="Employee">
+//             <PersonLine name="Juan Dela Cruz" id="EMP-2025-1049" />
+//           </DetailLabel>
+//           <DetailLabel label="Department">Medical Services</DetailLabel>
+//           <div className="shift-change">
+//             <div>
+//               <strong>Old Shift</strong>
+//               <ShiftPill shift="Morning" />
+//             </div>
+//             <b>→</b>
+//             <div>
+//               <strong>New Shift</strong>
+//               <ShiftPill shift="Afternoon" />
+//             </div>
+//           </div>
+//           <DetailLabel label="Change Type">
+//             <span className="request-status approved">Shift Change</span>
+//           </DetailLabel>
+//           <DetailLabel label="Reason">
+//             <p className="note">
+//               Personal appointment. Employee requested to attend to a family
+//               event.
+//             </p>
+//           </DetailLabel>
+//           <DetailLabel label="Remarks">
+//             <p className="note">Approved. No schedule conflict detected.</p>
+//           </DetailLabel>
+//         </aside>
+//       </div>
+//     </>
+//   );
+// }
 
 function SchedulePage() {
   const [tab, setTab] = useState<ScheduleTab>("calendar");
@@ -2464,7 +2464,7 @@ function SchedulePage() {
       {tab === "calendar" && <ScheduleCalendar />}
       {tab === "shifts" && <ShiftTypes />}
       {tab === "assign" && <AssignShifts />}
-      {tab === "history" && <ScheduleHistory />}
+      {/* {tab === "history" && <ScheduleHistory />} */}
       {/* {tab === "report" && (
         <PlaceholderPage title={current?.label ?? "Schedule"} />
       )} */}
