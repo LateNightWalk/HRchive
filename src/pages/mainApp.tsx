@@ -1,5 +1,6 @@
-import { supabase } from "@/lib/supabaseClient";
+import { supabase } from "../lib/supabaseClient";
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import { Toaster, toast } from "react-hot-toast";
 import { useEnums } from "../backend/EnumsContext";
 import {
   useTable,
@@ -347,15 +348,96 @@ const documentStats: Stat[] = [
 ];
 
 const documentRows: DocumentRow[] = [
-  { id: 1, name: "Employment Contract.pdf", size: "1.2 MB", employee: "Juan Dela Cruz", category: "Contract", department: "Medical Services", uploaded: "Apr 20, 2025", status: "Active" },
-  { id: 2, name: "Training Certificate.docx", size: "892 KB", employee: "Maria Santos", category: "Certificate", department: "Administrative", uploaded: "Apr 18, 2025", status: "Active" },
-  { id: 3, name: "Medical Clearance.pdf", size: "1.5 MB", employee: "Ramon Reyes", category: "Medical", department: "Clinical Services", uploaded: "Apr 17, 2025", status: "Active" },
-  { id: 4, name: "ID Picture.png", size: "446 KB", employee: "Liza Fernandez", category: "Identification", department: "Medical Services", uploaded: "Apr 15, 2025", status: "Active" },
-  { id: 5, name: "Performance Evaluation.pdf", size: "1.1 MB", employee: "Carlo Villanueva", category: "Evaluation", department: "Support Services", uploaded: "Apr 10, 2025", status: "Archived" },
-  { id: 6, name: "Service Agreement.pdf", size: "980 KB", employee: "Ana Mendoza", category: "Contract", department: "Administrative", uploaded: "Apr 09, 2025", status: "Active" },
-  { id: 7, name: "BLS Certificate.pdf", size: "765 KB", employee: "Paolo Garcia", category: "Certificate", department: "Clinical Services", uploaded: "Apr 08, 2025", status: "Active" },
-  { id: 8, name: "Annual Physical Exam.pdf", size: "1.8 MB", employee: "Sofia Ramos", category: "Medical", department: "Medical Services", uploaded: "Apr 07, 2025", status: "Active" },
-  { id: 9, name: "Employee ID.png", size: "512 KB", employee: "Miguel Torres", category: "Identification", department: "Support Services", uploaded: "Apr 06, 2025", status: "Active" },
+  {
+    id: 1,
+    name: "Employment Contract.pdf",
+    size: "1.2 MB",
+    employee: "Juan Dela Cruz",
+    category: "Contract",
+    department: "Medical Services",
+    uploaded: "Apr 20, 2025",
+    status: "Active",
+  },
+  {
+    id: 2,
+    name: "Training Certificate.docx",
+    size: "892 KB",
+    employee: "Maria Santos",
+    category: "Certificate",
+    department: "Administrative",
+    uploaded: "Apr 18, 2025",
+    status: "Active",
+  },
+  {
+    id: 3,
+    name: "Medical Clearance.pdf",
+    size: "1.5 MB",
+    employee: "Ramon Reyes",
+    category: "Medical",
+    department: "Clinical Services",
+    uploaded: "Apr 17, 2025",
+    status: "Active",
+  },
+  {
+    id: 4,
+    name: "ID Picture.png",
+    size: "446 KB",
+    employee: "Liza Fernandez",
+    category: "Identification",
+    department: "Medical Services",
+    uploaded: "Apr 15, 2025",
+    status: "Active",
+  },
+  {
+    id: 5,
+    name: "Performance Evaluation.pdf",
+    size: "1.1 MB",
+    employee: "Carlo Villanueva",
+    category: "Evaluation",
+    department: "Support Services",
+    uploaded: "Apr 10, 2025",
+    status: "Archived",
+  },
+  {
+    id: 6,
+    name: "Service Agreement.pdf",
+    size: "980 KB",
+    employee: "Ana Mendoza",
+    category: "Contract",
+    department: "Administrative",
+    uploaded: "Apr 09, 2025",
+    status: "Active",
+  },
+  {
+    id: 7,
+    name: "BLS Certificate.pdf",
+    size: "765 KB",
+    employee: "Paolo Garcia",
+    category: "Certificate",
+    department: "Clinical Services",
+    uploaded: "Apr 08, 2025",
+    status: "Active",
+  },
+  {
+    id: 8,
+    name: "Annual Physical Exam.pdf",
+    size: "1.8 MB",
+    employee: "Sofia Ramos",
+    category: "Medical",
+    department: "Medical Services",
+    uploaded: "Apr 07, 2025",
+    status: "Active",
+  },
+  {
+    id: 9,
+    name: "Employee ID.png",
+    size: "512 KB",
+    employee: "Miguel Torres",
+    category: "Identification",
+    department: "Support Services",
+    uploaded: "Apr 06, 2025",
+    status: "Active",
+  },
 ];
 
 function useIsAdmin() {
@@ -570,6 +652,103 @@ function ProfileList({
 
   // Tanstack variables
   const features = tableFeatures({});
+
+  const handleApprove = async (row: Profile) => {
+    if (row.status.toLowerCase() === "approved") {
+      if (
+        !window.confirm(
+          `Deactivate account with email, ${row.email} of employee, ${row.full_name}\?`,
+        )
+      )
+        return;
+
+      const request = (async () => {
+        const { error } = await supabase
+          .from("profiles")
+          .update({ status: "rejected" })
+          .eq("id", row.id);
+
+        if (error) throw error;
+      })();
+
+      toast.promise(request, {
+        loading: "Loading...",
+        success: "Deactivated Succesfully",
+        error: (err) => `Deactivation failed: ${err.message}`,
+      });
+    }
+
+    if (
+      !window.confirm(
+        `Approve request with email, ${row.email}, of employee, ${row.full_name}\?`,
+      )
+    )
+      return;
+
+    const request = (async () => {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ status: "approved" })
+        .eq("id", row.id);
+
+      if (error) throw error;
+    })();
+
+    toast.promise(request, {
+      loading: "Loading...",
+      success: "Approved Succesfully",
+      error: (err) => `Approval failed: ${err.message}`,
+    });
+  };
+
+  const handleReject = async (row: Profile) => {
+    if (
+      !window.confirm(
+        `Reject request with email, ${row.email}, of employee, ${row.full_name}\?`,
+      )
+    )
+      return;
+
+    const request = (async () => {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ status: "rejected" })
+        .eq("id", row.id);
+
+      if (error) throw error;
+    })();
+
+    toast.promise(request, {
+      loading: "Loading...",
+      success: "Rejected Succesfully",
+      error: (err) => `Rejection failed: ${err.message}`,
+    });
+  };
+
+  const handleDelete = async (row: Profile) => {
+    if (
+      !window.confirm(
+        `Delete account with email, ${row.email}, of employee, ${row.full_name}\?`,
+      )
+    )
+      return;
+
+    const request = (async () => {
+      const { error } = await supabase
+        .from("profiles")
+        .delete()
+        .eq("id", row.id);
+
+      if (error) throw error;
+    })();
+
+    toast.promise(request, {
+      loading: "Loading...",
+      success: "Deleted Succesfully",
+      error: (err) => `Deletion failed: ${err.message}`,
+    });
+  };
+
   const columns: Array<ColumnDef<typeof features, Profile>> = [
     {
       accessorKey: "full_name",
@@ -620,7 +799,25 @@ function ProfileList({
           day: "numeric",
         }),
     },
+    {
+      id: "actions",
+      header: "Actions",
+      cell: ({ row }) => (
+        <div>
+          {row.original.status.toLowerCase() === "pending" && (
+            <button onClick={() => handleReject(row.original)}>Reject</button>
+          )}
+          <button onClick={() => handleApprove(row.original)}>
+            {row.original.status.toLowerCase() === "approved"
+              ? "Deactivate"
+              : "Approve"}
+          </button>
+          <button onClick={() => handleDelete(row.original)}>Delete</button>
+        </div>
+      ),
+    },
   ];
+
   const table = useTable({
     key: "admin-table",
     features,
@@ -1324,9 +1521,7 @@ function DocumentsPage() {
                   <td>{row.department}</td>
                   <td>{row.uploaded}</td>
                   <td>
-                    <span
-                      className={`docm-status ${row.status.toLowerCase()}`}
-                    >
+                    <span className={`docm-status ${row.status.toLowerCase()}`}>
                       ● {row.status}
                     </span>
                   </td>
@@ -1711,8 +1906,16 @@ function ScheduleCalendar() {
           ))}
           <label className="date-range">
             <span>Date Range</span>
-            <input value={view === "Daily" ? "Apr 21, 2025" : 
-              view === "Monthly" ? "April 2025": "Apr 21, 2025 – Apr 27, 2025"} readOnly/>
+            <input
+              value={
+                view === "Daily"
+                  ? "Apr 21, 2025"
+                  : view === "Monthly"
+                    ? "April 2025"
+                    : "Apr 21, 2025 – Apr 27, 2025"
+              }
+              readOnly
+            />
           </label>
           <div className="view-toggle">
             {["Daily", "Weekly", "Monthly"].map((option) => (
@@ -1740,61 +1943,67 @@ function ScheduleCalendar() {
           </button>
         </div>
         {view === "Daily" && <DailyView />}
-          {view === "Monthly" && <MonthlyView />}
-          {view === "Weekly" && (
-            <div className="schedule-content">
-          <div className="schedule-table">
-            <h3>
-              <Icon file="36919.svg" /> Weekly Schedule
-            </h3>
-            <div className="schedule-grid">
-              <div className="schedule-row schedule-head">
-                <b>Employee</b>
-                {weekDays.map((day, index) => (
-                  <span key={day}>
-                    {day}
-                    <small>Apr {21 + index}</small>
-                  </span>
+        {view === "Monthly" && <MonthlyView />}
+        {view === "Weekly" && (
+          <div className="schedule-content">
+            <div className="schedule-table">
+              <h3>
+                <Icon file="36919.svg" /> Weekly Schedule
+              </h3>
+              <div className="schedule-grid">
+                <div className="schedule-row schedule-head">
+                  <b>Employee</b>
+                  {weekDays.map((day, index) => (
+                    <span key={day}>
+                      {day}
+                      <small>Apr {21 + index}</small>
+                    </span>
+                  ))}
+                </div>
+                {employees.map((employee, row) => (
+                  <div
+                    className="schedule-row"
+                    key={employee.agency_employee_no}
+                  >
+                    <SchedulePerson
+                      name={employee.name}
+                      detail={employee.position}
+                    />
+                    {weekDays.map((day, col) => {
+                      const [label, tone] = dayShifts[(row + col) % 5];
+                      return (
+                        <span className={`shift tone-${tone}`} key={day}>
+                          {label}
+                        </span>
+                      );
+                    })}
+                  </div>
                 ))}
               </div>
-              {employees.map((employee, row) => (
-                <div className="schedule-row" key={employee.agency_employee_no}>
-                  <SchedulePerson
-                    name={employee.name}
-                    detail={employee.position}
-                  />
-                  {weekDays.map((day, col) => {
-                    const [label, tone] = dayShifts[(row + col) % 5];
-                    return (
-                      <span className={`shift tone-${tone}`} key={day}>
-                        {label}
-                      </span>
-                    );
-                  })}
-                </div>
-              ))}
             </div>
+            <aside className="on-duty">
+              <h3>
+                <Icon file="36919.svg" /> Employees on Duty{" "}
+                <span>18 scheduled</span>
+              </h3>
+              {employees.map((employee, index) => {
+                const [label, tone] = dayShifts[index % 3];
+                return (
+                  <div
+                    className="on-duty-row"
+                    key={employee.agency_employee_no}
+                  >
+                    <SchedulePerson
+                      name={employee.name}
+                      detail={employee.department}
+                    />
+                    <span className={`shift tone-${tone}`}>{label}</span>
+                  </div>
+                );
+              })}
+              <button type="button">View All Scheduled Employees</button>
+            </aside>
           </div>
-          <aside className="on-duty">
-            <h3>
-              <Icon file="36919.svg" /> Employees on Duty{" "}
-              <span>18 scheduled</span>
-            </h3>
-            {employees.map((employee, index) => {
-              const [label, tone] = dayShifts[index % 3];
-              return (
-                <div className="on-duty-row" key={employee.agency_employee_no}>
-                  <SchedulePerson
-                    name={employee.name}
-                    detail={employee.department}
-                  />
-                  <span className={`shift tone-${tone}`}>{label}</span>
-                </div>
-              );
-            })}
-            <button type="button">View All Scheduled Employees</button>
-          </aside>
-        </div>
         )}
       </section>
     </>
@@ -2562,6 +2771,7 @@ export default function App() {
     <EmployeesProvider>
       <ProfilesProvider>
         <div className="app">
+          <Toaster position="bottom-right" />
           <Header isAdmin={isAdmin} />
           <div className="portal-body">
             <Sidebar page={page} setPage={navigate} isAdmin={isAdmin} />
