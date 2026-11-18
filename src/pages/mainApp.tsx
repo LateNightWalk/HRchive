@@ -632,27 +632,163 @@ function ProfileList({
   );
 }
 
+type OfficeNode = Office & { children: OfficeNode[] };
+
+// remove this once the offices table is implemented
+const MOCK_OFFICES: Office[] = [
+  { id: "1", code: "OD", name: "Office of the Director", parent_office_code: null, parent_office_name: null, head_employee: "Dr. A. Reyes", address: "TRC Main", created_at: "2025-01-01", updated_at: "2025-05-01", is_active: true },
+  { id: "2", code: "ADM", name: "Administrative Division", parent_office_code: "OD", parent_office_name: "Office of the Director", head_employee: "M. Santos", address: "TRC Main", created_at: "2025-01-02", updated_at: "2025-05-02", is_active: true },
+  { id: "3", code: "HR", name: "Human Resources Section", parent_office_code: "ADM", parent_office_name: "Administrative Division", head_employee: "L. Fernandez", address: "TRC Main", created_at: "2025-01-03", updated_at: "2025-05-03", is_active: true },
+  { id: "4", code: "REC", name: "Records Section", parent_office_code: "ADM", parent_office_name: "Administrative Division", head_employee: "J. Dela Cruz", address: "TRC Main", created_at: "2025-01-04", updated_at: "2025-05-04", is_active: true },
+  { id: "5", code: "MED", name: "Medical Services Division", parent_office_code: "OD", parent_office_name: "Office of the Director", head_employee: "Dr. R. Villanueva", address: "TRC Clinic", created_at: "2025-01-05", updated_at: "2025-05-05", is_active: true },
+  { id: "6", code: "NUR", name: "Nursing Section", parent_office_code: "MED", parent_office_name: "Medical Services Division", head_employee: "A. Ramos", address: "TRC Clinic", created_at: "2025-01-06", updated_at: "2025-05-06", is_active: true },
+  { id: "7", code: "PHA", name: "Pharmacy Section", parent_office_code: "MED", parent_office_name: "Medical Services Division", head_employee: "C. Villanueva", address: "TRC Clinic", created_at: "2025-01-07", updated_at: "2025-05-07", is_active: false },
+  { id: "8", code: "FIN", name: "Finance Division", parent_office_code: "OD", parent_office_name: "Office of the Director", head_employee: "R. Tamorio", address: "TRC Main", created_at: "2025-01-08", updated_at: "2025-05-08", is_active: true },
+  { id: "9", code: "FAC", name: "Facilities & Maintenance", parent_office_code: "OD", parent_office_name: "Office of the Director", head_employee: "P. Reyes", address: "TRC Main", created_at: "2025-01-09", updated_at: "2025-05-09", is_active: true },
+];
+
+function buildOfficeTree(offices: Office[]): OfficeNode[] {
+  const nodes = new Map<string, OfficeNode>();
+  const kids = new Map<string, OfficeNode[]>();
+
+  offices.forEach((o) => nodes.set(String(o.code), { ...o, children: [] }));
+  offices.forEach((o) => {
+    const code = String(o.code);
+    const parent = o.parent_office_code ? String(o.parent_office_code) : "";
+    const key = !parent || parent === code || !nodes.has(parent) ? "__root__" : parent;
+    kids.set(key, [...(kids.get(key) ?? []), nodes.get(code)!]);
+  });
+
+  const attach = (list: OfficeNode[], seen = new Set<string>()) => {
+    list.forEach((n) => {
+      if (seen.has(String(n.code))) return; // cycle guard
+      seen.add(String(n.code));
+      n.children = kids.get(String(n.code)) ?? [];
+      attach(n.children, seen);
+    });
+  };
+
+  const roots = kids.get("__root__") ?? [];
+  attach(roots);
+  return roots;
+}
+
+function OfficeTreeNode({
+  node, depth, expanded, onToggle, selected, onSelect, forceOpen,
+}: {
+  node: OfficeNode;
+  depth: number;
+  expanded: Set<string>;
+  onToggle: (code: string) => void;
+  selected: string | null;
+  onSelect: (id: string) => void;
+  forceOpen: boolean;
+}) {
+  const hasChildren = node.children.length > 0;
+  const code = String(node.code);
+  const open = forceOpen || expanded.has(code);
+
+  return (
+    <div className="office-node">
+      <div
+        className={`employee-row office-node-row ${selected === node.id ? "selected" : ""}`}
+        style={{ paddingLeft: 8 + depth * 18 }}
+      >
+        {hasChildren ? (
+          <button
+            type="button"
+            className={`office-toggle ${open ? "open" : ""}`}
+            aria-expanded={open}
+            aria-label={open ? `Collapse ${node.name}` : `Expand ${node.name}`}
+            title={open ? "Collapse sub-offices" : "Expand sub-offices"}
+            onClick={() => onToggle(code)}
+          >
+            ›
+          </button>
+        ) : (
+          <span className="office-toggle-spacer" />
+        )}
+
+        <button
+          type="button"
+          className="office-node-main"
+          title="View department details"
+          onClick={() => onSelect(node.id)}
+        >
+          <span className="employee-copy">
+            <small>{node.code}</small>
+            <strong>{node.name}</strong>
+            <span>
+              {hasChildren
+                ? `${node.children.length} sub-office${node.children.length > 1 ? "s" : ""}`
+                : (node.parent_office_name ?? "—")}
+            </span>
+          </span>
+          <span className="status">{node.is_active ? "Active" : "Inactive"}</span>
+        </button>
+
+        <button
+          type="button"
+          className="office-view-btn"
+          title="View details"
+          onClick={() => onSelect(node.id)}
+        >
+          Details ›
+        </button>
+      </div>
+
+      {hasChildren && open && (
+        <div className="office-children">
+          {node.children.map((child) => (
+            <OfficeTreeNode
+              key={String(child.code)}
+              node={child}
+              depth={depth + 1}
+              expanded={expanded}
+              onToggle={onToggle}
+              selected={selected}
+              onSelect={onSelect}
+              forceOpen={forceOpen}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function OfficeList({
   selected,
   setSelected,
   search,
   setSearch,
+  expanded,
+  onToggle,
 }: {
   selected: string | null;
   setSelected: (id: string) => void;
   search: string;
   setSearch: (value: string) => void;
+  expanded: Set<string>;
+  onToggle: (code: string) => void;
 }) {
-  const { offices, loading, error } = useOffices();
+  const { offices } = useOffices();
+
+  const live = offices ?? [];
+  const source = live.length ? live : MOCK_OFFICES;
+
   const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return offices;
-    return offices.filter((offices) =>
-      `${offices.code} ${offices.name} ${offices.parent_office_code} ${offices.parent_office_name}`
+    const q = search.trim().toLowerCase();
+    if (!q) return source;
+    return source.filter((o) =>
+      `${o.code} ${o.name} ${o.parent_office_code ?? ""} ${o.parent_office_name ?? ""}`
         .toLowerCase()
-        .includes(query),
+        .includes(q),
     );
-  }, [search, offices]);
+  }, [search, source]);
+
+  const tree = useMemo(() => buildOfficeTree(filtered), [filtered]);
+  const forceOpen = search.trim().length > 0;
 
   return (
     <section className="employee-list card">
@@ -661,45 +797,31 @@ function OfficeList({
           <Icon file="69229.svg" />
           <input
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by name, ID, or office..."
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name, code, or office..."
           />
         </label>
-        <select aria-label="Office">
-          <option>All Offices</option>
-          <option>Medical Services</option>
-          <option>Administrative</option>
-        </select>
       </div>
+
+      <p className="office-hint">
+        Click <b>›</b> to expand or collapse sub-offices · Click a department name or
+        <b> Details</b> to view its details
+      </p>
+
       <div className="employee-rows">
-        {loading && <p className="empty">Loading offices…</p>}
-        {error && (
-          <p role="alert" className="empty">
-            {error}
-          </p>
-        )}
-        {filtered.map((office) => (
-          <button
-            key={office.id}
-            className={`employee-row ${
-              selected === office.id ? "selected" : ""
-            }`}
-            onClick={() => setSelected(office.id)}
-          >
-            <span className="employee-copy">
-              <small>{office.code}</small>
-              <strong>{office.name}</strong>
-              <span>Last updated at · {office.updated_at}</span>
-            </span>
-            <span className="status">
-              {office.is_active ? "Active" : "Inactive"}
-            </span>
-            <b className="chevron">›</b>
-          </button>
+        {tree.map((node) => (
+          <OfficeTreeNode
+            key={String(node.code)}
+            node={node}
+            depth={0}
+            expanded={expanded}
+            onToggle={onToggle}
+            selected={selected}
+            onSelect={setSelected}
+            forceOpen={forceOpen}
+          />
         ))}
-        {filtered.length === 0 && !loading && (
-          <p className="empty">No offices match your search.</p>
-        )}
+        {filtered.length === 0 && <p className="empty">No offices match your search.</p>}
       </div>
     </section>
   );
@@ -1026,9 +1148,24 @@ function EmployeeRecordsPage({
 
 function OfficesRecordsPage() {
   const { offices } = useOffices();
+
+  const live = offices ?? [];
+  const source = live.length ? live : MOCK_OFFICES;
+
   const [selected, setSelected] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const office = offices.find((item) => item.id === selected);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+
+  const office = source.find((item) => item.id === selected);
+
+  const toggleOffice = (code: string) => {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(code)) next.delete(code);
+      else next.add(code);
+      return next;
+    });
+  };
 
   return (
     <div className="records-page">
@@ -1041,6 +1178,8 @@ function OfficesRecordsPage() {
             setSelected={setSelected}
             search={search}
             setSearch={setSearch}
+            expanded={expanded}
+            onToggle={toggleOffice}
           />
         </div>
       )}

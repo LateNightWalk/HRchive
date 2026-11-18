@@ -2450,6 +2450,93 @@ deprecated but we can remove, please remove if you can thanks :) */
 .detail-card .documents strong {
   font-size: 12px;
 }
+.office-expand-all {
+  height: 31px;
+  padding: 0 10px;
+  color: #0f5b3c;
+  background: #fff;
+  border: 1px solid #e6e6e6;
+  border-radius: 5px;
+  font-size: 11px;
+}
+.office-node-row {
+  height: auto;
+  min-height: 66px;
+  padding-right: 8px;
+  gap: 4px;
+}
+.office-toggle {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: #0f5b3c;
+  background: #e8f5f0;
+  border: 1px solid #0f5b3c;
+  border-radius: 6px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+.office-toggle.open { transform: rotate(90deg); }
+.office-toggle:not(.open):hover {
+  transform: scale(1.1);
+  background: #0f5b3c;
+  color: #fff;
+}
+.office-toggle.open:hover {
+  transform: rotate(90deg) scale(1.1);
+  background: #0f5b3c;
+  color: #fff;
+}
+.office-toggle-spacer { width: 32px; flex: none; }
+.office-node-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  background: none;
+  border: 0;
+  text-align: left;
+}
+.office-children {
+  margin: 4px 0 6px 16px;
+  padding-left: 12px;
+  display: grid;
+  gap: 5px;
+  border-left: 1px dashed #cfe3dc;
+}
+.office-view-btn {
+  flex: none;
+  padding: 5px 9px;
+  color: #0f5b3c;
+  background: #fff;
+  border: 1px solid #0f5b3c;
+  border-radius: 4px;
+  font: 10px "Inter:Medium";
+  white-space: nowrap;
+}
+.office-view-btn:hover { background: #e8f5f0; }
+
+.office-node-main:hover .employee-copy strong {
+  color: #0f5b3c;
+  text-decoration: underline;
+}
+
+.office-hint {
+  margin: 0 0 8px;
+  padding: 7px 10px;
+  color: #527187;
+  background: #f2f8f6;
+  border: 1px solid #dcece6;
+  border-radius: 5px;
+  font-size: 10px;
+}
+.office-hint b { color: #0f5b3c; }
 
 @media (max-width: 720px) {
   .form-layout,
