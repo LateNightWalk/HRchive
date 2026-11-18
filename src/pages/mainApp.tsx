@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabaseClient";
-import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useEnums } from "../backend/EnumsContext";
 import { tableFeatures, useTable, type ColumnDef } from "@tanstack/react-table";
 import {
@@ -673,11 +673,32 @@ function buildOfficeTree(offices: Office[]): OfficeNode[] {
   return roots;
 }
 
+function filterOfficeTree(nodes: OfficeNode[], query: string): OfficeNode[] {
+  return nodes.flatMap((node) => {
+    const matches = `${node.code} ${node.name}`.toLowerCase().includes(query);
+    if (matches) return [node];
+    const children = filterOfficeTree(node.children, query);
+    return children.length ? [{ ...node, children }] : [];
+  });
+}
+
+function collectParentCodes(nodes: OfficeNode[]): string[] {
+  return nodes.flatMap((node) =>
+    node.children.length
+      ? [String(node.code), ...collectParentCodes(node.children)]
+      : [],
+  );
+}
+
 function OfficeTreeNode({
-  node, depth, expanded, onToggle, selected, onSelect, forceOpen,
+  node,
+  expanded,
+  onToggle,
+  selected,
+  onSelect,
+  forceOpen,
 }: {
   node: OfficeNode;
-  depth: number;
   expanded: Set<string>;
   onToggle: (code: string) => void;
   selected: string | null;
@@ -686,13 +707,23 @@ function OfficeTreeNode({
 }) {
   const hasChildren = node.children.length > 0;
   const code = String(node.code);
-  const open = forceOpen || expanded.has(code);
+  const manualOpen = expanded.has(code);
+  const open = forceOpen || manualOpen;
+
+  // When the user opens a branch, scroll so its children are visible
+  const childrenRef = useRef<HTMLDivElement>(null);
+  const wasOpen = useRef(manualOpen);
+  useEffect(() => {
+    if (manualOpen && !wasOpen.current) {
+      childrenRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+    wasOpen.current = manualOpen;
+  }, [manualOpen]);
 
   return (
     <div className="office-node">
       <div
         className={`employee-row office-node-row ${selected === node.id ? "selected" : ""}`}
-        style={{ paddingLeft: 8 + depth * 18 }}
       >
         {hasChildren ? (
           <button
@@ -724,7 +755,9 @@ function OfficeTreeNode({
                 : (node.parent_office_name ?? "—")}
             </span>
           </span>
-          <span className="status">{node.is_active ? "Active" : "Inactive"}</span>
+          <span className={`status ${node.is_active ? "" : "inactive"}`}>
+            {node.is_active ? "Active" : "Inactive"}
+          </span>
         </button>
 
         <button
@@ -738,12 +771,11 @@ function OfficeTreeNode({
       </div>
 
       {hasChildren && open && (
-        <div className="office-children">
+        <div className="office-children" ref={childrenRef}>
           {node.children.map((child) => (
             <OfficeTreeNode
               key={String(child.code)}
               node={child}
-              depth={depth + 1}
               expanded={expanded}
               onToggle={onToggle}
               selected={selected}
@@ -764,6 +796,7 @@ function OfficeList({
   setSearch,
   expanded,
   onToggle,
+  onSetExpanded,
 }: {
   selected: string | null;
   setSelected: (id: string) => void;
@@ -771,49 +804,60 @@ function OfficeList({
   setSearch: (value: string) => void;
   expanded: Set<string>;
   onToggle: (code: string) => void;
+  onSetExpanded: (next: Set<string>) => void;
 }) {
   const { offices } = useOffices();
 
   const live = offices ?? [];
   const source = live.length ? live : MOCK_OFFICES;
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return source;
-    return source.filter((o) =>
-      `${o.code} ${o.name} ${o.parent_office_code ?? ""} ${o.parent_office_name ?? ""}`
-        .toLowerCase()
-        .includes(q),
-    );
-  }, [search, source]);
-
-  const tree = useMemo(() => buildOfficeTree(filtered), [filtered]);
-  const forceOpen = search.trim().length > 0;
+  const query = search.trim().toLowerCase();
+  const tree = useMemo(() => buildOfficeTree(source), [source]);
+  const visible = useMemo(
+    () => (query ? filterOfficeTree(tree, query) : tree),
+    [tree, query],
+  );
+  const forceOpen = query !== "";
 
   return (
-    <section className="employee-list card">
-      <div className="list-filters">
+    <section className="employee-list office-list card">
+      <div className="list-filters office-filters">
         <label>
           <Icon file="69229.svg" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name, code, or office..."
+            placeholder="Search by name or code..."
           />
         </label>
+        <div className="office-actions">
+          <button
+            type="button"
+            className="office-expand-all"
+            onClick={() => onSetExpanded(new Set(collectParentCodes(tree)))}
+          >
+            Expand all
+          </button>
+          <button
+            type="button"
+            className="office-expand-all"
+            onClick={() => onSetExpanded(new Set())}
+          >
+            Collapse all
+          </button>
+        </div>
       </div>
 
       <p className="office-hint">
-        Click <b>›</b> to expand or collapse sub-offices · Click a department name or
-        <b> Details</b> to view its details
+        Click <b>›</b> to expand or collapse sub-offices · Click a department
+        name or <b>Details</b> to view its details
       </p>
 
       <div className="employee-rows">
-        {tree.map((node) => (
+        {visible.map((node) => (
           <OfficeTreeNode
             key={String(node.code)}
             node={node}
-            depth={0}
             expanded={expanded}
             onToggle={onToggle}
             selected={selected}
@@ -821,7 +865,9 @@ function OfficeList({
             forceOpen={forceOpen}
           />
         ))}
-        {filtered.length === 0 && <p className="empty">No offices match your search.</p>}
+        {visible.length === 0 && (
+          <p className="empty">No offices match your search.</p>
+        )}
       </div>
     </section>
   );
@@ -853,7 +899,7 @@ function OfficeDetails({
         <div>
           <small>{office.code}</small>
           <strong>
-            {office.name} <em>{office.is_active}</em>
+            {office.name} <em>{office.is_active ? "Active" : "Inactive"}</em>
           </strong>
           <span>Last updated at · {office.updated_at}</span>
         </div>
@@ -1070,7 +1116,7 @@ function RecordsTabPage({
     <div className="page-wrap">
       <div className="page-heading compact">
         <div>
-          <h1>Records Managment</h1>
+          <h1>Records Management</h1>
         </div>
       </div>
       <div className="tablist" role="tablist">
@@ -1180,6 +1226,7 @@ function OfficesRecordsPage() {
             setSearch={setSearch}
             expanded={expanded}
             onToggle={toggleOffice}
+            onSetExpanded={setExpanded}
           />
         </div>
       )}

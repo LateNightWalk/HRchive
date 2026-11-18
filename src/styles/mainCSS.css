@@ -2450,6 +2450,12 @@ deprecated but we can remove, please remove if you can thanks :) */
 .detail-card .documents strong {
   font-size: 12px;
 }
+.office-filters { 
+  grid-template-columns: 1fr auto; 
+}
+.office-actions { 
+  display: flex; gap: 8px; 
+}
 .office-expand-all {
   height: 31px;
   padding: 0 10px;
@@ -2458,12 +2464,27 @@ deprecated but we can remove, please remove if you can thanks :) */
   border: 1px solid #e6e6e6;
   border-radius: 5px;
   font-size: 11px;
+  white-space: nowrap;
 }
+.office-expand-all:hover { 
+  background: #e8f5f0; 
+}
+
 .office-node-row {
   height: auto;
   min-height: 66px;
-  padding-right: 8px;
+  padding: 8px 8px 8px 8px;
   gap: 4px;
+}
+.employee-list.office-list {
+  height: auto;
+  min-height: var(--pane-h);
+  overflow: visible;
+}
+.employee-list.office-list .employee-rows {
+  flex: none;
+  padding-right: 0;
+  overflow: visible;
 }
 .office-toggle {
   width: 32px;
@@ -2480,7 +2501,9 @@ deprecated but we can remove, please remove if you can thanks :) */
   line-height: 1;
   transition: transform 0.18s ease, background 0.18s ease;
 }
-.office-toggle.open { transform: rotate(90deg); }
+.office-toggle.open { 
+  transform: rotate(90deg); 
+}
 .office-toggle:not(.open):hover {
   transform: scale(1.1);
   background: #0f5b3c;
