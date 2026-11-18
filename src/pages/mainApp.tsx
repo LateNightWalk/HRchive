@@ -1,6 +1,9 @@
 import { supabase } from "@/lib/supabaseClient";
-import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useEnums } from "../backend/EnumsContext";
+import SearchInput from "../components/SearchInput";
+import Dropdown from "../components/Dropdown";
+import DatePicker from "../components/DatePicker";
 import { tableFeatures, useTable, type ColumnDef } from "@tanstack/react-table";
 import {
   useEmployees,
@@ -129,45 +132,45 @@ const recentActivity = [
 ];
 
 const navItems: { page: Page; label: string; icon: string }[] = [
-  { page: "dashboard", label: "Dashboard", icon: "90600.svg" },
-  { page: "employees", label: "Employee Records", icon: "ac5b0.svg" },
-  { page: "add", label: "Add Employee/Record", icon: "9393c.svg" },
-  { page: "documents", label: "Document Management", icon: "b71bc.svg" },
-  { page: "schedule", label: "Schedule Management", icon: "36919.svg" },
-  { page: "history", label: "Activity History", icon: "b616e.svg" },
-  { page: "settings", label: "Settings", icon: "6793b.svg" },
-  { page: "admin", label: "Admin", icon: "11617.svg" },
+  { page: "dashboard", label: "Dashboard", icon: "sidebar/house.svg" },
+  { page: "employees", label: "Employee Records", icon: "sidebar/users-round.svg" },
+  { page: "add", label: "Add Employee/Record", icon: "sidebar/user-round-plus.svg" },
+  { page: "documents", label: "Document Management", icon: "sidebar/files.svg" },
+  { page: "schedule", label: "Schedule Management", icon: "sidebar/calendar-days.svg" },
+  { page: "history", label: "Activity History", icon: "sidebar/history.svg" },
+  { page: "settings", label: "Settings", icon: "sidebar/settings.svg" },
+  { page: "admin", label: "Admin", icon: "sidebar/shield-user.svg" },
 ];
 
 const recordStats: Stat[] = [
-  ["Total Employees", "123", "a377b.svg", ""],
-  ["Active Employees", "123", "e1b4f.svg", ""],
-  ["Documents", "123", "aae3a.svg", ""],
-  ["Pending Updates", "9", "86ec4.svg", "warning"],
-  ["Employees on Leave", "9", "a377b.svg", ""],
-  ["Missing Documents", "9", "aae3a.svg", ""],
+  ["Total Employees", "123", "dashboard/users-round.svg", ""],
+  ["Active Employees", "123", "dashboard/user-round-check.svg", ""],
+  ["Documents", "123", "dashboard/files.svg", ""],
+  ["Pending Updates", "9", "dashboard/clock.svg", "warning"],
+  ["Employees on Leave", "9", "dashboard/user-round-minus.svg", ""],
+  ["Missing Documents", "9", "dashboard/file-warning.svg", ""],
 ];
 
 const scheduleStats: Stat[] = [
-  ["Total Employees", "123", "a377b.svg", ""],
-  ["Scheduled This Week", "123", "36919.svg", ""],
-  ["Unfilled Shifts", "123", "aae3a.svg", "warning"],
-  ["Employees on Leave", "9", "86ec4.svg", "warning"],
+  ["Total Employees", "123", "sidebar/users-round.svg", ""],
+  ["Scheduled This Week", "123", "sidebar/calendar-days.svg", ""],
+  ["Unfilled Shifts", "123", "schedule-management/calendar-clock.svg", "warning"],
+  ["Employees on Leave", "9", "schedule-management/user-round-minus-warning.svg", "warning"],
 ];
 
 const historyStats: Stat[] = [
-  ["Total Changes", "42", "ca0c3.svg", ""],
-  ["Changed Employees", "28", "11617.svg", ""],
-  ["Changed This Month", "12", "69e78.svg", ""],
-  ["Latest Change", "Apr. 27, 2025", "eaa05.svg", ""],
+  ["Total Changes", "42", "sidebar/history.svg", ""],
+  ["Changed Employees", "28", "sidebar/users-round.svg", ""],
+  ["Changed This Month", "12", "sidebar/calendar-days.svg", ""],
+  ["Latest Change", "Apr. 27, 2025", "schedule-management/clock.svg", ""],
 ];
 
 const scheduleTabs: { id: ScheduleTab; label: string; icon: string }[] = [
-  { id: "calendar", label: "Schedule Calendar", icon: "69e78.svg" },
-  { id: "shifts", label: "Shift Types", icon: "eaa05.svg" },
-  { id: "assign", label: "Assign Shifts", icon: "11617.svg" },
-  { id: "history", label: "Schedule History", icon: "96d16.svg" },
-  { id: "report", label: "Schedule Report", icon: "b0040.svg" },
+  { id: "calendar", label: "Schedule Calendar", icon: "sidebar/calendar-days.svg" },
+  { id: "shifts", label: "Shift Types", icon: "schedule-management/clock.svg" },
+  { id: "assign", label: "Assign Shifts", icon: "dashboard/user-round-check.svg" },
+  { id: "history", label: "Schedule History", icon: "sidebar/history.svg" },
+  { id: "report", label: "Schedule Report", icon: "schedule-management/chart-no-axes-column.svg" },
 ];
 
 const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -326,17 +329,17 @@ type DocumentRow = {
 };
 
 const documentTabs: { id: DocumentTab; label: string; icon: string }[] = [
-  { id: "all", label: "All Documents", icon: "aae3a.svg" },
-  { id: "employee", label: "By Employee", icon: "11617.svg" },
-  { id: "category", label: "By Category", icon: "4b7a2.svg" },
-  { id: "archive", label: "Archive", icon: "7cb0c.svg" },
+  { id: "all", label: "All Documents", icon: "add-employee/file-text.svg" },
+  { id: "employee", label: "By Employee", icon: "sidebar/users-round.svg" },
+  { id: "category", label: "By Category", icon: "document-management/tag.svg" },
+  { id: "archive", label: "Archive", icon: "document-management/archive.svg" },
 ];
 
 const documentStats: Stat[] = [
-  ["Total Documents", "248", "aae3a.svg", ""],
-  ["Active Files", "3", "e1b4f.svg", ""],
-  ["Recently Uploaded", "7", "048d9.svg", ""],
-  ["Archive Files", "2", "7cb0c.svg", "warning"],
+  ["Total Documents", "248", "add-employee/file-text.svg", ""],
+  ["Active Files", "3", "document-management/check.svg", ""],
+  ["Recently Uploaded", "7", "add-employee/upload.svg", ""],
+  ["Archive Files", "2", "document-management/archive-warning.svg", "warning"],
 ];
 
 const documentRows: DocumentRow[] = [
@@ -429,10 +432,7 @@ function Sidebar({
 }) {
   return (
     <aside className="sidebar">
-      <label className="side-search">
-        <input placeholder="Search employee..." />
-        <Icon file="69229.svg" />
-      </label>
+      <SearchInput className="side-search" placeholder="Search employee..." />
       <nav aria-label="Employee portal">
         {navItems
           .filter((item) => item.page !== "admin" || isAdmin)
@@ -448,7 +448,7 @@ function Sidebar({
           ))}
       </nav>
       <a className="logout" href="#" onClick={onLogout}>
-        <Icon file="31aea.svg" /> Log Out
+        <Icon file="sidebar/log-out.svg" /> Log Out
       </a>
     </aside>
   );
@@ -521,20 +521,33 @@ function Footer({ request = false }: { request?: boolean }) {
   );
 }
 
-function StatCards({ stats = recordStats }: { stats?: Stat[] }) {
+function StatCards({
+  stats = recordStats,
+  interactive = false,
+}: {
+  stats?: Stat[];
+  interactive?: boolean;
+}) {
   return (
     <div className="stats">
-      {stats.map(([label, value, icon, kind]) => (
-        <div className="stat-card" key={label}>
-          <span className={`stat-icon ${kind}`}>
-            <Icon file={icon} />
-          </span>
-          <div>
-            <small>{label}</small>
-            <strong className={kind}>{value}</strong>
-          </div>
-        </div>
-      ))}
+      {stats.map(([label, value, icon, kind]) => {
+        const Card = interactive ? "button" : "div";
+        return (
+          <Card
+            className={`stat-card${interactive ? " stat-card-button" : ""}`}
+            key={label}
+            {...(interactive ? { type: "button" as const } : {})}
+          >
+            <span className={`stat-icon ${kind}`}>
+              <Icon file={icon} />
+            </span>
+            <span className="stat-copy">
+              <small>{label}</small>
+              <strong className={kind}>{value}</strong>
+            </span>
+          </Card>
+        );
+      })}
     </div>
   );
 }
@@ -628,14 +641,7 @@ function ProfileList({
           title="User Profiles"
           subtitle="View and manage portal accounts and their access."
         />
-        <label className="table-search">
-          <Icon file="bfdda.svg" />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search profiles..."
-          />
-        </label>
+        <SearchInput className="table-search" value={search} onValueChange={setSearch} placeholder="Search profiles..." />
       </div>
       <div className="table-wrap admin-table">
         <table>
@@ -682,6 +688,16 @@ function ProfileList({
   );
 }
 
+const departmentOptions = ["All Departments", "Medical Services", "Administrative"];
+
+function DepartmentFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <Dropdown aria-label="Department" value={value} onChange={(event) => onChange(event.target.value)}>
+      {departmentOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+    </Dropdown>
+  );
+}
+
 function EmployeeList({
   selected,
   setSelected,
@@ -694,34 +710,38 @@ function EmployeeList({
   setSearch: (value: string) => void;
 }) {
   const { employees, loading, error } = useEmployees();
+  const [department, setDepartment] = useState("All Departments");
+  const rowsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const rows = rowsRef.current;
+    if (!rows) return;
+    const alignScrollbar = () => {
+      rows.style.setProperty("--employee-scrollbar-width", `${rows.offsetWidth - rows.clientWidth}px`);
+    };
+    const observer = new ResizeObserver(alignScrollbar);
+    observer.observe(rows);
+    alignScrollbar();
+    return () => observer.disconnect();
+  }, []);
+
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return employees;
     return employees.filter((employee) =>
+      (department === "All Departments" || employee.department === department) &&
       `${employee.agency_employee_no} ${employee.name} ${employee.department}`
         .toLowerCase()
         .includes(query),
     );
-  }, [search, employees]);
+  }, [search, employees, department]);
 
   return (
-    <section className="employee-list card">
+    <section className="employee-list employee-record-list card">
       <div className="list-filters">
-        <label>
-          <Icon file="69229.svg" />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by name, ID, or department..."
-          />
-        </label>
-        <select aria-label="Department">
-          <option>All Departments</option>
-          <option>Medical Services</option>
-          <option>Administrative</option>
-        </select>
+        <SearchInput value={search} onValueChange={setSearch} placeholder="Search by name, ID, or department..." />
+        <DepartmentFilter value={department} onChange={setDepartment} />
       </div>
-      <div className="employee-rows">
+      <div className="employee-rows" ref={rowsRef}>
         {loading && <p className="empty">Loading employees…</p>}
         {error && (
           <p role="alert" className="empty">
@@ -735,9 +755,10 @@ function EmployeeList({
               selected === employee.id ? "selected" : ""
             }`}
             onClick={() => setSelected(employee.id)}
+            type="button"
           >
             <span className="avatar">
-              <Icon file="35a49.svg" />
+              <Icon file="employee-records/user-round.svg" />
             </span>
             <span className="employee-copy">
               <small>{employee.agency_employee_no}</small>
@@ -766,11 +787,11 @@ function EmployeeDetails({
   onBack: () => void;
 }) {
   const info = [
-    ["656b4.svg", "Contact No.", employee.mobile ?? "-"],
-    ["40bd9.svg", "Email", employee.email ?? "-"],
-    ["8f4bb.svg", "Department", employee.department],
-    ["8bd69.svg", "Position", employee.position],
-    ["5c01a.svg", "Status", employee.status],
+    ["employee-details/phone.svg", "Contact No.", employee.mobile ?? "-"],
+    ["employee-details/mail.svg", "Email", employee.email ?? "-"],
+    ["employee-details/building-2.svg", "Department", employee.department],
+    ["employee-details/briefcase-business.svg", "Position", employee.position],
+    ["employee-details/badge-check.svg", "Status", employee.status],
   ];
   const docs = [
     ["Resume.pdf", "Apr 12, 2025"],
@@ -778,13 +799,13 @@ function EmployeeDetails({
     ["Certificate.pdf", "Mar 28, 2025"],
   ];
   return (
-    <aside className="detail-card card">
+    <aside className="detail-card employee-detail-card card">
       <button className="back-button" onClick={onBack} type="button">
-        ‹ Back to list
+        <Icon file="employee-details/chevron-left.svg" /> Back to list
       </button>
       <div className="detail-person">
         <span className="avatar large">
-          <Icon file="0df35.svg" />
+          <Icon file="add-employee/user-round-muted.svg" />
         </span>
         <div>
           <small>{employee.agency_employee_no}</small>
@@ -812,17 +833,17 @@ function EmployeeDetails({
         {docs.map(([name, date]) => (
           <div key={name}>
             <span className="doc-icon">
-              <Icon file="e1322.svg" />
+              <Icon file="add-employee/file-text.svg" />
             </span>
             <span>
               <strong>{name}</strong>
               <small>Uploaded on {date}</small>
             </span>
             <button>
-              <Icon file="ed1dd.svg" /> View
+              <Icon file="employee-details/eye.svg" /> View
             </button>
             <button>
-              <Icon file="d40ea.svg" /> Remove
+              <Icon file="employee-details/trash-2.svg" /> Remove
             </button>
           </div>
         ))}
@@ -840,7 +861,7 @@ function DashboardPage() {
           <p>Overview of employee records and documents.</p>
         </div>
       </div>
-      <StatCards />
+      <StatCards interactive />
     </div>
   );
 }
@@ -905,6 +926,38 @@ function Field({
   type?: string;
   wide?: boolean;
 }) {
+  const numberRef = useRef<HTMLInputElement>(null);
+  if (name === "birth_date" && type === "date") {
+    return <DatePicker name={name} label={label} placeholder={placeholder} required={label.includes("*")} wide={wide} />;
+  }
+  if (name === "weight_kg" || name === "height_m") {
+    const adjustWeight = (increase: boolean) => {
+      const input = numberRef.current;
+      if (!input) return;
+      if (increase) input.stepUp();
+      else input.stepDown();
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      input.focus();
+    };
+    return (
+      <div className={`select-field${wide ? " wide" : ""}`}>
+        <span id={`${name}-label`}>{label}</span>
+        <div className="weight-input-wrapper">
+          <input ref={numberRef} aria-labelledby={`${name}-label`} name={name} type={type} placeholder={placeholder} required={label.includes("*")} />
+          <div className="weight-stepper">
+            {[true, false].map((increase) => (
+              <button key={String(increase)} type="button" aria-label={`${increase ? "Increase" : "Decrease"} ${name === "height_m" ? "height" : "weight"}`} onMouseDown={(event) => event.preventDefault()} onClick={() => adjustWeight(increase)}>
+                <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={increase ? "m6 15 6-6 6 6" : "m6 9 6 6 6-6"} />
+                </svg>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <label className={wide ? "wide" : ""}>
       <span>{label}</span>
@@ -932,17 +985,19 @@ function SelectField({
   wide?: boolean;
 }) {
   return (
-    <label className={wide ? "wide" : ""}>
-      <span>{label}</span>
-      <select name={name} defaultValue="" required={label.includes("*")}>
+    <div className={`select-field${wide ? " wide" : ""}`}>
+      <span id={`${name}-label`}>{label}</span>
+      <Dropdown id={name} aria-labelledby={`${name}-label`} name={name} defaultValue="" required={label.includes("*")}>
         <option value="" disabled>
           {placeholder}
         </option>
         {options.map((option) => (
-          <option key={option}>{option}</option>
+          <option key={option} value={option}>{["sex", "civil_status", "employee_status"].includes(name)
+            ? option.replace(/[_-]+/g, " ").replace(/\b\w+/g, (word) => word[0].toUpperCase() + word.slice(1).toLowerCase())
+            : option}</option>
         ))}
-      </select>
-    </label>
+      </Dropdown>
+    </div>
   );
 }
 
@@ -1023,7 +1078,7 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="page-wrap">
+    <div className="page-wrap add-employee-page">
       <div className="page-heading compact">
         <div>
           <h1>Add Employee/Records</h1>
@@ -1031,7 +1086,7 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
       </div>
       <div className="form-layout">
         <form className="employee-form card" onSubmit={submit}>
-          <FormSection title="Basic Information" icon="a7bbf.svg">
+          <FormSection title="Basic Information" icon="employee-records/user-round.svg">
             <Field
               name="agency_employee_no"
               label="Agency Employee Number*"
@@ -1130,7 +1185,7 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
               Close
             </button>
             <button className="primary" type="submit">
-              <Icon file="229e1.svg" /> Save Employee
+              <Icon file="add-employee/save.svg" /> Save Employee
             </button>
           </div>
           {error && (
@@ -1147,35 +1202,35 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
         <div className="form-side">
           <section className="profile-upload card">
             <h2>
-              <Icon file="51766.svg" /> Profile Image
+              <Icon file="employee-records/user-round.svg" /> Profile Image
             </h2>
             <label>
               <span className="profile-placeholder">
-                <Icon file="6d2d1.svg" />
+                <Icon file="add-employee/user-round-muted.svg" />
               </span>
-              <input type="file" accept="image/png,image/jpeg" />
+              <input type="file" aria-label="Upload profile image" accept="image/png,image/jpeg" />
               <b>
-                <Icon file="15213.svg" /> Upload Image
+                <Icon file="add-employee/upload.svg" /> Upload Image
               </b>
             </label>
             <small>Supported formats: JPG, PNG (Max 2MB)</small>
           </section>
           <section className="required-docs card">
             <h2>
-              <Icon file="1cc19.svg" /> Required Documents
+              <Icon file="add-employee/file-text.svg" /> Required Documents
             </h2>
             {docs.map((doc) => (
               <div key={doc}>
                 <span className="doc-icon">
-                  <Icon file="e1322.svg" />
+                  <Icon file="add-employee/file-text.svg" />
                 </span>
                 <span>
                   <strong>{doc}</strong>
                   <small>PDF, DOC, DOCX (Max 5MB)</small>
                 </span>
                 <label>
-                  <input type="file" />
-                  <Icon file="048d9.svg" /> Upload
+                  <input type="file" aria-label={`Upload ${doc}`} />
+                  <Icon file="add-employee/upload.svg" /> Upload
                 </label>
               </div>
             ))}
@@ -1208,13 +1263,13 @@ function DocumentsPage() {
   }, [tab, query, department, category, status]);
 
   return (
-    <div className="page-wrap">
+    <div className="page-wrap document-management-page">
       <div className="page-heading compact">
         <div>
           <h1>Document Management</h1>
         </div>
       </div>
-      <StatCards stats={documentStats} />
+      <StatCards stats={documentStats} interactive />
       <div className="schedule-tabs docm-tabs" role="tablist">
         {documentTabs.map((item) => (
           <button
@@ -1225,22 +1280,17 @@ function DocumentsPage() {
             role="tab"
             type="button"
           >
-            <Icon file={item.icon} />
-            {item.label}
+            <span className="docm-tab-content">
+              <Icon file={item.icon} />
+              <span>{item.label}</span>
+            </span>
           </button>
         ))}
       </div>
       <section className="card docm-card">
         <div className="docm-filters">
-          <label className="docm-search">
-            <Icon file="69229.svg" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by document, employee, or keyword..."
-            />
-          </label>
-          <select
+          <SearchInput className="docm-search" value={query} onValueChange={setQuery} placeholder="Search by document, employee, or keyword..." />
+          <Dropdown
             aria-label="Department"
             value={department}
             onChange={(e) => setDepartment(e.target.value)}
@@ -1250,8 +1300,8 @@ function DocumentsPage() {
             <option>Administrative</option>
             <option>Clinical Services</option>
             <option>Support Services</option>
-          </select>
-          <select
+          </Dropdown>
+          <Dropdown
             aria-label="Category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
@@ -1262,8 +1312,8 @@ function DocumentsPage() {
             <option>Medical</option>
             <option>Identification</option>
             <option>Evaluation</option>
-          </select>
-          <select
+          </Dropdown>
+          <Dropdown
             aria-label="Status"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
@@ -1271,7 +1321,7 @@ function DocumentsPage() {
             <option>All Status</option>
             <option>Active</option>
             <option>Archived</option>
-          </select>
+          </Dropdown>
         </div>
         <div className="table-wrap docm-wrap">
           <table>
@@ -1300,7 +1350,7 @@ function DocumentsPage() {
                   <td>
                     <span className="docm-name">
                       <span className="doc-icon">
-                        <Icon file="e1322.svg" />
+                        <Icon file="add-employee/file-text.svg" />
                       </span>
                       <span>
                         <b>{row.name}</b>
@@ -1326,13 +1376,13 @@ function DocumentsPage() {
                   <td>
                     <div className="docm-actions">
                       <button aria-label={`View ${row.name}`} type="button">
-                        <Icon file="ed1dd.svg" />
+                        <Icon file="employee-details/eye.svg" />
                       </button>
                       <button aria-label={`Download ${row.name}`} type="button">
-                        <Icon file="c0a2d.svg" />
+                        <Icon file="document-management/download.svg" />
                       </button>
                       <button aria-label={`More for ${row.name}`} type="button">
-                        <Icon file="a3beb.svg" />
+                        <Icon file="document-management/ellipsis-vertical.svg" />
                       </button>
                     </div>
                   </td>
@@ -1356,6 +1406,9 @@ function DocumentsPage() {
 function HistoryPage({ onView }: { onView: (id: string) => void }) {
   const { employees } = useEmployees();
   const [query, setQuery] = useState("");
+  const [activityDate, setActivityDate] = useState("");
+  const selectedActivityDate = activityDate ? (() => { const [year, month, day] = activityDate.split("-").map(Number); return new Date(year, month - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); })() : "";
+  const visibleActivity = selectedActivityDate ? recentActivity.filter((item) => item[3] === selectedActivityDate) : recentActivity;
   const filtered = employees.filter((employee) =>
     `${employee.name} ${employee.agency_employee_no}`
       .toLowerCase()
@@ -1371,29 +1424,20 @@ function HistoryPage({ onView }: { onView: (id: string) => void }) {
       <div className="history-grid">
         <div className="history-wrap">
           <div className="history-filters card">
-            <label>
-              <Icon file="69229.svg" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by name, ID, or document..."
-              />
-            </label>
-            <select>
+            <SearchInput value={query} onValueChange={setQuery} placeholder="Search by name, ID, or document..." />
+            <Dropdown aria-label="Activity type">
               <option>All Activities</option>
               <option>Document Uploaded</option>
               <option>Information Updated</option>
-            </select>
-            <button>
-              <Icon file="29ff0.svg" /> View Calendar⌄
-            </button>
+            </Dropdown>
+            <div className="history-date-filter"><DatePicker name="history-date" label="Filter timeline by date" placeholder="View Calendar" onValueChange={setActivityDate} /></div>
           </div>
           <section className="activity-log card">
             <header>
               <h2>
-                <Icon file="c4d94.svg" /> Employee Activity Log
+                <Icon file="sidebar/users-round.svg" /> Employee Activity Log
               </h2>
-              <span>Recent⌄</span>
+              <span className="history-recent">Recent</span>
             </header>
             <div className="activity-list">
               {filtered.map((employee) => (
@@ -1402,7 +1446,7 @@ function HistoryPage({ onView }: { onView: (id: string) => void }) {
                   key={employee.agency_employee_no}
                 >
                   <span className="avatar">
-                    <Icon file="06b68.svg" />
+                    <Icon file="employee-records/user-round.svg" />
                   </span>
                   <span>
                     <small>{employee.agency_employee_no}</small>
@@ -1423,7 +1467,8 @@ function HistoryPage({ onView }: { onView: (id: string) => void }) {
         <section className="timeline card">
           <h2>Recent Activity Timeline</h2>
           <div>
-            {recentActivity.map(([title, person, detail, date, time, type]) => (
+            {visibleActivity.length === 0 && <p className="history-date-empty">No sample activities for this date. Use Clear in the calendar to show all activities.</p>}
+            {visibleActivity.map(([title, person, detail, date, time, type]) => (
               <article key={`${title}-${person}`}>
                 <span className="timeline-icon">
                   <Icon
@@ -1431,8 +1476,8 @@ function HistoryPage({ onView }: { onView: (id: string) => void }) {
                       type === "edit"
                         ? "c1761.svg"
                         : type === "trash"
-                          ? "3cc32.svg"
-                          : "c2673.svg"
+                          ? "employee-details/trash-2.svg"
+                          : "add-employee/file-text.svg"
                     }
                   />
                 </span>
@@ -1459,7 +1504,7 @@ function SchedulePerson({ name, detail }: { name: string; detail: string }) {
   return (
     <div className="schedule-person">
       <span className="mini-avatar">
-        <Icon file="35a49.svg" />
+        <Icon file="add-employee/user-round-muted.svg" />
       </span>
       <span>
         <strong>{name}</strong>
@@ -1488,7 +1533,7 @@ function ShiftTimeline() {
   return (
     <div className="dv-block">
       <h4>
-        <Icon file="eaa05.svg" /> Shift Timeline
+        <Icon file="schedule-management/clock.svg" /> Shift Timeline
       </h4>
       {dailyShifts.map((shift) => (
         <div className={`dv-timeline-row tone-${shiftTone[shift]}`} key={shift}>
@@ -1508,8 +1553,11 @@ function ShiftTimeline() {
   );
 }
 
-function DailyView() {
+function DailyView({ selectedDate }: { selectedDate: Date }) {
   const { assigned, total, count } = useDailyRoster();
+  const [selectedDepartment, setSelectedDepartment] = useState<string | null>(null);
+  const [hoveredDepartment, setHoveredDepartment] = useState<string | null>(null);
+  const activeDepartment = hoveredDepartment ?? selectedDepartment;
 
   const departments = Array.from(
     assigned.reduce((map, { employee }) => {
@@ -1519,19 +1567,15 @@ function DailyView() {
     }, new Map<string, number>()),
   );
   let running = 0;
-  const stops = departments.map(([, n], i) => {
-    const from = running;
-    running += (n / total) * 100;
-    return `${departmentColors[i % departmentColors.length]} ${from}% ${running}%`;
-  });
-  const ring = stops.length ? `conic-gradient(${stops.join(", ")})` : "#e5e7eb";
+  const segments = departments.map(([name, n], i) => { const offset = running; const percent = n / total * 100; running += percent; return { name, count: n, offset, percent, color: departmentColors[i % departmentColors.length] }; });
+  const toggleDepartment = (name: string) => setSelectedDepartment((current) => current === name ? null : name);
 
   return (
     <div className="dv-grid">
       <section className="dv-panel">
         <div className="dv-title">
-          <Icon file="69e78.svg" />
-          <b>Monday, April 21, 2025</b>
+          <Icon file="sidebar/calendar-days.svg" />
+          <b>{selectedDate.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</b>
           <span className="dv-badge">Total Employees: {total}</span>
         </div>
         <div className="dv-summary">
@@ -1559,7 +1603,7 @@ function DailyView() {
             <div className="dv-row" key={employee.agency_employee_no}>
               <span>
                 <span className="mini-avatar">
-                  <Icon file="35a49.svg" />
+                  <Icon file="add-employee/user-round-muted.svg" />
                 </span>
                 {employee.name}
               </span>
@@ -1578,31 +1622,26 @@ function DailyView() {
 
       <aside className="dv-panel">
         <div className="dv-overview-title">
-          <Icon file="69e78.svg" />
+          <Icon file="sidebar/calendar-days.svg" />
           <span>
             <b>Daily Schedule Overview</b>
             <small>Shift coverage and staff distribution.</small>
           </span>
-          <em className="dv-badge">Apr 21, 2025</em>
+          <em className="dv-badge">{selectedDate.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</em>
         </div>
         <ShiftTimeline />
         <div className="dv-block">
           <h4>
-            <Icon file="11617.svg" /> Staff by Department
+            <Icon file="sidebar/users-round.svg" /> Staff by Department
           </h4>
           <div className="dv-department">
-            <div
-              className="dv-donut"
-              style={{
-                background: `radial-gradient(circle, #fff 43%, transparent 45%), ${ring}`,
-              }}
-            >
-              <b>{total}</b>
-              <small>Total Staff</small>
+            <div className="dv-donut dv-donut-interactive">
+              <svg viewBox="0 0 120 120" aria-label="Staff by department">{segments.length ? segments.map(({ name, count: departmentCount, offset, percent, color }) => <circle key={name} className={`report-donut-segment${activeDepartment === name ? " is-active" : ""}${activeDepartment && activeDepartment !== name ? " is-muted" : ""}`} cx="60" cy="60" r="45" fill="none" stroke={color} strokeWidth="20" pathLength="100" strokeDasharray={`${percent} ${100 - percent}`} strokeDashoffset={-offset} transform="rotate(-90 60 60)" role="button" tabIndex={0} aria-label={`${name}: ${departmentCount} staff`} aria-pressed={selectedDepartment === name} onPointerEnter={() => setHoveredDepartment(name)} onPointerLeave={() => setHoveredDepartment(null)} onFocus={() => setHoveredDepartment(name)} onBlur={() => setHoveredDepartment(null)} onClick={() => toggleDepartment(name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleDepartment(name); } }} />) : <circle cx="60" cy="60" r="45" fill="none" stroke="#e5e7eb" strokeWidth="20" />}</svg>
+              <span className="dv-donut-center"><b>{activeDepartment ? segments.find((item) => item.name === activeDepartment)?.count : total}</b><small>{activeDepartment ? "Staff" : "Total Staff"}</small></span>
             </div>
             <div>
               {departments.map(([name, n], i) => (
-                <p key={name}>
+                <button type="button" className={`dv-department-button${activeDepartment === name ? " is-active" : ""}`} key={name} aria-pressed={selectedDepartment === name} onPointerEnter={() => setHoveredDepartment(name)} onPointerLeave={() => setHoveredDepartment(null)} onFocus={() => setHoveredDepartment(name)} onBlur={() => setHoveredDepartment(null)} onClick={() => toggleDepartment(name)}>
                   <i
                     style={{
                       background: departmentColors[i % departmentColors.length],
@@ -1610,7 +1649,7 @@ function DailyView() {
                   />
                   {name}
                   <b>{n}</b>
-                </p>
+                </button>
               ))}
             </div>
           </div>
@@ -1620,16 +1659,20 @@ function DailyView() {
   );
 }
 
-function MonthlyView() {
+function MonthlyView({ selectedDate, onSelect }: { selectedDate: Date; onSelect: (date: Date) => void }) {
   const { count } = useDailyRoster();
-  const [selected, setSelected] = useState(23);
+  const year = selectedDate.getFullYear();
+  const month = selectedDate.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cells = Array.from({ length: Math.ceil((firstDay + daysInMonth) / 7) * 7 }, (_, index) => index - firstDay + 1);
 
   return (
     <div className="dv-grid">
       <section className="dv-panel">
         <div className="dv-title">
-          <Icon file="69e78.svg" />
-          <b>April 2025</b>
+          <Icon file="sidebar/calendar-days.svg" />
+          <b>{selectedDate.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</b>
         </div>
         <div className="mv-weekdays">
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
@@ -1637,18 +1680,18 @@ function MonthlyView() {
           ))}
         </div>
         <div className="mv-days">
-          {monthCells.map((cell, i) => (
+          {cells.map((day, i) => (
             <button
-              className={`${cell.day === selected ? "selected" : ""} ${
-                cell.day === 18 ? "holiday" : ""
-              }`}
-              disabled={cell.inactive}
+              className={day === selectedDate.getDate() ? "selected" : ""}
+              disabled={day < 1 || day > daysInMonth}
+              aria-pressed={day === selectedDate.getDate() && day >= 1 && day <= daysInMonth}
+              aria-label={day >= 1 && day <= daysInMonth ? new Date(year, month, day).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : undefined}
               key={i}
-              onClick={() => setSelected(cell.day)}
+              onClick={() => onSelect(new Date(year, month, day))}
               type="button"
             >
-              <span>{cell.label}</span>
-              {cell.day === selected && (
+              <span>{day >= 1 && day <= daysInMonth ? day : ""}</span>
+              {day === selectedDate.getDate() && (
                 <span className="mv-chips">
                   {dailyShifts.map((shift) => (
                     <i className={`tone-${shiftTone[shift]}`} key={shift}>
@@ -1657,7 +1700,6 @@ function MonthlyView() {
                   ))}
                 </span>
               )}
-              {cell.day === 18 && <small>Holiday</small>}
             </button>
           ))}
         </div>
@@ -1665,14 +1707,10 @@ function MonthlyView() {
 
       <aside className="dv-panel">
         <div className="dv-overview-title">
-          <Icon file="69e78.svg" />
+          <Icon file="sidebar/calendar-days.svg" />
           <span>
-            <b>April {selected}, 2025</b>
-            <small>
-              {selected === 18
-                ? "Holiday"
-                : "Shift coverage for the selected date."}
-            </small>
+            <b>{selectedDate.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</b>
+            <small>Shift coverage for the selected date.</small>
           </span>
         </div>
         <ShiftTimeline />
@@ -1683,7 +1721,23 @@ function MonthlyView() {
 
 function ScheduleCalendar() {
   const { employees } = useEmployees();
-  const [view, setView] = useState("Weekly");
+  const [view, setView] = useState("Daily");
+  const [selectedDate, setSelectedDate] = useState(() => new Date());
+  const [weekPickerOpen, setWeekPickerOpen] = useState(false);
+  const [monthPickerOpen, setMonthPickerOpen] = useState(false);
+  const [monthPickerYear, setMonthPickerYear] = useState(() => new Date().getFullYear());
+  const monthPickerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!monthPickerOpen) return;
+    const dismiss = (event: PointerEvent) => { if (!monthPickerRef.current?.contains(event.target as Node)) setMonthPickerOpen(false); };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [monthPickerOpen]);
+  const dateIso = (value: Date) => `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+  const weekStart = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() - (selectedDate.getDay() + 6) % 7);
+  const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
+  const formatWeekDate = (value: Date) => value.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const selectCalendarDate = (value: string) => { if (value) { const [year, month, day] = value.split("-").map(Number); setSelectedDate(new Date(year, month - 1, day)); } };
   const filters = [
     ["Departments", "All Departments"],
     ["Employee", "All Employees"],
@@ -1691,28 +1745,24 @@ function ScheduleCalendar() {
   ];
   return (
     <>
-      <StatCards stats={scheduleStats} />
+      <StatCards stats={scheduleStats} interactive />
       <section className="calendar-card card">
         <div className="calendar-filters">
           {filters.map(([label, all]) => (
-            <label key={label}>
+            <div key={label} className="calendar-select">
               <span>{label}</span>
-              <select>
+              <Dropdown aria-label={label}>
                 <option>{all}</option>
-              </select>
-            </label>
+              </Dropdown>
+            </div>
           ))}
-          <label className="date-range">
-            <span>Date Range</span>
-            <input value={view === "Daily" ? "Apr 21, 2025" : 
-              view === "Monthly" ? "April 2025": "Apr 21, 2025 – Apr 27, 2025"} readOnly/>
-          </label>
+          <div className="date-range calendar-date-picker">{view === "Weekly" ? <div className="calendar-week-picker"><span>Date Range</span><button type="button" className="calendar-week-trigger" aria-expanded={weekPickerOpen} aria-controls="calendar-week-options" onClick={() => setWeekPickerOpen((open) => !open)}><span>{formatWeekDate(weekStart)} – {formatWeekDate(weekEnd)}</span><Icon file="sidebar/calendar-days.svg" /></button>{weekPickerOpen && <div id="calendar-week-options" className="calendar-week-options"><DatePicker name="calendar-week-date" label="Choose a date in the week" defaultValue={dateIso(selectedDate)} onValueChange={selectCalendarDate} /><small>The week runs Monday through Sunday.</small></div>}</div> : view === "Monthly" ? <div className="calendar-month-picker" ref={monthPickerRef}><span>Date Range</span><button type="button" className="calendar-week-trigger" aria-expanded={monthPickerOpen} aria-controls="calendar-month-options" onClick={() => { setMonthPickerYear(selectedDate.getFullYear()); setMonthPickerOpen((open) => !open); }}><span>{selectedDate.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</span><Icon file="sidebar/calendar-days.svg" /></button>{monthPickerOpen && <div id="calendar-month-options" className="date-picker-panel calendar-month-panel"><div className="date-picker-header"><strong className="calendar-month-year">{monthPickerYear}</strong><button type="button" className="date-picker-nav" aria-label="Previous year" onClick={() => setMonthPickerYear((year) => Math.max(1, year - 1))}>‹</button><button type="button" className="date-picker-nav" aria-label="Next year" onClick={() => setMonthPickerYear((year) => Math.min(9999, year + 1))}>›</button></div><div className="date-picker-choices">{Array.from({ length: 12 }, (_, month) => <button key={month} type="button" className={monthPickerYear === selectedDate.getFullYear() && month === selectedDate.getMonth() ? "calendar-month-selected" : ""} aria-pressed={monthPickerYear === selectedDate.getFullYear() && month === selectedDate.getMonth()} onClick={() => { setSelectedDate(new Date(monthPickerYear, month, 1)); setMonthPickerOpen(false); }}>{new Date(2024, month, 1).toLocaleDateString("en-US", { month: "short" })}</button>)}</div><div className="date-picker-footer"><button type="button" onClick={() => { setSelectedDate(new Date()); setMonthPickerOpen(false); }}>This month</button></div></div>}</div> : <DatePicker name="calendar-date" label="Date" defaultValue={dateIso(selectedDate)} onValueChange={selectCalendarDate} />}</div>
           <div className="view-toggle">
             {["Daily", "Weekly", "Monthly"].map((option) => (
               <button
                 key={option}
                 className={view === option ? "active" : ""}
-                onClick={() => setView(option)}
+                onClick={() => { setView(option); setWeekPickerOpen(false); setMonthPickerOpen(false); }}
                 type="button"
               >
                 {option}
@@ -1732,13 +1782,13 @@ function ScheduleCalendar() {
             Publish Schedule
           </button>
         </div>
-        {view === "Daily" && <DailyView />}
-          {view === "Monthly" && <MonthlyView />}
+        {view === "Daily" && <DailyView selectedDate={selectedDate} />}
+          {view === "Monthly" && <MonthlyView selectedDate={selectedDate} onSelect={setSelectedDate} />}
           {view === "Weekly" && (
             <div className="schedule-content">
           <div className="schedule-table">
             <h3>
-              <Icon file="36919.svg" /> Weekly Schedule
+              <Icon file="sidebar/calendar-days.svg" /> Weekly Schedule
             </h3>
             <div className="schedule-grid">
               <div className="schedule-row schedule-head">
@@ -1746,7 +1796,7 @@ function ScheduleCalendar() {
                 {weekDays.map((day, index) => (
                   <span key={day}>
                     {day}
-                    <small>Apr {21 + index}</small>
+                    <small>{new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + index).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</small>
                   </span>
                 ))}
               </div>
@@ -1770,7 +1820,7 @@ function ScheduleCalendar() {
           </div>
           <aside className="on-duty">
             <h3>
-              <Icon file="36919.svg" /> Employees on Duty{" "}
+              <Icon file="sidebar/calendar-days.svg" /> Employees on Duty{" "}
               <span>18 scheduled</span>
             </h3>
             {employees.map((employee, index) => {
@@ -1799,6 +1849,14 @@ function ShiftTypes() {
   const [tone, setTone] = useState<Tone>("mint");
   const [search, setSearch] = useState("");
   const [saved, setSaved] = useState(false);
+  const [shiftToDelete, setShiftToDelete] = useState<ShiftType | null>(null);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
+  const deleteTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    const dialog = deleteDialogRef.current;
+    if (shiftToDelete && dialog && !dialog.open) dialog.showModal();
+  }, [shiftToDelete]);
 
   const visible = shifts.filter((shift) =>
     shift.name.toLowerCase().includes(search.trim().toLowerCase()),
@@ -1834,19 +1892,12 @@ function ShiftTypes() {
         <div className="title-row">
           <div>
             <h2>
-              <Icon file="eaa05.svg" />
+              <Icon file="schedule-management/clock.svg" />
               Shift Types
             </h2>
             <p>Create and manage shift types used for employee scheduling.</p>
           </div>
-          <label>
-            <Icon file="69229.svg" />
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search shift type..."
-            />
-          </label>
+          <SearchInput className="shift-search" value={search} onValueChange={setSearch} placeholder="Search shift type..." />
         </div>
         <div className="table-scroll">
           <table>
@@ -1886,18 +1937,14 @@ function ShiftTypes() {
                   </td>
                   <td className="row-actions">
                     <button aria-label={`Edit ${shift.name}`} type="button">
-                      <Icon file="c1761.svg" />
+                      <svg className="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L12 14l-4 1 1-4z" /></svg>
                     </button>
                     <button
                       aria-label={`Delete ${shift.name}`}
-                      onClick={() =>
-                        setShifts((current) =>
-                          current.filter((item) => item.id !== shift.id),
-                        )
-                      }
+                      onClick={(event) => { deleteTriggerRef.current = event.currentTarget; setShiftToDelete(shift); }}
                       type="button"
                     >
-                      <Icon file="3cc32.svg" />
+                      <svg className="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" /></svg>
                     </button>
                   </td>
                 </tr>
@@ -1910,8 +1957,18 @@ function ShiftTypes() {
         </div>
       </section>
 
+      <dialog className="shift-delete-dialog" ref={deleteDialogRef} aria-labelledby="shift-delete-title" aria-describedby="shift-delete-description" onClose={() => { setShiftToDelete(null); deleteTriggerRef.current?.focus(); }}>
+        <div className="shift-delete-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" /></svg></div>
+        <h2 id="shift-delete-title">Delete shift type?</h2>
+        <p id="shift-delete-description">Are you sure you want to delete <strong>{shiftToDelete?.name}</strong>?</p>
+        <div className="shift-delete-actions">
+          <button type="button" autoFocus onClick={() => deleteDialogRef.current?.close()}>Cancel</button>
+          <button type="button" className="shift-delete-confirm" onClick={() => { if (shiftToDelete) setShifts((current) => current.filter((item) => item.id !== shiftToDelete.id)); deleteDialogRef.current?.close(); }}>Delete</button>
+        </div>
+      </dialog>
+
       <form className="shift-form card" onSubmit={submit}>
-        <h2>＋ Add New Shift Type</h2>
+        <h2><span className="shift-add-icon" aria-hidden="true">+</span> Add New Shift Type</h2>
         <div className="field-grid">
           <Field
             label="Shift Name*"
@@ -1941,7 +1998,9 @@ function ShiftTypes() {
                   key={item}
                   onClick={() => setTone(item)}
                   type="button"
-                />
+                >
+                  {tone === item && <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg>}
+                </button>
               ))}
             </div>
           </div>
@@ -1965,7 +2024,7 @@ function ShiftTypes() {
             Cancel
           </button>
           <button className="primary" type="submit">
-            <Icon file="229e1.svg" /> Save Shift Type
+            <Icon file="add-employee/save.svg" /> Save Shift Type
           </button>
         </div>
         {saved && (
@@ -1978,10 +2037,10 @@ function ShiftTypes() {
   );
 }
 
-function PanelTitle({ title, subtitle }: { title: string; subtitle: string }) {
+function PanelTitle({ title, subtitle, icon = "c1b56.svg" }: { title: string; subtitle: string; icon?: string }) {
   return (
     <div className="panel-title">
-      <Icon file="c1b56.svg" />
+      <Icon file={icon} />
       <div>
         <h2>{title}</h2>
         <p>{subtitle}</p>
@@ -1998,12 +2057,12 @@ function ScheduleSelect({
   children: ReactNode;
 }) {
   return (
-    <label className="sched-field">
+    <div className="sched-field">
       <span>{label}</span>
-      <select defaultValue="">
+      <Dropdown aria-label={label} defaultValue="">
         <option value="">{children}</option>
-      </select>
-    </label>
+      </Dropdown>
+    </div>
   );
 }
 
@@ -2011,19 +2070,40 @@ function ShiftPill({ shift }: { shift: string }) {
   return (
     <span className={`shift-pill ${shift.toLowerCase()}`}>
       <strong>{shift}</strong>
-      <small>{shiftTimes[shift]}</small>
+      <small>{shiftTimes[shift]?.replace(/\s+(AM|PM)/g, "\u00a0$1")}</small>
     </span>
   );
 }
 
 function AssignShifts() {
   const [assignments, setAssignments] = useState(initialAssignments);
+  const [assignmentToRemove, setAssignmentToRemove] = useState<number | null>(null);
+  const [clearListRequested, setClearListRequested] = useState(false);
+  const removeDialogRef = useRef<HTMLDialogElement>(null);
+  const clearDialogRef = useRef<HTMLDialogElement>(null);
+  const clearTriggerRef = useRef<HTMLButtonElement>(null);
+  const removeTriggerRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (assignmentToRemove !== null && removeDialogRef.current && !removeDialogRef.current.open) removeDialogRef.current.showModal();
+  }, [assignmentToRemove]);
+  useEffect(() => {
+    if (clearListRequested && clearDialogRef.current && !clearDialogRef.current.open) clearDialogRef.current.showModal();
+  }, [clearListRequested]);
+  const [selectedDate, setSelectedDate] = useState(() => new Date());
+  const [visibleMonth, setVisibleMonth] = useState(() => { const today = new Date(); return new Date(today.getFullYear(), today.getMonth(), 1); });
+  const year = visibleMonth.getFullYear();
+  const month = visibleMonth.getMonth();
+  const offset = new Date(year, month, 1).getDay();
+  const numberOfDays = new Date(year, month + 1, 0).getDate();
+  const calendarDates = Array.from({ length: Math.ceil((offset + numberOfDays) / 7) * 7 }, (_, index) => new Date(year, month, index - offset + 1));
+  const formattedDate = selectedDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   return (
     <div className="assign-layout sched-pane">
       <section className="card assignment-card">
         <PanelTitle
           title="Assign Employee to Shift"
           subtitle="Select an employee, date, and shift to create schedule assignment."
+          icon="dashboard/user-round-check.svg"
         />
         <div className="assign-fields">
           <ScheduleSelect label="Department*">Medical Services</ScheduleSelect>
@@ -2036,7 +2116,7 @@ function AssignShifts() {
           </label>
           <label className="sched-field">
             <span>Date*</span>
-            <input value="April 23, 2025" readOnly />
+            <input value={formattedDate} readOnly />
           </label>
           <ScheduleSelect label="Shift*">
             Morning Shift (6:00 AM - 2:00 PM)
@@ -2067,7 +2147,7 @@ function AssignShifts() {
                 {
                   name: "Juan Dela Cruz",
                   id: "EMP-2025-1049",
-                  date: "Apr 23, 2025",
+                  date: formattedDate,
                   shift: "Morning",
                 },
               ])
@@ -2079,9 +2159,22 @@ function AssignShifts() {
         </div>
         <div className="calendar-box">
           <h3>
-            <Icon file="69e78.svg" /> Select Date
+            <Icon file="sidebar/calendar-days.svg" /> Select Date
           </h3>
-          <div className="calendar-placeholder">Calendar</div>
+          <div className="assign-calendar">
+            <div className="assign-calendar-header">
+              <button type="button" aria-label="Previous month" onClick={() => setVisibleMonth(new Date(year, month - 1, 1))}>‹</button>
+              <strong aria-live="polite">{visibleMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</strong>
+              <button type="button" aria-label="Next month" onClick={() => setVisibleMonth(new Date(year, month + 1, 1))}>›</button>
+            </div>
+            <div className="assign-calendar-grid" role="group" aria-label="Select a date">
+              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => <span className="assign-calendar-weekday" key={day}>{day}</span>)}
+              {calendarDates.map((date) => {
+                const selected = date.getFullYear() === selectedDate.getFullYear() && date.getMonth() === selectedDate.getMonth() && date.getDate() === selectedDate.getDate();
+                return <button type="button" key={`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`} className={`${date.getMonth() !== month ? "outside " : ""}${selected ? "selected" : ""}`} aria-label={date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })} aria-pressed={selected} onClick={() => { setSelectedDate(date); setVisibleMonth(new Date(date.getFullYear(), date.getMonth(), 1)); }}>{date.getDate()}</button>;
+              })}
+            </div>
+          </div>
           <div className="shift-legend">
             <strong>Shift Legend</strong>
             {shiftLegend.map(([name, time, color]) => (
@@ -2099,7 +2192,7 @@ function AssignShifts() {
       <aside className="assign-side">
         <section className="card conflict">
           <h3>
-            <Icon file="87fc5.svg" /> Schedule Conflict Check
+            <Icon file="sidebar/shield-user.svg" /> Schedule Conflict Check
           </h3>
           <div className="success-banner">
             <b>✓</b>
@@ -2118,7 +2211,7 @@ function AssignShifts() {
         </section>
         <section className="card schedule-list">
           <h3>
-            <Icon file="87fc5.svg" /> Assigned Schedule List{" "}
+            <Icon file="sidebar/calendar-days.svg" /> Assigned Schedule List{" "}
             <b>{assignments.length}</b>
           </h3>
           <div className="assigned-head">
@@ -2127,6 +2220,7 @@ function AssignShifts() {
             <span>Shift</span>
             <span>Remove</span>
           </div>
+          <div className="assigned-rows" role="region" aria-label="Assigned schedules" tabIndex={0}>
           {assignments.map((item, index) => (
             <div className="assigned-row" key={`${item.name}-${index}`}>
               <div>
@@ -2137,17 +2231,34 @@ function AssignShifts() {
               <ShiftPill shift={item.shift} />
               <button
                 aria-label={`Remove ${item.name}`}
-                onClick={() =>
-                  setAssignments((list) => list.filter((_, i) => i !== index))
-                }
+                onClick={(event) => { removeTriggerRef.current = event.currentTarget; setAssignmentToRemove(index); }}
                 type="button"
               >
-                <Icon file="8961b.svg" />
+                <svg className="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" /></svg>
               </button>
             </div>
           ))}
+          </div>
+          <dialog className="shift-delete-dialog" ref={removeDialogRef} aria-labelledby="assignment-remove-title" aria-describedby="assignment-remove-description" onClose={() => { setAssignmentToRemove(null); removeTriggerRef.current?.focus(); }}>
+            <div className="shift-delete-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" /></svg></div>
+            <h2 id="assignment-remove-title">Remove schedule?</h2>
+            <p id="assignment-remove-description">Are you sure you want to remove the schedule for <strong>{assignmentToRemove !== null ? assignments[assignmentToRemove]?.name : ""}</strong> on {assignmentToRemove !== null ? assignments[assignmentToRemove]?.date : ""}?</p>
+            <div className="shift-delete-actions">
+              <button type="button" autoFocus onClick={() => removeDialogRef.current?.close()}>Cancel</button>
+              <button type="button" className="shift-delete-confirm" onClick={() => { if (assignmentToRemove !== null) setAssignments((list) => list.filter((_, i) => i !== assignmentToRemove)); removeDialogRef.current?.close(); }}>Remove</button>
+            </div>
+          </dialog>
+          <dialog className="shift-delete-dialog" ref={clearDialogRef} aria-labelledby="clear-schedules-title" aria-describedby="clear-schedules-description" onClose={() => { setClearListRequested(false); clearTriggerRef.current?.focus(); }}>
+            <div className="shift-delete-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" /></svg></div>
+            <h2 id="clear-schedules-title">Clear schedule list?</h2>
+            <p id="clear-schedules-description">Are you sure you want to remove all {assignments.length} {assignments.length === 1 ? "schedule" : "schedules"} from the list?</p>
+            <div className="shift-delete-actions">
+              <button type="button" autoFocus onClick={() => clearDialogRef.current?.close()}>Cancel</button>
+              <button type="button" className="shift-delete-confirm" onClick={() => { setAssignments([]); clearDialogRef.current?.close(); }}>Clear List</button>
+            </div>
+          </dialog>
           <div className="list-actions">
-            <button onClick={() => setAssignments([])} type="button">
+            <button ref={clearTriggerRef} onClick={() => setClearListRequested(true)} disabled={assignments.length === 0} type="button">
               Clear List
             </button>
             <button className="primary" type="button">
@@ -2383,10 +2494,7 @@ function ScheduleHistory() {
               title="Schedule History"
               subtitle="View the history of all schedule changes, including who made the changes and the reason."
             />
-            <label className="table-search">
-              <Icon file="bfdda.svg" />
-              <input placeholder="Search history..." />
-            </label>
+            <SearchInput className="table-search" placeholder="Search history..." />
           </div>
           <ScheduleFilters history />
           <div className="empty-table">TABLE</div>
@@ -2437,11 +2545,87 @@ function ScheduleHistory() {
   );
 }
 
+function ScheduleReport() {
+  const { employees } = useEmployees();
+  const [selectedSlice, setSelectedSlice] = useState<string | null>(null);
+  const [hoveredSlice, setHoveredSlice] = useState<string | null>(null);
+  const [selectedDepartmentBar, setSelectedDepartmentBar] = useState<string | null>(null);
+  const [hoveredDepartmentBar, setHoveredDepartmentBar] = useState<string | null>(null);
+  const activeDepartmentBar = hoveredDepartmentBar ?? selectedDepartmentBar;
+  const slices = [{ label: "Morning", count: 40, color: "#20ad72", offset: 0 }, { label: "Afternoon", count: 30, color: "#609cf6", offset: 40 }, { label: "Night", count: 20, color: "#9661ed", offset: 70 }, { label: "Rest Day", count: 10, color: "#c3cbd0", offset: 90 }];
+  const activeSlice = hoveredSlice ?? selectedSlice;
+  const toggleSlice = (label: string) => setSelectedSlice((current) => current === label ? null : label);
+  const [department, setDepartment] = useState("");
+  const [shift, setShift] = useState("");
+  const [search, setSearch] = useState("");
+  const departments = [...new Set([...employees.map((employee) => employee.department), "Sample Department A", "Sample Department B"])].sort();
+  const previewRows = Array.from({ length: 8 }, (_, index) => ({
+    employee: `Sample Employee ${index + 1}`,
+    department: `Sample Department ${index % 2 === 0 ? "A" : "B"}`,
+    shift: ["Morning Shift", "Afternoon Shift", "Night Shift"][index % 3],
+    date: `Sample Day ${Math.floor(index / 3) + 1}`,
+  })).filter((row) => (!department || row.department === department) && (!shift || row.shift === shift) && row.employee.toLowerCase().includes(search.trim().toLowerCase()));
+  const now = new Date();
+  const localDate = (value: Date) => `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+  const [start, setStart] = useState(() => localDate(new Date(now.getFullYear(), now.getMonth(), 1)));
+  const [end, setEnd] = useState(() => localDate(now));
+  const [rangeOpen, setRangeOpen] = useState(false);
+  const [generatedRange, setGeneratedRange] = useState<{ start: string; end: string } | null>(null);
+  const formatRangeDate = (value: string) => {
+    if (!value) return "Select date";
+    const [year, month, day] = value.split("-").map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  };
+  return (
+    <div className="report-page">
+      <section className="card report-header">
+        <PanelTitle title="Schedule Reports" subtitle="View reports on employee schedules, staffing, and shift distribution." />
+        <div className="report-actions"><div className="report-range">
+          <button type="button" className="report-range-trigger" aria-expanded={rangeOpen} aria-controls="report-range-fields" onClick={() => setRangeOpen((open) => !open)}>
+            <Icon file="sidebar/calendar-days.svg" />
+            <span>{formatRangeDate(start)} – {formatRangeDate(end)}</span>
+            <svg className="report-range-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
+          {rangeOpen && <div className="report-dates" id="report-range-fields">
+            <DatePicker name="report-start" label="From" defaultValue={start} onValueChange={setStart} />
+            <DatePicker name="report-end" label="To" defaultValue={end} onValueChange={setEnd} />
+          </div>}
+        </div><button type="button" className="primary report-generate" disabled={!start || !end || start > end} onClick={() => { setGeneratedRange({ start, end }); setRangeOpen(false); }}>✓ &nbsp; Generate Report</button></div>
+      </section>
+      {start && end && start > end && <div className="report-notice" role="alert">The start date must be on or before the end date.</div>}
+      {generatedRange && <div className="report-generated" role="status">Selected report period: {formatRangeDate(generatedRange.start)} – {formatRangeDate(generatedRange.end)}</div>}
+      <div className="report-notice" role="status">Charts and table show sample data for preview only. Schedule records are not yet connected.</div>
+      <StatCards interactive stats={[
+        ["Employees Scheduled", "—", "sidebar/users-round.svg", ""],
+        ["Departments Scheduled", "—", "sidebar/users-round.svg", ""],
+        ["Scheduled Hours", "—", "schedule-management/clock.svg", ""],
+        ["Average Staff per Day", "—", "sidebar/calendar-days.svg", ""],
+      ]} />
+      <div className="report-charts">
+        <section className="card report-chart"><h2>Shift Distribution <small>Sample preview</small></h2><div className="report-chart-empty"><div className="report-donut-interactive"><svg viewBox="0 0 120 120" aria-label="Sample shift distribution">{slices.map(({ label, count, color, offset }) => <circle key={label} className={`report-donut-segment${activeSlice === label ? " is-active" : ""}${activeSlice && activeSlice !== label ? " is-muted" : ""}`} cx="60" cy="60" r="45" fill="none" stroke={color} strokeWidth="20" pathLength="100" strokeDasharray={`${count} ${100 - count}`} strokeDashoffset={-offset} transform="rotate(-90 60 60)" role="button" tabIndex={0} aria-label={`${label}: ${count} sample shifts`} aria-pressed={selectedSlice === label} onPointerEnter={() => setHoveredSlice(label)} onPointerLeave={() => setHoveredSlice(null)} onFocus={() => setHoveredSlice(label)} onBlur={() => setHoveredSlice(null)} onClick={() => toggleSlice(label)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleSlice(label); } }} />)}</svg><span className="report-donut-center"><strong>{activeSlice ? slices.find((item) => item.label === activeSlice)?.count : 100}</strong><small>{activeSlice ?? "Sample shifts"}</small></span></div><div className="report-legend">{slices.map(({ label, count, color }) => <button type="button" key={label} className={`report-legend-button${activeSlice === label ? " is-active" : ""}`} aria-pressed={selectedSlice === label} onPointerEnter={() => setHoveredSlice(label)} onPointerLeave={() => setHoveredSlice(null)} onFocus={() => setHoveredSlice(label)} onBlur={() => setHoveredSlice(null)} onClick={() => toggleSlice(label)}><i style={{ background: color }} /><span>{label}</span><strong>{count}</strong></button>)}</div></div></section>
+        <section className="card report-chart"><h2>Staff per Department <small>Sample preview</small></h2><div className="report-chart-empty report-bars report-bars-sample">{[["Medical", 30], ["Admin", 24], ["Clinical", 18], ["Support", 14], ["HR", 10]].map(([label, value], index) => { const name = String(label); return <button type="button" className={`report-bar-column${activeDepartmentBar === name ? " is-active" : ""}${activeDepartmentBar && activeDepartmentBar !== name ? " is-muted" : ""}`} key={name} aria-label={`${name}: ${value} sample staff`} aria-pressed={selectedDepartmentBar === name} onPointerEnter={() => setHoveredDepartmentBar(name)} onPointerLeave={() => setHoveredDepartmentBar(null)} onFocus={() => setHoveredDepartmentBar(name)} onBlur={() => setHoveredDepartmentBar(null)} onClick={() => setSelectedDepartmentBar((current) => current === name ? null : name)}><strong>{value}</strong><span className="report-bar" style={{ height: `${Number(value) * 3}px`, background: ["#53c990", "#92d9b7", "#609cf6", "#9661ed", "#bba3ee"][index] }} /><span className="report-bar-label">{label}</span></button>; })}</div></section>
+      </div>
+      <section className="card report-detail">
+        <div className="report-detail-header">
+          <PanelTitle title="Detailed Schedule Report" subtitle="Sample preview — not actual schedule records." />
+          <div className="report-detail-controls">
+            <div className="report-department-filter"><Dropdown aria-label="Filter by department" value={department} onChange={(event) => setDepartment(event.target.value)}><option value="">All Departments</option>{departments.map((item) => <option key={item} value={item}>{item}</option>)}</Dropdown></div>
+            <Dropdown aria-label="Filter by shift" value={shift} onChange={(event) => setShift(event.target.value)}><option value="">All Shifts</option>{initialShifts.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}</Dropdown>
+            <SearchInput placeholder="Search employee..." value={search} onValueChange={setSearch} />
+            <button type="button" className="report-export report-export-pdf" disabled title="Available when schedule records are connected"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M12 11v6m-3-3 3 3 3-3" /></svg>Export PDF</button>
+            <button type="button" className="primary report-export" disabled title="Available when schedule records are connected"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 11l4 6m0-6-4 6M15 11h2m-2 3h2m-2 3h2" /></svg>Export Excel</button>
+          </div>
+        </div>
+        <div className="table-scroll report-table-scroll" role="region" aria-label="Detailed schedule report table" tabIndex={0}><table><thead><tr>{["#", "Employee", "Department", "Shift", "Date", "Hours"].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead><tbody>{previewRows.length ? previewRows.map((row, index) => <tr key={row.employee}><td>{index + 1}</td><td>{row.employee}</td><td>{row.department}</td><td><span className={`report-shift report-shift-${row.shift.split(" ")[0].toLowerCase()}`}>{row.shift.replace(" Shift", "")}</span></td><td>{row.date}</td><td>8 hrs</td></tr>) : <tr><td colSpan={6} className="report-empty">No sample rows match the selected filters.</td></tr>}</tbody></table></div>
+      </section>
+    </div>
+  );
+}
+
 function SchedulePage() {
   const [tab, setTab] = useState<ScheduleTab>("calendar");
-  const current = scheduleTabs.find((item) => item.id === tab);
   return (
-    <div className="page-wrap">
+    <div className="page-wrap schedule-management-page">
       <div className="page-heading compact">
         <div>
           <h1>Schedule Management</h1>
@@ -2465,9 +2649,7 @@ function SchedulePage() {
       {tab === "shifts" && <ShiftTypes />}
       {tab === "assign" && <AssignShifts />}
       {tab === "history" && <ScheduleHistory />}
-      {/* {tab === "report" && (
-        <PlaceholderPage title={current?.label ?? "Schedule"} />
-      )} */}
+      {tab === "report" && <ScheduleReport />}
     </div>
   );
 }

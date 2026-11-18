@@ -1,0 +1,98 @@
+.field-grid .date-picker-label {
+  display: block;
+  grid-column: auto;
+  color: #000;
+  font-size: 11px;
+}
+.date-picker-field { position: relative; min-width: 0; }
+.date-picker-field .date-picker-input { padding-right: 36px; }
+.date-picker-trigger {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #5b8070;
+  cursor: pointer;
+  transition: color 180ms ease, background-color 180ms ease;
+}
+.date-picker-trigger:hover, .date-picker-trigger[aria-expanded="true"] { background: #edf7f3; color: #0f5b3c; }
+.date-picker-trigger svg {
+  transition: transform 180ms ease;
+}
+@media (hover: hover) {
+  .date-picker-trigger:hover svg {
+    transform: translateY(-1px);
+  }
+}
+.date-picker-trigger:active svg {
+  transform: translateY(0);
+}
+.date-picker-trigger:focus-visible { outline: 2px solid #168051; outline-offset: -1px; }
+.date-picker-panel {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  width: min(280px, calc(100vw - 16px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  border: 1px solid #dce6e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #374151;
+  box-shadow: 0 4px 16px rgb(15 91 60 / 12%);
+  font: 12px/1.4 "Inter:Regular", Arial, sans-serif;
+  animation: date-picker-open 160ms ease;
+}
+.date-picker-panel.opens-upward { transform: translateY(-100%); }
+.date-picker-panel button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.date-picker-panel button:hover:not(:disabled) { background: #edf7f3; color: #0f5b3c; }
+.date-picker-panel button:focus-visible { outline: 2px solid #168051; outline-offset: -2px; }
+.date-picker-panel button:disabled { opacity: 0.35; cursor: default; }
+.date-picker-header { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+.date-picker-header .date-picker-period { justify-content: flex-start; flex: 1; min-height: 28px; padding: 0 6px; color: #0f5b3c; font-weight: 600; }
+.date-picker-nav { width: 28px; height: 28px; flex: none; }
+.date-picker-grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.date-picker-grid th { height: 26px; color: #6b7280; font-weight: 400; text-align: center; font-size: 11px; }
+.date-picker-grid td { height: 32px; padding: 0; text-align: center; }
+.date-picker-grid button { width: 30px; height: 30px; font-variant-numeric: tabular-nums; }
+.date-picker-grid .is-outside { color: #9ca3af; }
+.date-picker-grid button[aria-current="date"] { box-shadow: inset 0 0 0 1px #b7d0c2; color: #0f5b3c; }
+.date-picker-grid button.is-selected { background: #e2f1e9; color: #0f5b3c; font-weight: 600; }
+.date-picker-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px 0; }
+.date-picker-choices button { height: 36px; }
+.date-picker-footer { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 8px; border-top: 1px solid #edf0ee; }
+.date-picker-footer button { min-height: 26px; padding: 0 8px; color: #0f5b3c; }
+.date-picker-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.field-grid .date-picker-error { position: absolute; z-index: 2; top: calc(100% + 2px); left: 0; padding: 2px 6px; border: 1px solid #fecaca; border-radius: 3px; background: #fff; color: #b91c1c; font: 11px/1.4 Arial, sans-serif; }
+@keyframes date-picker-open { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .date-picker-trigger, .date-picker-panel button { transition: none; }
+  .date-picker-trigger svg { transition: none; }
+  .date-picker-trigger:hover svg { transform: none; }
+  .date-picker-panel { animation: none; }
+}
+@media (forced-colors: active) {
+  .date-picker-grid button.is-selected { outline: 2px solid Highlight; }
+  .date-picker-grid button[aria-current="date"] { border: 1px solid CanvasText; }
+}

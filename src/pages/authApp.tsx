@@ -70,14 +70,15 @@ function Field({
   onTogglePassword,
 }: FieldProps) {
   return (
-    <label className="form-field">
-      <span className="field-label">
+    <div className="form-field">
+      <label className="field-label" htmlFor={name}>
         {label} <span className="required-mark">*</span>
-      </span>
+      </label>
 
       <span className="input-wrapper">
         <input
           className="form-input"
+          id={name}
           name={name}
           placeholder={placeholder}
           required
@@ -87,15 +88,21 @@ function Field({
         {onTogglePassword && (
           <button
             aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-controls={name}
+            aria-pressed={Boolean(showPassword)}
             className="password-toggle"
+            onMouseDown={(event) => event.preventDefault()}
             onClick={onTogglePassword}
             type="button"
           >
-            <img alt="" className="size-4" src={icons.eyeOff} />
+            <span aria-hidden="true" className={`password-eye${showPassword ? " is-visible" : ""}`}>
+              <img alt="" className="password-eye-open" src={icons.eyeOn} />
+              <img alt="" className="password-eye-off" src={icons.eyeOff} />
+            </span>
           </button>
         )}
       </span>
-    </label>
+    </div>
   );
 }
 
@@ -192,7 +199,7 @@ function LoginForm({ onRequest }: { onRequest: () => void }) {
 
       <div className="form-options">
         <label className="checkbox-label">
-          <input className="form-checkbox" type="checkbox" />
+          <input className="form-checkbox workstation-checkbox" type="checkbox" />
           Remember this workstation
         </label>
 

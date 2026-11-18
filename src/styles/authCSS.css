@@ -160,11 +160,82 @@
      .form-options {
          @apply flex w-full flex-wrap items-center justify-between gap-3;
     }
+     .password-eye {
+         display: grid;
+         width: 20px;
+         height: 20px;
+    }
+     .password-eye-open, .password-eye-off {
+         grid-area: 1 / 1;
+         width: 100%;
+         height: 100%;
+         object-fit: contain;
+         transition: opacity 160ms ease;
+    }
+     .password-eye-open, .password-eye.is-visible .password-eye-off {
+         opacity: 0;
+    }
+     .password-eye-off, .password-eye.is-visible .password-eye-open {
+         opacity: 1;
+    }
+     .login-card .input-wrapper {
+         border-color: #d1d5db;
+         transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+     @media (hover: hover) {
+         .login-card .input-wrapper:hover:not(:focus-within) {
+             border-color: #9ca3af;
+             box-shadow: 0 1px 4px rgb(17 24 39 / 5%);
+        }
+    }
+     .login-card .input-wrapper:focus-within {
+         border-color: #168051;
+         box-shadow: 0 0 0 2px rgb(22 128 81 / 12%);
+    }
+     .login-card .form-input {
+         border: 0;
+         border-radius: inherit;
+         outline: none;
+         box-shadow: none;
+    }
+     .login-card .password-toggle {
+         width: 44px;
+         height: 44px;
+         margin-right: 4px;
+         padding: 0;
+         border: 0;
+         background: transparent;
+         color: #4b5563;
+         cursor: pointer;
+         transition: color 160ms ease;
+    }
+     .login-card .password-toggle:hover {
+         color: #168051;
+    }
      .checkbox-label {
          @apply flex cursor-pointer items-center gap-2 text-[13px] font-medium text-[#4b5563];
     }
      .form-checkbox {
          @apply size-4 shrink-0 appearance-none rounded-[3px] border border-[#c2d1c8] checked:border-[#168051] checked:bg-[#168051];
+    }
+     .login-card .workstation-checkbox {
+         margin: 0;
+         border-color: #9ca3af;
+         background-color: white;
+         background-position: center;
+         background-repeat: no-repeat;
+         background-size: 14px 14px;
+         cursor: pointer;
+         transition: background-color 160ms ease, border-color 160ms ease;
+    }
+     .login-card .workstation-checkbox:checked {
+         border-color: #168051;
+         background-color: #168051;
+         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3 3 7-7' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    }
+     .login-card .workstation-checkbox:focus-visible {
+         outline: 2px solid #168051;
+         outline-offset: 3px;
     }
      .checkbox-description {
          @apply flex cursor-pointer items-start gap-2.5 text-xs font-medium leading-[1.4] text-[#4b5563];
@@ -244,5 +315,19 @@
     }
      .access-label {
          @apply flex shrink-0 items-center gap-1.5 text-xs font-semi uppercase;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .password-eye-open, .password-eye-off,
+    .login-card .input-wrapper, .login-card .password-toggle,
+    .login-card .workstation-checkbox {
+        transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+    .login-card .workstation-checkbox {
+        appearance: auto;
     }
 }
