@@ -1,7 +1,14 @@
 import { supabase } from "@/lib/supabaseClient";
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
 import { useEnums } from "../backend/EnumsContext";
-import { tableFeatures, useTable, type ColumnDef } from "@tanstack/react-table";
+import {
+  useTable,
+  tableFeatures,
+  rowSelectionFeature,
+  columnSizingFeature,
+  columnResizingFeature,
+  type ColumnDef,
+} from "@tanstack/react-table";
 import {
   useEmployees,
   type Employee,
