@@ -95,7 +95,10 @@ function Field({
             onClick={onTogglePassword}
             type="button"
           >
-            <span aria-hidden="true" className={`password-eye${showPassword ? " is-visible" : ""}`}>
+            <span
+              aria-hidden="true"
+              className={`password-eye${showPassword ? " is-visible" : ""}`}
+            >
               <img alt="" className="password-eye-open" src={icons.eyeOn} />
               <img alt="" className="password-eye-off" src={icons.eyeOff} />
             </span>
@@ -142,7 +145,11 @@ function LoginForm({ onRequest }: { onRequest: () => void }) {
       password: String(form.get("password")),
     });
 
-    if (error || !data.user) {
+    if (error) {
+      setLoading(false);
+      setError(error.message);
+      return;
+    } else if (!data.user) {
       setLoading(false);
       setError("Invalid credentials.");
       return;
@@ -199,7 +206,10 @@ function LoginForm({ onRequest }: { onRequest: () => void }) {
 
       <div className="form-options">
         <label className="checkbox-label">
-          <input className="form-checkbox workstation-checkbox" type="checkbox" />
+          <input
+            className="form-checkbox workstation-checkbox"
+            type="checkbox"
+          />
           Remember this workstation
         </label>
 
@@ -269,7 +279,8 @@ function RequestForm({ onLogin }: { onLogin: () => void }) {
       },
     });
 
-    await supabase.auth.signOut();
+    // If email confirmation is off, signUp logs the user in. Pending users shouldn't be.
+    // await supabase.auth.signOut();
     setLoading(false);
 
     if (error) {
@@ -282,9 +293,9 @@ function RequestForm({ onLogin }: { onLogin: () => void }) {
   if (submitted) {
     return (
       <div className="form-card request-card">
-        <h1 className="form-title">Request Submitted</h1>
+        <h1 className="form-title">Email Pending Verification</h1>
         <p className="form-description">
-          Your request is pending approval by the center administration.
+          Your email needs to be verified, check your inbox.
         </p>
         <button className="text-button" onClick={onLogin} type="button">
           Return to Login
