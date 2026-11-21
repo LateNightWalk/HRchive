@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 
 const assets = "/assets";
@@ -260,6 +260,7 @@ function RequestForm({ onLogin }: { onLogin: () => void }) {
       email: String(form.get("email")).trim(),
       password,
       options: {
+        emailRedirectTo: `${window.location.origin}/?verified=1`,
         data: {
           full_name: String(form.get("fullName")).trim(),
           employee_number: String(form.get("employeeNumber")).trim(),
@@ -268,7 +269,6 @@ function RequestForm({ onLogin }: { onLogin: () => void }) {
       },
     });
 
-    // If email confirmation is off, signUp logs the user in. Pending users shouldn't be.
     await supabase.auth.signOut();
     setLoading(false);
 
@@ -460,15 +460,43 @@ function Footer({ request }: { request: boolean }) {
   );
 }
 
+function VerifiedCard() {
+  return (
+    <div className="form-card verified-card">
+      <div className="section-content">
+        <h1 className="form-title">You have been verified.</h1>
+        <p className="form-description">
+          Your email address has been confirmed. Your account is now waiting
+          for approval by the center administration.
+        </p>
+      </div>
+
+      <a className="action-link" href="/">
+        Back to Login
+        <img alt="" className="size-3" src={icons.arrow} />
+      </a>
+    </div>
+  );
+}
+
 export default function App() {
   const [request, setRequest] = useState(false);
+
+    const verified =
+    new URLSearchParams(window.location.search).get("verified") === "1";
+
+  useEffect(() => {
+    if (verified) supabase.auth.signOut();
+  }, [verified]);
 
   return (
     <div className="page">
       <Header />
 
       <main className="content">
-        {request ? (
+        {verified ? (
+          <VerifiedCard />
+        ) : request ? (
           <RequestForm onLogin={() => setRequest(false)} />
         ) : (
           <LoginForm onRequest={() => setRequest(true)} />

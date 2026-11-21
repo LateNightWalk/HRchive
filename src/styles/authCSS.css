@@ -127,6 +127,9 @@
      .request-card {
          @apply max-w-[520px];
     }
+    .verified-card {
+         @apply max-w-[480px];
+    }
      .section-content {
          @apply flex flex-col gap-2;
     }
