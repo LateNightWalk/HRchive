@@ -34,7 +34,8 @@ type Page =
   | "schedule"
   | "history"
   | "settings"
-  | "admin";
+  | "admin"
+  | "password";
 
 type ScheduleTab =
   // "calendar" | "shifts" | "assign" | "requests" | "history" | "report"; Deprecated requests tab
@@ -686,9 +687,10 @@ function ProfileList({
 
       toast.promise(request, {
         loading: "Loading...",
-        success: "Deactivated Succesfully",
+        success: "Deactivated Successfully",
         error: (err) => `Deactivation failed: ${err.message}`,
       });
+      return;
     }
 
     if (
@@ -709,7 +711,7 @@ function ProfileList({
 
     toast.promise(request, {
       loading: "Loading...",
-      success: "Approved Succesfully",
+      success: "Approved Successfully",
       error: (err) => `Approval failed: ${err.message}`,
     });
   };
@@ -733,15 +735,15 @@ function ProfileList({
 
     toast.promise(request, {
       loading: "Loading...",
-      success: "Rejected Succesfully",
+      success: "Rejected Successfully",
       error: (err) => `Rejection failed: ${err.message}`,
     });
   };
 
-  const handleDelete = async (row: Profile) => {
+    const handleRemove = async (row: Profile) => {
     if (
       !window.confirm(
-        `Delete account with email, ${row.email}, of employee, ${row.full_name}\?`,
+        `Remove account with email, ${row.email}, of employee, ${row.full_name}\?`,
       )
     )
       return;
@@ -757,8 +759,8 @@ function ProfileList({
 
     toast.promise(request, {
       loading: "Loading...",
-      success: "Deleted Succesfully",
-      error: (err) => `Deletion failed: ${err.message}`,
+      success: "Removed Successfully",
+      error: (err) => `Removal failed: ${err.message}`,
     });
   };
 
@@ -815,19 +817,42 @@ function ProfileList({
     {
       id: "actions",
       header: "Actions",
-      cell: ({ row }) => (
-        <div>
-          {row.original.status.toLowerCase() === "pending" && (
-            <button onClick={() => handleReject(row.original)}>Reject</button>
-          )}
-          <button onClick={() => handleApprove(row.original)}>
-            {row.original.status.toLowerCase() === "approved"
-              ? "Deactivate"
-              : "Approve"}
-          </button>
-          <button onClick={() => handleDelete(row.original)}>Delete</button>
-        </div>
-      ),
+      cell: ({ row }) => {
+        const status = row.original.status.toLowerCase();
+        return (
+          <div className="admin-actions">
+            {status === "pending" && (
+              <button
+                className="admin-btn admin-btn-warn"
+                onClick={() => handleReject(row.original)}
+                type="button"
+              >
+                Reject
+              </button>
+            )}
+            <button
+              className={`admin-btn ${
+                status === "approved" ? "admin-btn-warn" : "admin-btn-approve"
+              }`}
+              onClick={() => handleApprove(row.original)}
+              type="button"
+            >
+              {status === "approved"
+                ? "Deactivate"
+                : status === "rejected"
+                  ? "Activate"
+                  : "Approve"}
+            </button>
+            <button
+              className="admin-btn admin-btn-danger"
+              onClick={() => handleRemove(row.original)}
+              type="button"
+            >
+              Remove
+            </button>
+          </div>
+        );
+      },
     },
   ];
 
@@ -2924,6 +2949,8 @@ function SettingsPage({
 }) {
   const { profiles } = useProfiles();
   const [email, setEmail] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [savingEmail, setSavingEmail] = useState(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ""));
@@ -2939,6 +2966,33 @@ function SettingsPage({
     ["Role", role],
     ["Status", me?.status ?? "Active"],
   ];
+
+  //for backend:
+  //the admin table shows the email from the 
+  // profiles table, needed backend change like a trigger that syncs it
+
+  const changeEmail = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const value = newEmail.trim().toLowerCase();
+    if (value === email.toLowerCase()) {
+      toast.error("That is already your current email address.");
+      return;
+    }
+    setSavingEmail(true);
+    const { error } = await supabase.auth.updateUser(
+      { email: value },
+      { emailRedirectTo: window.location.origin },
+    );
+    setSavingEmail(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setNewEmail("");
+    toast.success(
+      `Confirmation link sent to ${value}. Check your inbox to finish the change.`,
+    );
+  };
 
   return (
     <div className="page-wrap">
@@ -2960,10 +3014,43 @@ function SettingsPage({
               <span>{value}</span>
             </div>
           ))}
-          <p>
-            Contact the HR administrator to update your account details or
-            access level.
+          <button type="button" onClick={() => onNavigate("password")}>
+            Change Password
+          </button>
+        </section>
+
+        <section className="card settings-card">
+          <h2>
+            <Icon file="employee-details/mail.svg" /> Default Email Address
+          </h2>
+          <p className="settings-lead">
+            The email address you use to log in and receive account messages.
           </p>
+          <div className="settings-row">
+            <span>Current email</span>
+            <span>{email || "-"}</span>
+          </div>
+          <form className="settings-form" onSubmit={changeEmail}>
+            <label>
+              <span>New email address</span>
+              <input
+                type="email"
+                value={newEmail}
+                onChange={(event) => setNewEmail(event.target.value)}
+                placeholder="e.g. juan.delacruz@ttrc.doh.gov.ph"
+                required
+              />
+            </label>
+            <div className="settings-actions">
+              <button
+                className="settings-btn primary"
+                disabled={savingEmail || !newEmail.trim()}
+                type="submit"
+              >
+                {savingEmail ? "Sending..." : "Change Email"}
+              </button>
+            </div>
+          </form>
         </section>
 
         {isAdmin && (
@@ -2980,6 +3067,139 @@ function SettingsPage({
           </section>
         )}
       </div>
+    </div>
+  );
+}
+
+function ChangePasswordPage({ onBack }: { onBack: () => void }) {
+  const [show, setShow] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const type = show ? "text" : "password";
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formEl = event.currentTarget;
+    const form = new FormData(formEl);
+    const current = String(form.get("current_password"));
+    const next = String(form.get("new_password"));
+    const confirm = String(form.get("confirm_password"));
+
+    setError(null);
+    if (next.length < 8) {
+      setError("New password must be at least 8 characters.");
+      return;
+    }
+    if (next !== confirm) {
+      setError("New passwords do not match.");
+      return;
+    }
+    if (next === current) {
+      setError("New password must be different from the current password.");
+      return;
+    }
+
+    setLoading(true);
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user?.email) {
+      setLoading(false);
+      setError("Could not verify your account. Please log in again.");
+      return;
+    }
+
+    // supabase doesnt check the current password on update, pls verify
+    const { error: verifyError } = await supabase.auth.signInWithPassword({
+      email: user.email,
+      password: current,
+    });
+    if (verifyError) {
+      setLoading(false);
+      setError("Current password is incorrect.");
+      return;
+    }
+
+    const { error: updateError } = await supabase.auth.updateUser({
+      password: next,
+    });
+    setLoading(false);
+    if (updateError) {
+      setError(updateError.message);
+      return;
+    }
+
+    formEl.reset();
+    toast.success("Password updated successfully.");
+  }
+
+  return (
+    <div className="page-wrap">
+      <div className="page-heading compact">
+        <div>
+          <h1>Change Password</h1>
+          <p>Enter your current password, then choose a new one.</p>
+        </div>
+      </div>
+
+      <form className="card settings-card password-card" onSubmit={submit}>
+        <div className="field-grid">
+          <label className="wide">
+            <span>Current Password*</span>
+            <input
+              name="current_password"
+              type={type}
+              placeholder="Enter current password"
+              autoComplete="current-password"
+              required
+            />
+          </label>
+          <label className="wide">
+            <span>New Password*</span>
+            <input
+              name="new_password"
+              type={type}
+              placeholder="At least 8 characters"
+              autoComplete="new-password"
+              required
+            />
+          </label>
+          <label className="wide">
+            <span>Confirm New Password*</span>
+            <input
+              name="confirm_password"
+              type={type}
+              placeholder="Re-enter new password"
+              autoComplete="new-password"
+              required
+            />
+          </label>
+        </div>
+
+        <label className="password-show">
+          <input
+            type="checkbox"
+            checked={show}
+            onChange={(event) => setShow(event.target.checked)}
+          />
+          Show passwords
+        </label>
+
+        {error && (
+          <div role="alert" className="text-sm text-red-600">
+            {error}
+          </div>
+        )}
+
+        <div className="form-actions">
+          <button type="button" onClick={onBack}>
+            Back to Settings
+          </button>
+          <button className="primary" disabled={loading} type="submit">
+            {loading ? "Updating..." : "Update Password"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
@@ -3015,7 +3235,7 @@ export default function App() {
           <Toaster position="bottom-right" />
           <Header isAdmin={isAdmin} />
           <div className="portal-body">
-            <Sidebar page={page} setPage={navigate} isAdmin={isAdmin} />
+            <Sidebar page={page === "password" ? "settings" : page} setPage={navigate} isAdmin={isAdmin} />
             <main>
               {page === "dashboard" && <DashboardPage />}
               {page === "employees" && (
@@ -3040,6 +3260,9 @@ export default function App() {
               {page === "documents" && <DocumentsPage />}
               {page === "settings" && (
                 <SettingsPage isAdmin={isAdmin} onNavigate={navigate} />
+              )}
+              {page === "password" && (
+                <ChangePasswordPage onBack={() => navigate("settings")} />
               )}
               {page === "admin" && isAdmin && (
                 <AdminPage

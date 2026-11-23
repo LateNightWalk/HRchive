@@ -129,7 +129,11 @@ function Notice({
   );
 }
 
-function LoginForm({ onRequest }: { onRequest: () => void }) {
+function LoginForm({ onRequest, onForgot,}: 
+{
+  onRequest: () => void;
+  onForgot: () => void;
+}) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -213,7 +217,7 @@ function LoginForm({ onRequest }: { onRequest: () => void }) {
           Remember this workstation
         </label>
 
-        <button className="text-button" type="button">
+        <button className="text-button" onClick={onForgot} type="button">
           Forgot Password?
         </button>
       </div>
@@ -490,8 +494,228 @@ function VerifiedCard() {
   );
 }
 
+function ForgotPasswordForm({ onLogin }: { onLogin: () => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    setLoading(true);
+
+    const form = new FormData(event.currentTarget);
+    const { error } = await supabase.auth.resetPasswordForEmail(
+      String(form.get("email")).trim(),
+      { redirectTo: `${window.location.origin}/?reset=1` },
+    );
+
+    setLoading(false);
+    if (error) {
+      setError(error.message);
+      return;
+    }
+    setSent(true);
+  }
+
+  if (sent) {
+    return (
+      <div className="form-card login-card">
+        <div className="section-content">
+          <h1 className="form-title">Check Your Email</h1>
+          <p className="form-description">
+            We have sent a link to reset your password. The link expires after a while.
+          </p>
+        </div>
+
+        <button className="text-button" onClick={onLogin} type="button">
+          Return to Login
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form className="form-card login-card" onSubmit={submit}>
+      <div className="section-content">
+        <h1 className="form-title">Forgot Password</h1>
+        <p className="form-description">
+          Enter the email address linked to your account and we
+          will send you a link to reset your password.
+        </p>
+      </div>
+
+      <div className="form-fields">
+        <Field
+          label="Account's Email Address"
+          name="email"
+          placeholder="e.g. alfonso.kaysuyo@ttrc.doh.gov.ph"
+          type="email"
+        />
+      </div>
+
+      {error && (
+        <p role="alert" className="text-sm text-red-600">
+          {error}
+        </p>
+      )}
+
+      <button className="submit-button" disabled={loading} type="submit">
+        {loading ? "Sending link..." : "Send Reset Link"}
+      </button>
+
+      <div className="form-footer">
+        <button className="action-link" onClick={onLogin} type="button">
+          Return to Login
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function ResetPasswordForm() {
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [hasSession, setHasSession] = useState<boolean | null>(null);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    // The reset link signs the user in temporarily; check that it worked.
+    supabase.auth
+      .getSession()
+      .then(({ data }) => setHasSession(Boolean(data.session)));
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        if (session) setHasSession(true);
+      },
+    );
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+
+    const form = new FormData(event.currentTarget);
+    const password = String(form.get("newPassword"));
+
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
+      return;
+    }
+    if (password !== form.get("confirmPassword")) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    setLoading(true);
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) {
+      setLoading(false);
+      setError(error.message);
+      return;
+    }
+
+    // Make them log in again with the new password.
+    await supabase.auth.signOut();
+    setLoading(false);
+    setDone(true);
+  }
+
+  if (hasSession === null) {
+    return (
+      <div className="form-card login-card">
+        <p className="form-description">Verifying your reset link...</p>
+      </div>
+    );
+  }
+
+  if (!hasSession) {
+    return (
+      <div className="form-card login-card">
+        <div className="section-content">
+          <h1 className="form-title">Reset Link Invalid</h1>
+          <p className="form-description">
+            This password reset link is invalid or has expired. Go back to the
+            login page and use Forgot Password to request a new one.
+          </p>
+        </div>
+
+        <a className="action-link" href="/">
+          Back to Login
+          <img alt="" className="size-3" src={icons.arrow} />
+        </a>
+      </div>
+    );
+  }
+
+  if (done) {
+    return (
+      <div className="form-card login-card">
+        <div className="section-content">
+          <h1 className="form-title">Password Updated</h1>
+          <p className="form-description">
+            Your password has been changed. You can now log in with your new
+            password.
+          </p>
+        </div>
+
+        <a className="action-link" href="/">
+          Back to Login
+          <img alt="" className="size-3" src={icons.arrow} />
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <form className="form-card login-card" onSubmit={submit}>
+      <div className="section-content">
+        <h1 className="form-title">Reset Password</h1>
+        <p className="form-description">
+          Choose a new password for your account.
+        </p>
+      </div>
+
+      <div className="form-fields">
+        <Field
+          label="New Password"
+          name="newPassword"
+          onTogglePassword={() => setShowPassword((value) => !value)}
+          placeholder="At least 8 characters"
+          showPassword={showPassword}
+          type="password"
+        />
+
+        <Field
+          label="Confirm New Password"
+          name="confirmPassword"
+          onTogglePassword={() => setShowConfirmation((value) => !value)}
+          placeholder="Re-enter new password"
+          showPassword={showConfirmation}
+          type="password"
+        />
+      </div>
+
+      {error && (
+        <p role="alert" className="text-sm text-red-600">
+          {error}
+        </p>
+      )}
+
+      <button className="submit-button" disabled={loading} type="submit">
+        {loading ? "Updating..." : "Update Password"}
+      </button>
+    </form>
+  );
+}
+
 export default function App() {
   const [request, setRequest] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const reset = new URLSearchParams(window.location.search).get("reset") === "1";
 
     const verified =
     new URLSearchParams(window.location.search).get("verified") === "1";
@@ -507,10 +731,17 @@ export default function App() {
       <main className="content">
         {verified ? (
           <VerifiedCard />
+        ) : reset ? (
+          <ResetPasswordForm />
+        ) : forgot ? (
+          <ForgotPasswordForm onLogin={() => setForgot(false)} />
         ) : request ? (
           <RequestForm onLogin={() => setRequest(false)} />
         ) : (
-          <LoginForm onRequest={() => setRequest(true)} />
+          <LoginForm
+            onRequest={() => setRequest(true)}
+            onForgot={() => setForgot(true)}
+          />
         )}
       </main>
 
