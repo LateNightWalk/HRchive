@@ -2450,11 +2450,12 @@ deprecated but we can remove, please remove if you can thanks :) */
 .detail-card .documents strong {
   font-size: 12px;
 }
-.office-filters { 
-  grid-template-columns: 1fr auto; 
+.office-filters {
+  grid-template-columns: 1fr auto;
 }
-.office-actions { 
-  display: flex; gap: 8px; 
+.office-actions {
+  display: flex;
+  gap: 8px;
 }
 .office-expand-all {
   height: 31px;
@@ -2466,8 +2467,8 @@ deprecated but we can remove, please remove if you can thanks :) */
   font-size: 11px;
   white-space: nowrap;
 }
-.office-expand-all:hover { 
-  background: #e8f5f0; 
+.office-expand-all:hover {
+  background: #e8f5f0;
 }
 
 .office-node-row {
@@ -2501,8 +2502,8 @@ deprecated but we can remove, please remove if you can thanks :) */
   line-height: 1;
   transition: transform 0.18s ease, background 0.18s ease;
 }
-.office-toggle.open { 
-  transform: rotate(90deg); 
+.office-toggle.open {
+  transform: rotate(90deg);
 }
 .office-toggle:not(.open):hover {
   transform: scale(1.1);
@@ -2514,7 +2515,10 @@ deprecated but we can remove, please remove if you can thanks :) */
   background: #0f5b3c;
   color: #fff;
 }
-.office-toggle-spacer { width: 32px; flex: none; }
+.office-toggle-spacer {
+  width: 32px;
+  flex: none;
+}
 .office-node-main {
   min-width: 0;
   flex: 1;
@@ -2543,7 +2547,9 @@ deprecated but we can remove, please remove if you can thanks :) */
   font: 10px "Inter:Medium";
   white-space: nowrap;
 }
-.office-view-btn:hover { background: #e8f5f0; }
+.office-view-btn:hover {
+  background: #e8f5f0;
+}
 
 .office-node-main:hover .employee-copy strong {
   color: #0f5b3c;
@@ -2559,7 +2565,9 @@ deprecated but we can remove, please remove if you can thanks :) */
   border-radius: 5px;
   font-size: 10px;
 }
-.office-hint b { color: #0f5b3c; }
+.office-hint b {
+  color: #0f5b3c;
+}
 
 @media (max-width: 720px) {
   .form-layout,
@@ -2729,4 +2737,48 @@ deprecated but we can remove, please remove if you can thanks :) */
     flex-direction: row;
     align-items: center;
   }
+}
+.detail-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.detail-actions .back-button {
+  margin: 0;
+}
+.detail-actions .back-button.primary {
+  color: #fff;
+  background: #0f5b3c;
+  border-color: #0f5b3c;
+}
+.detail-actions .back-button.primary:hover:not(:disabled) {
+  background: #0b4932;
+}
+.detail-actions .back-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.detail-info input,
+.detail-info select {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  color: #222;
+  background: #fff;
+  border: 1px solid #e6e6e6;
+  border-radius: 5px;
+  font: 300 12px "Inter:Light";
+  outline-color: #168051;
+}
+.detail-info input:focus-visible,
+.detail-info select:focus-visible {
+  border-color: #79ab91;
+  box-shadow: 0 0 0 2px rgb(15 91 60 / 10%);
+}
+.detail-info .edit-error {
+  margin: 0;
+  color: #dc2626;
+  font-size: 11px;
 }

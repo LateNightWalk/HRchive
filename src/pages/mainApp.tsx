@@ -880,6 +880,34 @@ function OfficeDetails({
   office: Office;
   onBack: () => void;
 }) {
+  const { offices, refresh } = useOffices();
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const formId = "office-edit-form";
+
+  const live = offices ?? [];
+  const officeList = live.length ? live : MOCK_OFFICES;
+
+  // An office can't be its own parent, or a child of one of its sub-offices.
+  const blocked = new Set<string>([String(office.code)]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const item of officeList) {
+      const parent = item.parent_office_code
+        ? String(item.parent_office_code)
+        : "";
+      if (parent && blocked.has(parent) && !blocked.has(String(item.code))) {
+        blocked.add(String(item.code));
+        grew = true;
+      }
+    }
+  }
+  const parentOptions = officeList.filter(
+    (item) => !blocked.has(String(item.code)),
+  );
+
   const info = [
     ["656b4.svg", "Parent Office", office.parent_office_name ?? "-"],
     ["40bd9.svg", "Head", office.head_employee ?? "-"],
@@ -893,8 +921,48 @@ function OfficeDetails({
     ["Contract.pdf", "Apr 10, 2025"],
     ["Certificate.pdf", "Mar 28, 2025"],
   ];
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+
+    setError(null);
+    setSaving(true);
+
+    // NOTE: confirm these column names with the backend.
+    const { data, error: updateError } = await supabase
+      .from("offices")
+      .update({
+        name: text(form.get("name")),
+        parent_office_code: text(form.get("parent_office_code")),
+        head_employee: text(form.get("head_employee")),
+        address: text(form.get("address")),
+        is_active: form.get("is_active") === "true",
+      })
+      .eq("id", office.id)
+      .select("id");
+
+    setSaving(false);
+
+    if (updateError) {
+      console.error(updateError.code, updateError.message);
+      setError(updateError.message);
+      return;
+    }
+    if (!data?.length) {
+      setError(
+        "Nothing was updated. You may not have permission, or the record no longer exists.",
+      );
+      return;
+    }
+
+    await refresh();
+    setEditing(false);
+  }
+
   return (
     <aside className="detail-card card">
+      <form id={formId} hidden onSubmit={save} />
       <div className="detail-person">
         <div>
           <small>{office.code}</small>
@@ -903,18 +971,134 @@ function OfficeDetails({
           </strong>
           <span>Last updated at · {office.updated_at}</span>
         </div>
-        <button className="back-button" onClick={onBack} type="button">
-          ‹ Back to list
-        </button>
+        <div className="detail-actions">
+          {editing ? (
+            <>
+              <button
+                className="back-button"
+                disabled={saving}
+                onClick={() => {
+                  setEditing(false);
+                  setError(null);
+                }}
+                type="button"
+              >
+                Cancel
+              </button>
+              <button
+                className="back-button primary"
+                disabled={saving}
+                form={formId}
+                type="submit"
+              >
+                {saving ? "Saving..." : "Save"}
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="back-button" onClick={onBack} type="button">
+                ‹ Back to list
+              </button>
+              <button className="back-button" onClick={() => setEditing(true)} type="button">
+                Edit
+              </button>
+            </>
+          )}
+        </div>
       </div>
       <div className="detail-info">
-        {info.map(([icon, label, value]) => (
-          <div key={label}>
-            <Icon file={icon} />
-            <b>{label}</b>
-            <span>{value}</span>
-          </div>
-        ))}
+        {editing ? (
+          <>
+            <div>
+              <Icon file="8f4bb.svg" />
+              <b>Name</b>
+              <input
+                aria-label="Office name"
+                defaultValue={office.name}
+                form={formId}
+                name="name"
+                placeholder="Enter office name"
+                required
+              />
+            </div>
+            <div>
+              <Icon file="656b4.svg" />
+              <b>Parent Office</b>
+              <select
+                aria-label="Parent office"
+                defaultValue={
+                  office.parent_office_code
+                    ? String(office.parent_office_code)
+                    : ""
+                }
+                form={formId}
+                name="parent_office_code"
+              >
+                <option value="">None (top-level office)</option>
+                {parentOptions.map((item) => (
+                  <option key={item.id} value={String(item.code)}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <Icon file="40bd9.svg" />
+              <b>Head</b>
+              <input
+                aria-label="Office head"
+                defaultValue={office.head_employee ?? ""}
+                form={formId}
+                name="head_employee"
+                placeholder="Enter office head"
+              />
+            </div>
+            <div>
+              <Icon file="40bd9.svg" />
+              <b>Address</b>
+              <input
+                aria-label="Address"
+                defaultValue={office.address ?? ""}
+                form={formId}
+                name="address"
+                placeholder="Enter address"
+              />
+            </div>
+            <div>
+              <Icon file="5c01a.svg" />
+              <b>Status</b>
+              <select
+                aria-label="Status"
+                defaultValue={office.is_active ? "true" : "false"}
+                form={formId}
+                name="is_active"
+              >
+                <option value="true">Active</option>
+                <option value="false">Inactive</option>
+              </select>
+            </div>
+            {info.slice(3, 5).map(([icon, label, value]) => (
+              <div key={label}>
+                <Icon file={icon} />
+                <b>{label}</b>
+                <span>{value}</span>
+              </div>
+            ))}
+            {error && (
+              <p role="alert" className="edit-error">
+                {error}
+              </p>
+            )}
+          </>
+        ) : (
+          info.map(([icon, label, value]) => (
+            <div key={label}>
+              <Icon file={icon} />
+              <b>{label}</b>
+              <span>{value}</span>
+            </div>
+          ))
+        )}
       </div>
       <div className="linked-title">
         Attached Documents <b>3</b>
@@ -1025,6 +1209,23 @@ function EmployeeDetails({
   employee: Employee;
   onBack: () => void;
 }) {
+  const { refresh } = useEmployees();
+  const { offices } = useOffices();
+  const enums = useEnums();
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const formId = "employee-edit-form";
+
+  const live = offices ?? [];
+  const officeList = live.length ? live : MOCK_OFFICES;
+  const currentOfficeCode = String(
+    officeList.find((item) => item.name === employee.office_name)?.code ?? "",
+  );
+  const statusOptions = Array.from(
+    new Set([employee.status, ...(enums.employee_status_type ?? [])]),
+  );
+
   const info = [
     ["656b4.svg", "Contact No.", employee.mobile ?? "-"],
     ["40bd9.svg", "Email", employee.email ?? "-"],
@@ -1037,8 +1238,50 @@ function EmployeeDetails({
     ["Contract.pdf", "Apr 10, 2025"],
     ["Certificate.pdf", "Mar 28, 2025"],
   ];
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const officeCode = text(form.get("office_code"));
+
+    setError(null);
+    setSaving(true);
+
+    // for backend
+    // check these column names
+    const { data, error: updateError } = await supabase
+      .from("employees")
+      .update({
+        mobile: text(form.get("mobile")),
+        email: text(form.get("email")),
+        position: text(form.get("position")),
+        employee_status: text(form.get("employee_status")),
+        ...(officeCode ? { office_code: officeCode } : {}),
+      })
+      .eq("id", employee.id)
+      .select("id");
+
+    setSaving(false);
+
+    if (updateError) {
+      console.error(updateError.code, updateError.message);
+      setError(updateError.message);
+      return;
+    }
+    if (!data?.length) {
+      setError(
+        "Nothing was updated. You may not have permission, or the record no longer exists.",
+      );
+      return;
+    }
+
+    await refresh();
+    setEditing(false);
+  }
+
   return (
     <aside className="detail-card card">
+      <form id={formId} hidden onSubmit={save} />
       <div className="detail-person">
         <span className="avatar large">
           <Icon file="0df35.svg" />
@@ -1052,18 +1295,127 @@ function EmployeeDetails({
             {employee.position} · {employee.office_name}
           </span>
         </div>
-        <button className="back-button" onClick={onBack} type="button">
-          ‹ Back to list
-        </button>
+        <div className="detail-actions">
+          {editing ? (
+            <>
+              <button
+                className="back-button"
+                disabled={saving}
+                onClick={() => {
+                  setEditing(false);
+                  setError(null);
+                }}
+                type="button"
+              >
+                Cancel
+              </button>
+              <button
+                className="back-button primary"
+                disabled={saving}
+                form={formId}
+                type="submit"
+              >
+                {saving ? "Saving..." : "Save"}
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="back-button" onClick={onBack} type="button">
+                ‹ Back to list
+              </button>
+              <button className="back-button" onClick={() => setEditing(true)} type="button">
+                Edit
+              </button>
+            </>
+          )}
+        </div>
       </div>
       <div className="detail-info">
-        {info.map(([icon, label, value]) => (
-          <div key={label}>
-            <Icon file={icon} />
-            <b>{label}</b>
-            <span>{value}</span>
-          </div>
-        ))}
+        {editing ? (
+          <>
+            <div>
+              <Icon file="656b4.svg" />
+              <b>Contact No.</b>
+              <input
+                aria-label="Contact No."
+                defaultValue={employee.mobile ?? ""}
+                form={formId}
+                name="mobile"
+                placeholder="Enter contact number"
+                type="tel"
+              />
+            </div>
+            <div>
+              <Icon file="40bd9.svg" />
+              <b>Email</b>
+              <input
+                aria-label="Email"
+                defaultValue={employee.email ?? ""}
+                form={formId}
+                name="email"
+                placeholder="Enter email address"
+                type="email"
+              />
+            </div>
+            <div>
+              <Icon file="8f4bb.svg" />
+              <b>Office</b>
+              <select
+                aria-label="Office"
+                defaultValue={currentOfficeCode}
+                form={formId}
+                name="office_code"
+              >
+                <option value="">Select office</option>
+                {officeList.map((item) => (
+                  <option key={item.id} value={String(item.code)}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <Icon file="8bd69.svg" />
+              <b>Position</b>
+              <input
+                aria-label="Position"
+                defaultValue={employee.position ?? ""}
+                form={formId}
+                name="position"
+                placeholder="Enter position"
+              />
+            </div>
+            <div>
+              <Icon file="5c01a.svg" />
+              <b>Status</b>
+              <select
+                aria-label="Status"
+                defaultValue={employee.status}
+                form={formId}
+                name="employee_status"
+              >
+                {statusOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {error && (
+              <p role="alert" className="edit-error">
+                {error}
+              </p>
+            )}
+          </>
+        ) : (
+          info.map(([icon, label, value]) => (
+            <div key={label}>
+              <Icon file={icon} />
+              <b>{label}</b>
+              <span>{value}</span>
+            </div>
+          ))
+        )}
       </div>
       <div className="linked-title">
         Attached Documents <b>3</b>
