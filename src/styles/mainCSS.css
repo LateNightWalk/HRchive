@@ -2782,3 +2782,19 @@ deprecated but we can remove, please remove if you can thanks :) */
   color: #dc2626;
   font-size: 11px;
 }
+.office-add-form { 
+  max-width: 720px; 
+  margin: 0 8px; 
+}
+.office-expand-all.office-add-btn { 
+  color: #fff; 
+  background: #0f5b3c; 
+  border-color: #0f5b3c; 
+}
+.office-expand-all.office-add-btn:hover { 
+  background: #0b4932; 
+}
+.office-add-form .form-actions button:disabled { 
+  opacity: .55; 
+  cursor: not-allowed; 
+}

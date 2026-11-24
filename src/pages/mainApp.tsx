@@ -797,6 +797,7 @@ function OfficeList({
   expanded,
   onToggle,
   onSetExpanded,
+  onAdd,
 }: {
   selected: string | null;
   setSelected: (id: string) => void;
@@ -805,6 +806,7 @@ function OfficeList({
   expanded: Set<string>;
   onToggle: (code: string) => void;
   onSetExpanded: (next: Set<string>) => void;
+  onAdd: () => void;
 }) {
   const { offices } = useOffices();
 
@@ -844,6 +846,9 @@ function OfficeList({
             onClick={() => onSetExpanded(new Set())}
           >
             Collapse all
+          </button>
+          <button type="button" className="office-expand-all office-add-btn" onClick={onAdd}>
+            + Add Office
           </button>
         </div>
       </div>
@@ -1123,6 +1128,122 @@ function OfficeDetails({
         ))}
       </div>
     </aside>
+  );
+}
+
+function AddOffice({ onClose }: { onClose: () => void }) {
+  const { offices, refresh } = useOffices();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const live = offices ?? [];
+  const officeList = live.length ? live : MOCK_OFFICES;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const code = text(form.get("code"))?.toUpperCase();
+    const name = text(form.get("name"));
+
+    setError(null);
+
+    if (!code || !name) {
+      setError("Office code and name are required.");
+      return;
+    }
+    if (
+      officeList.some(
+        (item) => String(item.code).toLowerCase() === code.toLowerCase(),
+      )
+    ) {
+      setError(`Office code ${code} already exists.`);
+      return;
+    }
+
+    setSaving(true);
+
+    // for backend
+    // confirm these column names pls
+    const { error: insertError } = await supabase.from("offices").insert({
+      code,
+      name,
+      parent_office_code: text(form.get("parent_office_code")),
+      head_employee: text(form.get("head_employee")),
+      address: text(form.get("address")),
+      is_active: form.get("is_active") === "true",
+    });
+
+    setSaving(false);
+
+    if (insertError) {
+      console.error(insertError.code, insertError.message);
+      setError(insertError.message);
+      return;
+    }
+
+    await refresh();
+    onClose();
+  }
+
+  return (
+    <form className="employee-form card office-add-form" onSubmit={submit}>
+      <FormSection title="Add Office" icon="team-svgrepo-com.svg">
+        <Field
+          name="code"
+          label="Office Code*"
+          placeholder="e.g. HR"
+        />
+        <label>
+          <span>Parent Office</span>
+          <select name="parent_office_code" defaultValue="">
+            <option value="">None (top-level office)</option>
+            {officeList.map((item) => (
+              <option key={item.id} value={String(item.code)}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>Status*</span>
+          <select name="is_active" defaultValue="true" required>
+            <option value="true">Active</option>
+            <option value="false">Inactive</option>
+          </select>
+        </label>
+        <Field
+          name="name"
+          label="Office Name*"
+          placeholder="Enter office name"
+          wide
+        />
+        <Field
+          name="head_employee"
+          label="Office Head"
+          placeholder="Enter office head"
+          wide
+        />
+        <Field
+          name="address"
+          label="Address"
+          placeholder="Enter address"
+          wide
+        />
+      </FormSection>
+      <div className="form-actions">
+        <button disabled={saving} onClick={onClose} type="button">
+          Cancel
+        </button>
+        <button className="primary" disabled={saving} type="submit">
+          <Icon file="229e1.svg" /> {saving ? "Saving..." : "Save Office"}
+        </button>
+      </div>
+      {error && (
+        <div role="alert" className="text-sm text-red-600">
+          {error}
+        </div>
+      )}
+    </form>
   );
 }
 
@@ -1553,6 +1674,7 @@ function OfficesRecordsPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const [adding, setAdding] = useState(false);
 
   const office = source.find((item) => item.id === selected);
 
@@ -1567,7 +1689,9 @@ function OfficesRecordsPage() {
 
   return (
     <div className="records-page">
-      {office ? (
+      {adding ? (
+        <AddOffice onClose={() => setAdding(false)} />
+      ) : office ? (
         <OfficeDetails office={office} onBack={() => setSelected(null)} />
       ) : (
         <div className="records-grid">
@@ -1579,6 +1703,7 @@ function OfficesRecordsPage() {
             expanded={expanded}
             onToggle={toggleOffice}
             onSetExpanded={setExpanded}
+            onAdd={() => setAdding(true)}
           />
         </div>
       )}
