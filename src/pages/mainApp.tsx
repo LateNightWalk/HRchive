@@ -23,6 +23,8 @@ import {
   type Profile,
   ProfilesProvider,
 } from "@/backend/ProfilesContext";
+import { TypesProvider, useShiftTypes } from "@/backend/ShiftTypesContext";
+import { SchedulesProvider, useShiftAssignments } from "@/backend/ShiftAssignmentsContext";
 
 const A = "/assets";
 
@@ -2087,11 +2089,11 @@ function ScheduleCalendar() {
 }
 
 function ShiftTypes() {
-  const [shifts, setShifts] = useState(initialShifts);
+  const { shift_types: shifts, loading, error, refresh } = useShiftTypes();
   const [tone, setTone] = useState<Tone>("mint");
   const [search, setSearch] = useState("");
   const [saved, setSaved] = useState(false);
-  const [shiftToDelete, setShiftToDelete] = useState<ShiftType | null>(null);
+  const [shiftToDelete, setShiftToDelete] = useState<{ id: string; name: string } | null>(null);
   const deleteDialogRef = useRef<HTMLDialogElement>(null);
   const deleteTriggerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -2104,24 +2106,21 @@ function ShiftTypes() {
     shift.name.toLowerCase().includes(search.trim().toLowerCase()),
   );
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
     const text = (key: string) => String(data.get(key) ?? "");
-    setShifts((current) => [
-      ...current,
-      {
-        id: Date.now(),
-        name: text("name"),
-        start: text("start"),
-        end: text("end"),
-        breakTime: text("breakTime"),
-        hours: text("hours"),
-        tone,
-        active: text("status") !== "Inactive",
-      },
-    ]);
+    const { error } = await supabase.from("shift_types").insert({
+      name: text("name"), start_time: text("start"), end_time: text("end"),
+      code: text("name")?.toUpperCase().replace(/[^A-Z0-9]+/g, "_") ?? "SHIFT",
+      color_code: tone, is_active: text("status") !== "Inactive",
+      unpaid_break_minutes: text("breakTime") === "30 minutes" ? 30 : text("breakTime") === "1 hour" ? 60 : 0,
+      paid_break_minutes: 0, total_paid_minutes: Number.parseFloat(text("hours")) * 60 || 0,
+      crosses_midnight: false,
+    });
+    if (error) { toast.error(`Could not save shift: ${error.message}`); return; }
+    await refresh();
     form.reset();
     setTone("mint");
     setSaved(true);
@@ -2160,25 +2159,25 @@ function ShiftTypes() {
               </tr>
             </thead>
             <tbody>
-              {visible.map((shift) => (
+              {loading ? <tr><td colSpan={8}>Loading shift types…</td></tr> : visible.map((shift) => (
                 <tr key={shift.id}>
                   <td>{shift.name}</td>
-                  <td>{shift.start}</td>
-                  <td>{shift.end}</td>
-                  <td>{shift.breakTime}</td>
-                  <td>{shift.hours}</td>
+                  <td>{shift.start_time}</td>
+                  <td>{shift.end_time}</td>
+                  <td>{shift.unpaid_break_minutes + shift.paid_break_minutes} min</td>
+                  <td>{(shift.total_paid_minutes / 60).toFixed(1)} hours</td>
                   <td>
-                    <i className={`color-block tone-${shift.tone}`} />
+                    <i className="color-block" style={{ backgroundColor: shift.color_code }} />
                   </td>
                   <td>
                     <span
                       className={`status ${shift.active ? "" : "inactive"}`}
                     >
-                      {shift.active ? "Active" : "Inactive"}
+                      {shift.is_active ? "Active" : "Inactive"}
                     </span>
                   </td>
                   <td className="row-actions">
-                    <button aria-label={`Edit ${shift.name}`} type="button">
+                    <button aria-label={`Edit ${shift.name}`} type="button" disabled>
                       <svg className="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L12 14l-4 1 1-4z" /></svg>
                     </button>
                     <button
@@ -2193,7 +2192,8 @@ function ShiftTypes() {
               ))}
             </tbody>
           </table>
-          {visible.length === 0 && (
+          {error && <p className="empty" role="alert">{error}</p>}
+          {!loading && visible.length === 0 && (
             <p className="empty">No shift types match your search.</p>
           )}
         </div>
@@ -2205,7 +2205,7 @@ function ShiftTypes() {
         <p id="shift-delete-description">Are you sure you want to delete <strong>{shiftToDelete?.name}</strong>?</p>
         <div className="shift-delete-actions">
           <button type="button" autoFocus onClick={() => deleteDialogRef.current?.close()}>Cancel</button>
-          <button type="button" className="shift-delete-confirm" onClick={() => { if (shiftToDelete) setShifts((current) => current.filter((item) => item.id !== shiftToDelete.id)); deleteDialogRef.current?.close(); }}>Delete</button>
+          <button type="button" className="shift-delete-confirm" onClick={async () => { if (shiftToDelete) { const { error } = await supabase.from("shift_types").delete().eq("id", shiftToDelete.id); if (error) toast.error(error.message); else await refresh(); } deleteDialogRef.current?.close(); }}>Delete</button>
         </div>
       </dialog>
 
@@ -2318,7 +2318,11 @@ function ShiftPill({ shift }: { shift: string }) {
 }
 
 function AssignShifts() {
-  const [assignments, setAssignments] = useState(initialAssignments);
+  const { shift_assignments: assignments, loading, error, refresh } = useShiftAssignments();
+  const { shift_types } = useShiftTypes();
+  const { employees } = useEmployees();
+  const [employeeId, setEmployeeId] = useState("");
+  const [shiftTypeId, setShiftTypeId] = useState("");
   const [assignmentToRemove, setAssignmentToRemove] = useState<number | null>(null);
   const [clearListRequested, setClearListRequested] = useState(false);
   const removeDialogRef = useRef<HTMLDialogElement>(null);
@@ -2348,10 +2352,7 @@ function AssignShifts() {
           icon="dashboard/user-round-check.svg"
         />
         <div className="assign-fields">
-          <ScheduleSelect label="Department*">Medical Services</ScheduleSelect>
-          <ScheduleSelect label="Employee*">
-            Juan Dela Cruz (EMP-2025-1049)
-          </ScheduleSelect>
+          <label className="sched-field"><span>Employee*</span><Dropdown aria-label="Employee" value={employeeId} onChange={e => setEmployeeId(e.target.value)}><option value="">Select employee</option>{employees.map(e => <option key={e.id} value={e.id}>{e.name} ({e.agency_employee_no})</option>)}</Dropdown></label>
           <label className="sched-field">
             <span>Position</span>
             <input value="Nurse" readOnly />
@@ -2360,13 +2361,8 @@ function AssignShifts() {
             <span>Date*</span>
             <input value={formattedDate} readOnly />
           </label>
-          <ScheduleSelect label="Shift*">
-            Morning Shift (6:00 AM - 2:00 PM)
-          </ScheduleSelect>
-          <label className="sched-field">
-            <span>Break Duration</span>
-            <input value="1 hour" readOnly />
-          </label>
+          <label className="sched-field"><span>Shift*</span><Dropdown aria-label="Shift" value={shiftTypeId} onChange={e => setShiftTypeId(e.target.value)}><option value="">Select shift</option>{shift_types.filter(s => s.is_active).map(s => <option key={s.id} value={s.id}>{s.name} ({s.start_time}–{s.end_time})</option>)}</Dropdown></label>
+          <label className="sched-field"><span>Break Duration</span><input value={(() => { const s = shift_types.find(x => x.id === shiftTypeId); return s ? `${s.unpaid_break_minutes + s.paid_break_minutes} minutes` : ""; })()} readOnly /></label>
         </div>
         <div className="time-summary">
           <div>
@@ -2383,17 +2379,7 @@ function AssignShifts() {
           </div>
           <button
             className="primary"
-            onClick={() =>
-              setAssignments((list) => [
-                ...list,
-                {
-                  name: "Juan Dela Cruz",
-                  id: "EMP-2025-1049",
-                  date: formattedDate,
-                  shift: "Morning",
-                },
-              ])
-            }
+            onClick={async () => { if (!employeeId || !shiftTypeId) { toast.error("Select an employee and shift first."); return; } const { error } = await supabase.from("shift_assignments").insert({ employee: employeeId, shift_type: shiftTypeId }); if (error) toast.error(`Could not assign shift: ${error.message}`); else { await refresh(); toast.success("Shift assigned."); } }}
             type="button"
           >
             ＋ Add To Schedule List
@@ -2463,14 +2449,14 @@ function AssignShifts() {
             <span>Remove</span>
           </div>
           <div className="assigned-rows" role="region" aria-label="Assigned schedules" tabIndex={0}>
-          {assignments.map((item, index) => (
-            <div className="assigned-row" key={`${item.name}-${index}`}>
+          {loading ? <p>Loading assignments…</p> : assignments.map((item) => { const employee = employees.find(e => e.id === item.employee); const shift = shift_types.find(s => s.id === item.shift_type); return (
+            <div className="assigned-row" key={item.id}>
               <div>
-                <strong>{item.name}</strong>
-                <small>{item.id}</small>
+                <strong>{employee?.name ?? "Unknown employee"}</strong>
+                <small>{employee?.agency_employee_no ?? item.employee}</small>
               </div>
-              <span>{item.date}</span>
-              <ShiftPill shift={item.shift} />
+              <span>{new Date(item.created_at).toLocaleDateString()}</span>
+              <span className="shift-pill"><strong>{shift?.name ?? "Unknown shift"}</strong><small>{shift ? `${shift.start_time} – ${shift.end_time}` : ""}</small></span>
               <button
                 aria-label={`Remove ${item.name}`}
                 onClick={(event) => { removeTriggerRef.current = event.currentTarget; setAssignmentToRemove(index); }}
@@ -2479,24 +2465,24 @@ function AssignShifts() {
                 <svg className="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" /></svg>
               </button>
             </div>
-          ))}
+          ); })}
           </div>
           <dialog className="shift-delete-dialog" ref={removeDialogRef} aria-labelledby="assignment-remove-title" aria-describedby="assignment-remove-description" onClose={() => { setAssignmentToRemove(null); removeTriggerRef.current?.focus(); }}>
             <div className="shift-delete-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" /></svg></div>
             <h2 id="assignment-remove-title">Remove schedule?</h2>
-            <p id="assignment-remove-description">Are you sure you want to remove the schedule for <strong>{assignmentToRemove !== null ? assignments[assignmentToRemove]?.name : ""}</strong> on {assignmentToRemove !== null ? assignments[assignmentToRemove]?.date : ""}?</p>
+            <p id="assignment-remove-description">Remove this employee shift assignment?</p>
             <div className="shift-delete-actions">
               <button type="button" autoFocus onClick={() => removeDialogRef.current?.close()}>Cancel</button>
-              <button type="button" className="shift-delete-confirm" onClick={() => { if (assignmentToRemove !== null) setAssignments((list) => list.filter((_, i) => i !== assignmentToRemove)); removeDialogRef.current?.close(); }}>Remove</button>
+              <button type="button" className="shift-delete-confirm" onClick={async () => { if (assignmentToRemove !== null) { const item = assignments[assignmentToRemove]; const { error } = await supabase.from("shift_assignments").delete().eq("id", item.id); if (error) toast.error(error.message); else await refresh(); } removeDialogRef.current?.close(); }}>Remove</button>
             </div>
           </dialog>
           <dialog className="shift-delete-dialog" ref={clearDialogRef} aria-labelledby="clear-schedules-title" aria-describedby="clear-schedules-description" onClose={() => { setClearListRequested(false); clearTriggerRef.current?.focus(); }}>
             <div className="shift-delete-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" /></svg></div>
             <h2 id="clear-schedules-title">Clear schedule list?</h2>
-            <p id="clear-schedules-description">Are you sure you want to remove all {assignments.length} {assignments.length === 1 ? "schedule" : "schedules"} from the list?</p>
+            <p id="clear-schedules-description">Are you sure you want to remove all {assignments.length} assignments?</p>
             <div className="shift-delete-actions">
               <button type="button" autoFocus onClick={() => clearDialogRef.current?.close()}>Cancel</button>
-              <button type="button" className="shift-delete-confirm" onClick={() => { setAssignments([]); clearDialogRef.current?.close(); }}>Clear List</button>
+              <button type="button" className="shift-delete-confirm" onClick={() => clearDialogRef.current?.close()}>Close</button>
             </div>
           </dialog>
           <div className="list-actions">
@@ -3231,6 +3217,7 @@ export default function App() {
   return (
     <EmployeesProvider>
       <ProfilesProvider>
+       <TypesProvider><SchedulesProvider>
         <div className="app">
           <Toaster position="bottom-right" />
           <Header isAdmin={isAdmin} />
@@ -3274,6 +3261,7 @@ export default function App() {
           </div>
           <Footer />
         </div>
+       </SchedulesProvider></TypesProvider>
       </ProfilesProvider>
     </EmployeesProvider>
   );
