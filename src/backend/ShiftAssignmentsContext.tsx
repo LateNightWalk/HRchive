@@ -13,6 +13,7 @@ export type ShiftAssignments = {
   employee: string; // uuid
   shift_type: string; // uuid
   created_at: string;
+  schedule_date: string;
 };
 
 type AssignmentsRow = {
@@ -20,6 +21,7 @@ type AssignmentsRow = {
   employee: string; // uuid
   shift_type: string; // uuid
   created_at: string;
+  schedule_date: string;
 };
 
 const toShiftAssignments = (r: AssignmentsRow): ShiftAssignments => ({
@@ -27,6 +29,7 @@ const toShiftAssignments = (r: AssignmentsRow): ShiftAssignments => ({
   employee: r.employee,
   shift_type: r.shift_type,
   created_at: r.created_at,
+  schedule_date: r.schedule_date,
 });
 
 type AssignmentsCtx = {
@@ -56,7 +59,7 @@ export function SchedulesProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase
       .from("shift_assignments")
       .select("*")
-      .order("created_at");
+      .order("schedule_date", { ascending: true });
 
     if (error) {
       console.error(error.code, error.message);

@@ -196,7 +196,16 @@ const dayShifts: [string, Tone][] = [
 
 const tones: Tone[] = ["mint", "blue", "purple", "yellow", "red", "gray"];
 
-const breakOptions = ["No break", "30 minutes", "1 hour"];
+const toneColors: Record<Tone, string> = {
+  mint: "#22c55e", blue: "#3b82f6", purple: "#a855f7",
+  yellow: "#eab308", red: "#ef4444", gray: "#6b7280",
+};
+const formatShiftTime = (value: string) => {
+  const [hour = "00", minute = "00"] = value.split(":");
+  const date = new Date();
+  date.setHours(Number(hour), Number(minute), 0, 0);
+  return date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+};
 
 const initialShifts: ShiftType[] = [
   {
@@ -1743,53 +1752,59 @@ function SchedulePerson({ name, detail }: { name: string; detail: string }) {
   );
 }
 
-function useDailyRoster() {
+function useScheduleRoster() {
   const { employees } = useEmployees();
-  const assigned = employees.map((employee, index) => ({
-    employee,
-    shift: dailyShifts[index % 3],
-  }));
-  const total = assigned.length;
-  const count = (shift: ShiftName) =>
-    assigned.filter((item) => item.shift === shift).length;
-  const percent = (shift: ShiftName) =>
-    total ? Math.round((count(shift) / total) * 100) : 0;
-  return { assigned, total, count, percent };
+  const { shift_types } = useShiftTypes();
+  const { shift_assignments } = useShiftAssignments();
+  return shift_assignments.flatMap((assignment) => {
+    const employee = employees.find((item) => item.id === assignment.employee);
+    const shift = shift_types.find((item) => item.id === assignment.shift_type);
+    return employee && shift ? [{ ...assignment, employee, shift }] : [];
+  });
 }
 
-function ShiftTimeline() {
-  const { count, percent } = useDailyRoster();
+function isoDate(value: Date) {
+  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+}
+
+function ShiftTimeline({ assigned }: { assigned: ReturnType<typeof useScheduleRoster> }) {
+  const groups = Array.from(assigned.reduce((map, item) => {
+    map.set(item.shift.id, { shift: item.shift, count: (map.get(item.shift.id)?.count ?? 0) + 1 });
+    return map;
+  }, new Map<string, { shift: (typeof assigned)[number]["shift"]; count: number }>()).values());
+  const total = assigned.length;
   return (
     <div className="dv-block">
       <h4>
         <Icon file="schedule-management/clock.svg" /> Shift Timeline
       </h4>
-      {dailyShifts.map((shift) => (
-        <div className={`dv-timeline-row tone-${shiftTone[shift]}`} key={shift}>
-          <Icon file={shiftIcons[shift]} />
+      {groups.length ? groups.map(({ shift, count }) => (
+        <div className="dv-timeline-row" key={shift.id}>
+          <Icon file="schedule-management/clock.svg" />
           <span>
-            <b>{shift} Shift</b>
-            <small>{shiftTimes[shift]}</small>
+            <b>{shift.name}</b>
+            <small>{formatShiftTime(shift.start_time)} – {formatShiftTime(shift.end_time)}</small>
           </span>
-          <strong>{count(shift)}</strong>
+          <strong>{count}</strong>
           <i className="dv-bar">
-            <em style={{ width: `${percent(shift)}%` }} />
+            <em style={{ width: `${total ? Math.round(count / total * 100) : 0}%`, backgroundColor: shift.color_code }} />
           </i>
-          <small>{percent(shift)}%</small>
+          <small>{total ? Math.round(count / total * 100) : 0}%</small>
         </div>
-      ))}
+      )) : <p>No assignments for this date.</p>}
     </div>
   );
 }
 
 function DailyView({ selectedDate }: { selectedDate: Date }) {
-  const { assigned, total, count } = useDailyRoster();
+  const roster = useScheduleRoster().filter((item) => item.schedule_date === isoDate(selectedDate));
+  const total = roster.length;
   const [selectedDepartment, setSelectedDepartment] = useState<string | null>(null);
   const [hoveredDepartment, setHoveredDepartment] = useState<string | null>(null);
   const activeDepartment = hoveredDepartment ?? selectedDepartment;
 
   const departments = Array.from(
-    assigned.reduce((map, { employee }) => {
+    roster.reduce((map, { employee }) => {
       const key = employee.department || "Unassigned";
       map.set(key, (map.get(key) ?? 0) + 1);
       return map;
@@ -1798,6 +1813,7 @@ function DailyView({ selectedDate }: { selectedDate: Date }) {
   let running = 0;
   const segments = departments.map(([name, n], i) => { const offset = running; const percent = n / total * 100; running += percent; return { name, count: n, offset, percent, color: departmentColors[i % departmentColors.length] }; });
   const toggleDepartment = (name: string) => setSelectedDepartment((current) => current === name ? null : name);
+  const shifts = Array.from(new Map(roster.map((item) => [item.shift.id, item.shift])).values());
 
   return (
     <div className="dv-grid">
@@ -1808,15 +1824,16 @@ function DailyView({ selectedDate }: { selectedDate: Date }) {
           <span className="dv-badge">Total Employees: {total}</span>
         </div>
         <div className="dv-summary">
-          {dailyShifts.map((shift) => (
+          {shifts.map((shift) => (
             <div
-              className={`dv-summary-card tone-${shiftTone[shift]}`}
-              key={shift}
+              className="dv-summary-card"
+              key={shift.id}
+              style={{ borderColor: shift.color_code }}
             >
-              <Icon file={shiftIcons[shift]} />
+              <Icon file="schedule-management/clock.svg" />
               <span>
-                <small>{shift} Shift</small>
-                <b>{count(shift)}</b>
+                <small>{shift.name}</small>
+                <b>{roster.filter((item) => item.shift.id === shift.id).length}</b>
               </span>
             </div>
           ))}
@@ -1828,8 +1845,8 @@ function DailyView({ selectedDate }: { selectedDate: Date }) {
             <span>Shift (Time)</span>
             <span>Status</span>
           </div>
-          {assigned.map(({ employee, shift }) => (
-            <div className="dv-row" key={employee.agency_employee_no}>
+          {roster.map(({ employee, shift, id }) => (
+            <div className="dv-row" key={id}>
               <span>
                 <span className="mini-avatar">
                   <Icon file="add-employee/user-round-muted.svg" />
@@ -1838,8 +1855,8 @@ function DailyView({ selectedDate }: { selectedDate: Date }) {
               </span>
               <span>{employee.department}</span>
               <span>
-                <i className={`dv-pill tone-${shiftTone[shift]}`}>{shift}</i>
-                <small>{shiftTimes[shift]}</small>
+                <i className="dv-pill" style={{ backgroundColor: shift.color_code }}>{shift.name}</i>
+                <small>{formatShiftTime(shift.start_time)} – {formatShiftTime(shift.end_time)}</small>
               </span>
               <span>
                 <i className="dv-assigned">Assigned</i>
@@ -1858,7 +1875,7 @@ function DailyView({ selectedDate }: { selectedDate: Date }) {
           </span>
           <em className="dv-badge">{selectedDate.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</em>
         </div>
-        <ShiftTimeline />
+        <ShiftTimeline assigned={roster} />
         <div className="dv-block">
           <h4>
             <Icon file="sidebar/users-round.svg" /> Staff by Department
@@ -1889,7 +1906,7 @@ function DailyView({ selectedDate }: { selectedDate: Date }) {
 }
 
 function MonthlyView({ selectedDate, onSelect }: { selectedDate: Date; onSelect: (date: Date) => void }) {
-  const { count } = useDailyRoster();
+  const roster = useScheduleRoster();
   const year = selectedDate.getFullYear();
   const month = selectedDate.getMonth();
   const firstDay = new Date(year, month, 1).getDay();
@@ -1920,13 +1937,9 @@ function MonthlyView({ selectedDate, onSelect }: { selectedDate: Date; onSelect:
               type="button"
             >
               <span>{day >= 1 && day <= daysInMonth ? day : ""}</span>
-              {day === selectedDate.getDate() && (
+              {day >= 1 && day <= daysInMonth && (
                 <span className="mv-chips">
-                  {dailyShifts.map((shift) => (
-                    <i className={`tone-${shiftTone[shift]}`} key={shift}>
-                      {shift[0]} {count(shift)}
-                    </i>
-                  ))}
+                  {Array.from(new Map(roster.filter(item => item.schedule_date === isoDate(new Date(year, month, day))).map(item => [item.shift.id, item.shift])).values()).map(shift => <i key={shift.id} style={{ backgroundColor: shift.color_code }}>{shift.name} {roster.filter(item => item.schedule_date === isoDate(new Date(year, month, day)) && item.shift.id === shift.id).length}</i>)}
                 </span>
               )}
             </button>
@@ -1942,14 +1955,14 @@ function MonthlyView({ selectedDate, onSelect }: { selectedDate: Date; onSelect:
             <small>Shift coverage for the selected date.</small>
           </span>
         </div>
-        <ShiftTimeline />
+        <ShiftTimeline assigned={roster.filter(item => item.schedule_date === isoDate(selectedDate))} />
       </aside>
     </div>
   );
 }
 
 function ScheduleCalendar() {
-  const { employees } = useEmployees();
+  const roster = useScheduleRoster();
   const [view, setView] = useState("Daily");
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [weekPickerOpen, setWeekPickerOpen] = useState(false);
@@ -2038,48 +2051,33 @@ function ScheduleCalendar() {
                   </span>
                 ))}
               </div>
+              {Array.from(new Map(roster.map(item => [item.employee.id, item.employee])).values()).map(employee => (
+                <div className="schedule-row" key={employee.id}>
+                  <b>{employee.name}</b>
+                  {Array.from({ length: 7 }, (_, index) => {
+                    const day = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + index);
+                    const dayAssignments = roster.filter(item => item.employee.id === employee.id && item.schedule_date === isoDate(day));
+                    return <span key={isoDate(day)}>{dayAssignments.map(item => <i className="shift" key={item.id} title={item.shift.name} style={{ backgroundColor: item.shift.color_code }}>{item.shift.name}</i>)}</span>;
+                  })}
+                </div>
+              ))}
+              {!roster.some(item => item.schedule_date >= isoDate(weekStart) && item.schedule_date <= isoDate(weekEnd)) && <p className="empty">No assignments scheduled this week.</p>}
             </div>
-            <aside className="on-duty">
-              <h3>
-                <Icon file="36919.svg" /> Employees on Duty{" "}
-                <span>18 scheduled</span>
-              </h3>
-              {employees.map((employee, index) => {
-                const [label, tone] = dayShifts[index % 3];
-                return (
-                  <div
-                    className="on-duty-row"
-                    key={employee.agency_employee_no}
-                  >
-                    <SchedulePerson
-                      name={employee.name}
-                      detail={employee.department}
-                    />
-                    <span className={`shift tone-${tone}`}>{label}</span>
-                  </div>
-                );
-              })}
-              <button type="button">View All Scheduled Employees</button>
-            </aside>
           </div>
           <aside className="on-duty">
             <h3>
               <Icon file="sidebar/calendar-days.svg" /> Employees on Duty{" "}
-              <span>18 scheduled</span>
+              <span>{roster.filter(item => item.schedule_date >= isoDate(weekStart) && item.schedule_date <= isoDate(weekEnd)).length} scheduled</span>
             </h3>
-            {employees.map((employee, index) => {
-              const [label, tone] = dayShifts[index % 3];
-              return (
-                <div className="on-duty-row" key={employee.agency_employee_no}>
+            {roster.filter(item => item.schedule_date >= isoDate(weekStart) && item.schedule_date <= isoDate(weekEnd)).map(item => (
+                <div className="on-duty-row" key={item.id}>
                   <SchedulePerson
-                    name={employee.name}
-                    detail={employee.department}
+                    name={item.employee.name}
+                    detail={`${item.employee.department} · ${new Date(`${item.schedule_date}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}
                   />
-                  <span className={`shift tone-${tone}`}>{label}</span>
+                  <span className="shift" style={{ backgroundColor: item.shift.color_code }}>{item.shift.name}</span>
                 </div>
-              );
-            })}
-            <button type="button">View All Scheduled Employees</button>
+              ))}
           </aside>
         </div>
         )}
@@ -2112,12 +2110,13 @@ function ShiftTypes() {
     const data = new FormData(form);
     const text = (key: string) => String(data.get(key) ?? "");
     const { error } = await supabase.from("shift_types").insert({
-      name: text("name"), start_time: text("start"), end_time: text("end"),
-      code: text("name")?.toUpperCase().replace(/[^A-Z0-9]+/g, "_") ?? "SHIFT",
-      color_code: tone, is_active: text("status") !== "Inactive",
-      unpaid_break_minutes: text("breakTime") === "30 minutes" ? 30 : text("breakTime") === "1 hour" ? 60 : 0,
-      paid_break_minutes: 0, total_paid_minutes: Number.parseFloat(text("hours")) * 60 || 0,
-      crosses_midnight: false,
+      name: text("name"), code: text("code").toUpperCase(),
+      start_time: text("start"), end_time: text("end"),
+      color_code: toneColors[tone], is_active: text("status") !== "Inactive",
+      unpaid_break_minutes: Number(text("unpaid_break_minutes")) || 0,
+      paid_break_minutes: Number(text("paid_break_minutes")) || 0,
+      grace_period_in_minutes: text("grace_period_in_minutes") ? Number(text("grace_period_in_minutes")) : null,
+      early_out_threshold_minutes: text("early_out_threshold_minutes") ? Number(text("early_out_threshold_minutes")) : null,
     });
     if (error) { toast.error(`Could not save shift: ${error.message}`); return; }
     await refresh();
@@ -2162,8 +2161,8 @@ function ShiftTypes() {
               {loading ? <tr><td colSpan={8}>Loading shift types…</td></tr> : visible.map((shift) => (
                 <tr key={shift.id}>
                   <td>{shift.name}</td>
-                  <td>{shift.start_time}</td>
-                  <td>{shift.end_time}</td>
+                  <td>{formatShiftTime(shift.start_time)}</td>
+                  <td>{formatShiftTime(shift.end_time)}</td>
                   <td>{shift.unpaid_break_minutes + shift.paid_break_minutes} min</td>
                   <td>{(shift.total_paid_minutes / 60).toFixed(1)} hours</td>
                   <td>
@@ -2171,7 +2170,7 @@ function ShiftTypes() {
                   </td>
                   <td>
                     <span
-                      className={`status ${shift.active ? "" : "inactive"}`}
+                      className={`status ${shift.is_active ? "" : "inactive"}`}
                     >
                       {shift.is_active ? "Active" : "Inactive"}
                     </span>
@@ -2212,21 +2211,14 @@ function ShiftTypes() {
       <form className="shift-form card" onSubmit={submit}>
         <h2><span className="shift-add-icon" aria-hidden="true">+</span> Add New Shift Type</h2>
         <div className="field-grid">
-          <Field
-            label="Shift Name*"
-            name="name"
-            placeholder="Enter shift name"
-            wide
-          />
-          <Field label="Start Time*" name="start" placeholder="08:00 AM" />
-          <Field label="End Time*" name="end" placeholder="02:00 PM" />
-          <SelectField
-            label="Break Duration*"
-            name="breakTime"
-            options={breakOptions}
-            placeholder="Select break"
-          />
-          <Field label="Total Hours*" name="hours" placeholder="8 hours" />
+          <label><span>Shift Name*</span><input name="name" placeholder="e.g. Morning Shift" required /></label>
+          <label><span>Shift Code*</span><input name="code" placeholder="e.g. MORNING" required /></label>
+          <label><span>Start Time*</span><input type="time" name="start" required /></label>
+          <label><span>End Time*</span><input type="time" name="end" required /></label>
+          <label><span>Unpaid Break (minutes)</span><input type="number" name="unpaid_break_minutes" min="0" step="1" defaultValue="0" /></label>
+          <label><span>Paid Break (minutes)</span><input type="number" name="paid_break_minutes" min="0" step="1" defaultValue="0" /></label>
+          <label><span>Grace Period (minutes)</span><input type="number" name="grace_period_in_minutes" min="0" step="1" placeholder="Optional" /></label>
+          <label><span>Early Out Threshold (minutes)</span><input type="number" name="early_out_threshold_minutes" min="0" step="1" placeholder="Optional" /></label>
           <div className="swatch-field">
             <span>Shift Color*</span>
             <div className="swatches">
@@ -2253,13 +2245,6 @@ function ShiftTypes() {
             placeholder="Select status"
             wide
           />
-          <label className="wide">
-            <span>Description (Optional)</span>
-            <textarea
-              name="description"
-              placeholder="Enter description or notes about this shift..."
-            />
-          </label>
         </div>
         <div className="form-actions">
           <button onClick={() => setTone("mint")} type="reset">
@@ -2323,7 +2308,7 @@ function AssignShifts() {
   const { employees } = useEmployees();
   const [employeeId, setEmployeeId] = useState("");
   const [shiftTypeId, setShiftTypeId] = useState("");
-  const [assignmentToRemove, setAssignmentToRemove] = useState<number | null>(null);
+  const [assignmentToRemove, setAssignmentToRemove] = useState<string | null>(null);
   const [clearListRequested, setClearListRequested] = useState(false);
   const removeDialogRef = useRef<HTMLDialogElement>(null);
   const clearDialogRef = useRef<HTMLDialogElement>(null);
@@ -2343,6 +2328,7 @@ function AssignShifts() {
   const numberOfDays = new Date(year, month + 1, 0).getDate();
   const calendarDates = Array.from({ length: Math.ceil((offset + numberOfDays) / 7) * 7 }, (_, index) => new Date(year, month, index - offset + 1));
   const formattedDate = selectedDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const scheduleDate = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, "0")}-${String(selectedDate.getDate()).padStart(2, "0")}`;
   return (
     <div className="assign-layout sched-pane">
       <section className="card assignment-card">
@@ -2354,32 +2340,36 @@ function AssignShifts() {
         <div className="assign-fields">
           <label className="sched-field"><span>Employee*</span><Dropdown aria-label="Employee" value={employeeId} onChange={e => setEmployeeId(e.target.value)}><option value="">Select employee</option>{employees.map(e => <option key={e.id} value={e.id}>{e.name} ({e.agency_employee_no})</option>)}</Dropdown></label>
           <label className="sched-field">
+            <span>Department</span>
+            <input value={employees.find(e => e.id === employeeId)?.department ?? ""} readOnly />
+          </label>
+          <label className="sched-field">
             <span>Position</span>
-            <input value="Nurse" readOnly />
+            <input value={employees.find(e => e.id === employeeId)?.position ?? ""} readOnly />
           </label>
           <label className="sched-field">
             <span>Date*</span>
             <input value={formattedDate} readOnly />
           </label>
-          <label className="sched-field"><span>Shift*</span><Dropdown aria-label="Shift" value={shiftTypeId} onChange={e => setShiftTypeId(e.target.value)}><option value="">Select shift</option>{shift_types.filter(s => s.is_active).map(s => <option key={s.id} value={s.id}>{s.name} ({s.start_time}–{s.end_time})</option>)}</Dropdown></label>
+          <label className="sched-field"><span>Shift*</span><Dropdown aria-label="Shift" value={shiftTypeId} onChange={e => setShiftTypeId(e.target.value)}><option value="">Select shift</option>{shift_types.filter(s => s.is_active).map(s => <option key={s.id} value={s.id}>{s.name} ({formatShiftTime(s.start_time)}–{formatShiftTime(s.end_time)})</option>)}</Dropdown></label>
           <label className="sched-field"><span>Break Duration</span><input value={(() => { const s = shift_types.find(x => x.id === shiftTypeId); return s ? `${s.unpaid_break_minutes + s.paid_break_minutes} minutes` : ""; })()} readOnly /></label>
         </div>
         <div className="time-summary">
           <div>
             <strong>Shift Time</strong>
-            <span>6:00 AM - 2:00 PM</span>
+            <span>{shift_types.find(s => s.id === shiftTypeId) ? `${formatShiftTime(shift_types.find(s => s.id === shiftTypeId)!.start_time)} - ${formatShiftTime(shift_types.find(s => s.id === shiftTypeId)!.end_time)}` : "Select a shift"}</span>
           </div>
           <div>
             <strong>Break Time</strong>
-            <span>1 hour</span>
+            <span>{(() => { const s = shift_types.find(x => x.id === shiftTypeId); return s ? `${s.unpaid_break_minutes + s.paid_break_minutes} minutes` : "—"; })()}</span>
           </div>
           <div>
             <strong>Total Hours</strong>
-            <span>6:00 AM - 2:00 PM</span>
+            <span>{shift_types.find(s => s.id === shiftTypeId) ? `${(shift_types.find(s => s.id === shiftTypeId)!.total_paid_minutes / 60).toFixed(1)} hours` : "—"}</span>
           </div>
           <button
             className="primary"
-            onClick={async () => { if (!employeeId || !shiftTypeId) { toast.error("Select an employee and shift first."); return; } const { error } = await supabase.from("shift_assignments").insert({ employee: employeeId, shift_type: shiftTypeId }); if (error) toast.error(`Could not assign shift: ${error.message}`); else { await refresh(); toast.success("Shift assigned."); } }}
+            onClick={async () => { if (!employeeId || !shiftTypeId) { toast.error("Select an employee and shift first."); return; } const { error } = await supabase.from("shift_assignments").insert({ employee: employeeId, shift_type: shiftTypeId, schedule_date: scheduleDate }); if (error) toast.error(`Could not assign shift: ${error.message}`); else { await refresh(); toast.success("Shift assigned."); } }}
             type="button"
           >
             ＋ Add To Schedule List
@@ -2449,17 +2439,17 @@ function AssignShifts() {
             <span>Remove</span>
           </div>
           <div className="assigned-rows" role="region" aria-label="Assigned schedules" tabIndex={0}>
-          {loading ? <p>Loading assignments…</p> : assignments.map((item) => { const employee = employees.find(e => e.id === item.employee); const shift = shift_types.find(s => s.id === item.shift_type); return (
+          {loading ? <p>Loading assignments…</p> : error ? <p role="alert">{error}</p> : assignments.map((item, index) => { const employee = employees.find(e => e.id === item.employee); const shift = shift_types.find(s => s.id === item.shift_type); return (
             <div className="assigned-row" key={item.id}>
               <div>
                 <strong>{employee?.name ?? "Unknown employee"}</strong>
                 <small>{employee?.agency_employee_no ?? item.employee}</small>
               </div>
-              <span>{new Date(item.created_at).toLocaleDateString()}</span>
+              <span>{new Date(`${item.schedule_date}T00:00:00`).toLocaleDateString()}</span>
               <span className="shift-pill"><strong>{shift?.name ?? "Unknown shift"}</strong><small>{shift ? `${shift.start_time} – ${shift.end_time}` : ""}</small></span>
               <button
-                aria-label={`Remove ${item.name}`}
-                onClick={(event) => { removeTriggerRef.current = event.currentTarget; setAssignmentToRemove(index); }}
+                aria-label={`Remove ${item.id}`}
+                onClick={(event) => { removeTriggerRef.current = event.currentTarget; setAssignmentToRemove(item.id); }}
                 type="button"
               >
                 <svg className="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" /></svg>
@@ -2470,10 +2460,10 @@ function AssignShifts() {
           <dialog className="shift-delete-dialog" ref={removeDialogRef} aria-labelledby="assignment-remove-title" aria-describedby="assignment-remove-description" onClose={() => { setAssignmentToRemove(null); removeTriggerRef.current?.focus(); }}>
             <div className="shift-delete-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" /></svg></div>
             <h2 id="assignment-remove-title">Remove schedule?</h2>
-            <p id="assignment-remove-description">Remove this employee shift assignment?</p>
+            <p id="assignment-remove-description">Remove the selected assignment scheduled for {assignmentToRemove ? new Date(`${assignments.find(item => item.id === assignmentToRemove)?.schedule_date}T00:00:00`).toLocaleDateString() : ""}?</p>
             <div className="shift-delete-actions">
               <button type="button" autoFocus onClick={() => removeDialogRef.current?.close()}>Cancel</button>
-              <button type="button" className="shift-delete-confirm" onClick={async () => { if (assignmentToRemove !== null) { const item = assignments[assignmentToRemove]; const { error } = await supabase.from("shift_assignments").delete().eq("id", item.id); if (error) toast.error(error.message); else await refresh(); } removeDialogRef.current?.close(); }}>Remove</button>
+              <button type="button" className="shift-delete-confirm" onClick={async () => { if (assignmentToRemove !== null) { const { error } = await supabase.from("shift_assignments").delete().eq("id", assignmentToRemove); if (error) toast.error(error.message); else await refresh(); } removeDialogRef.current?.close(); }}>Remove</button>
             </div>
           </dialog>
           <dialog className="shift-delete-dialog" ref={clearDialogRef} aria-labelledby="clear-schedules-title" aria-describedby="clear-schedules-description" onClose={() => { setClearListRequested(false); clearTriggerRef.current?.focus(); }}>
