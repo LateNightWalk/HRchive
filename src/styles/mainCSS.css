@@ -2827,6 +2827,13 @@ input::placeholder {
   background: #168051;
   border-radius: 50%;
 }
+.conflict.has-conflict .success-banner b {
+  color: #fff;
+  background: #dc2626;
+}
+.conflict.has-conflict h3 .icon {
+  color: #dc2626;
+}
 .success-banner span,
 .success-banner small {
   display: block;

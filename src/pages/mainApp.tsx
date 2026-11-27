@@ -3551,7 +3551,7 @@ function AssignShifts() {
         </div>
       </section>
       <aside className="assign-side">
-        <section className="card conflict">
+        <section className={`card conflict${visibleConflict ? " has-conflict" : ""}`}>
           <h3>
             <Icon file="sidebar/shield-user.svg" /> Schedule Conflict Check
           </h3>
