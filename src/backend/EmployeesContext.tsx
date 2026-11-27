@@ -12,11 +12,12 @@ export type Employee = {
   id: string; // uuid, used for keys and selection
   agency_employee_no: string; // agency_employee_no, shown in the UI
   name: string;
-  department: string;
+  office_name: string;
   position: string;
   status: string;
   email: string | null;
   mobile: string | null;
+  position_id: string | null;
 };
 
 type Row = {
@@ -31,17 +32,19 @@ type Row = {
   updated_at: string;
   position_title: string | null;
   office_name: string | null;
+  position_id: string | null;
 };
 
 const toEmployee = (r: Row): Employee => ({
   id: r.id,
   agency_employee_no: r.agency_employee_no,
   name: [r.first_name, r.surname, r.name_extension].filter(Boolean).join(" "),
-  department: r.office_name ?? "Unassigned",
+  office_name: r.office_name ?? "Unassigned",
   position: r.position_title ?? "No position",
   status: r.employee_status,
   email: r.email,
   mobile: r.mobile_no,
+  position_id: r.position_id,
 });
 
 type Ctx = {
