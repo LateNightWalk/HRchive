@@ -1,5 +1,12 @@
 import { supabase } from "../lib/supabaseClient";
-import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import {
+  FormEvent,
+  ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Toaster, toast } from "react-hot-toast";
 import { useEnums } from "../backend/EnumsContext";
 import {
@@ -24,7 +31,10 @@ import {
   ProfilesProvider,
 } from "@/backend/ProfilesContext";
 import { TypesProvider, useShiftTypes } from "@/backend/ShiftTypesContext";
-import { SchedulesProvider, useShiftAssignments } from "@/backend/ShiftAssignmentsContext";
+import {
+  SchedulesProvider,
+  useShiftAssignments,
+} from "@/backend/ShiftAssignmentsContext";
 
 const A = "/assets";
 
@@ -144,10 +154,26 @@ const recentActivity = [
 
 const navItems: { page: Page; label: string; icon: string }[] = [
   { page: "dashboard", label: "Dashboard", icon: "sidebar/house.svg" },
-  { page: "employees", label: "Employee Records", icon: "sidebar/users-round.svg" },
-  { page: "add", label: "Add Employee/Record", icon: "sidebar/user-round-plus.svg" },
-  { page: "documents", label: "Document Management", icon: "sidebar/files.svg" },
-  { page: "schedule", label: "Schedule Management", icon: "sidebar/calendar-days.svg" },
+  {
+    page: "employees",
+    label: "Employee Records",
+    icon: "sidebar/users-round.svg",
+  },
+  {
+    page: "add",
+    label: "Add Employee/Record",
+    icon: "sidebar/user-round-plus.svg",
+  },
+  {
+    page: "documents",
+    label: "Document Management",
+    icon: "sidebar/files.svg",
+  },
+  {
+    page: "schedule",
+    label: "Schedule Management",
+    icon: "sidebar/calendar-days.svg",
+  },
   { page: "history", label: "Activity History", icon: "sidebar/history.svg" },
   { page: "settings", label: "Settings", icon: "sidebar/settings.svg" },
   { page: "admin", label: "Admin", icon: "sidebar/shield-user.svg" },
@@ -165,8 +191,18 @@ const recordStats: Stat[] = [
 const scheduleStats: Stat[] = [
   ["Total Employees", "123", "sidebar/users-round.svg", ""],
   ["Scheduled This Week", "123", "sidebar/calendar-days.svg", ""],
-  ["Unfilled Shifts", "123", "schedule-management/calendar-clock.svg", "warning"],
-  ["Employees on Leave", "9", "schedule-management/user-round-minus-warning.svg", "warning"],
+  [
+    "Unfilled Shifts",
+    "123",
+    "schedule-management/calendar-clock.svg",
+    "warning",
+  ],
+  [
+    "Employees on Leave",
+    "9",
+    "schedule-management/user-round-minus-warning.svg",
+    "warning",
+  ],
 ];
 
 const historyStats: Stat[] = [
@@ -177,11 +213,23 @@ const historyStats: Stat[] = [
 ];
 
 const scheduleTabs: { id: ScheduleTab; label: string; icon: string }[] = [
-  { id: "calendar", label: "Schedule Calendar", icon: "sidebar/calendar-days.svg" },
+  {
+    id: "calendar",
+    label: "Schedule Calendar",
+    icon: "sidebar/calendar-days.svg",
+  },
   { id: "shifts", label: "Shift Types", icon: "schedule-management/clock.svg" },
-  { id: "assign", label: "Assign Shifts", icon: "dashboard/user-round-check.svg" },
+  {
+    id: "assign",
+    label: "Assign Shifts",
+    icon: "dashboard/user-round-check.svg",
+  },
   // { id: "history", label: "Schedule History", icon: "sidebar/history.svg" },
-  { id: "report", label: "Schedule Report", icon: "schedule-management/chart-no-axes-column.svg" },
+  {
+    id: "report",
+    label: "Schedule Report",
+    icon: "schedule-management/chart-no-axes-column.svg",
+  },
 ];
 
 const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -197,14 +245,21 @@ const dayShifts: [string, Tone][] = [
 const tones: Tone[] = ["mint", "blue", "purple", "yellow", "red", "gray"];
 
 const toneColors: Record<Tone, string> = {
-  mint: "#22c55e", blue: "#3b82f6", purple: "#a855f7",
-  yellow: "#eab308", red: "#ef4444", gray: "#6b7280",
+  mint: "#22c55e",
+  blue: "#3b82f6",
+  purple: "#a855f7",
+  yellow: "#eab308",
+  red: "#ef4444",
+  gray: "#6b7280",
 };
 const formatShiftTime = (value: string) => {
   const [hour = "00", minute = "00"] = value.split(":");
   const date = new Date();
   date.setHours(Number(hour), Number(minute), 0, 0);
-  return date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return date.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
 };
 
 const initialShifts: ShiftType[] = [
@@ -751,7 +806,7 @@ function ProfileList({
     });
   };
 
-    const handleRemove = async (row: Profile) => {
+  const handleRemove = async (row: Profile) => {
     if (
       !window.confirm(
         `Remove account with email, ${row.email}, of employee, ${row.full_name}\?`,
@@ -881,7 +936,12 @@ function ProfileList({
           title="User Profiles"
           subtitle="View and manage portal accounts and their access."
         />
-        <SearchInput className="table-search" value={search} onValueChange={setSearch} placeholder="Search profiles..." />
+        <SearchInput
+          className="table-search"
+          value={search}
+          onValueChange={setSearch}
+          placeholder="Search profiles..."
+        />
       </div>
       <div className="table-wrap admin-table">
         <table>
@@ -928,12 +988,30 @@ function ProfileList({
   );
 }
 
-const departmentOptions = ["All Departments", "Medical Services", "Administrative"];
+const departmentOptions = [
+  "All Departments",
+  "Medical Services",
+  "Administrative",
+];
 
-function DepartmentFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function DepartmentFilter({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
   return (
-    <Dropdown aria-label="Department" value={value} onChange={(event) => onChange(event.target.value)}>
-      {departmentOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+    <Dropdown
+      aria-label="Department"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      {departmentOptions.map((option) => (
+        <option key={option} value={option}>
+          {option}
+        </option>
+      ))}
     </Dropdown>
   );
 }
@@ -957,7 +1035,10 @@ function EmployeeList({
     const rows = rowsRef.current;
     if (!rows) return;
     const alignScrollbar = () => {
-      rows.style.setProperty("--employee-scrollbar-width", `${rows.offsetWidth - rows.clientWidth}px`);
+      rows.style.setProperty(
+        "--employee-scrollbar-width",
+        `${rows.offsetWidth - rows.clientWidth}px`,
+      );
     };
     const observer = new ResizeObserver(alignScrollbar);
     observer.observe(rows);
@@ -967,18 +1048,24 @@ function EmployeeList({
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return employees.filter((employee) =>
-      (department === "All Departments" || employee.department === department) &&
-      `${employee.agency_employee_no} ${employee.name} ${employee.department}`
-        .toLowerCase()
-        .includes(query),
+    return employees.filter(
+      (employee) =>
+        (department === "All Departments" ||
+          employee.department === department) &&
+        `${employee.agency_employee_no} ${employee.name} ${employee.department}`
+          .toLowerCase()
+          .includes(query),
     );
   }, [search, employees, department]);
 
   return (
     <section className="employee-list employee-record-list card">
       <div className="list-filters">
-        <SearchInput value={search} onValueChange={setSearch} placeholder="Search by name, ID, or department..." />
+        <SearchInput
+          value={search}
+          onValueChange={setSearch}
+          placeholder="Search by name, ID, or department..."
+        />
         <DepartmentFilter value={department} onChange={setDepartment} />
       </div>
       <div className="employee-rows" ref={rowsRef}>
@@ -1050,7 +1137,7 @@ function EmployeeDetails({
         <div>
           <small>{employee.agency_employee_no}</small>
           <strong>
-            {employee.name} <em>Active</em>
+            {employee.name} <em>{employee.status}</em>
           </strong>
           <span>
             {employee.position} · {employee.department}
@@ -1168,7 +1255,15 @@ function Field({
 }) {
   const numberRef = useRef<HTMLInputElement>(null);
   if (name === "birth_date" && type === "date") {
-    return <DatePicker name={name} label={label} placeholder={placeholder} required={label.includes("*")} wide={wide} />;
+    return (
+      <DatePicker
+        name={name}
+        label={label}
+        placeholder={placeholder}
+        required={label.includes("*")}
+        wide={wide}
+      />
+    );
   }
   if (name === "weight_kg" || name === "height_m") {
     const adjustWeight = (increase: boolean) => {
@@ -1184,11 +1279,34 @@ function Field({
       <div className={`select-field${wide ? " wide" : ""}`}>
         <span id={`${name}-label`}>{label}</span>
         <div className="weight-input-wrapper">
-          <input ref={numberRef} aria-labelledby={`${name}-label`} name={name} type={type} placeholder={placeholder} required={label.includes("*")} />
+          <input
+            ref={numberRef}
+            aria-labelledby={`${name}-label`}
+            name={name}
+            type={type}
+            placeholder={placeholder}
+            required={label.includes("*")}
+          />
           <div className="weight-stepper">
             {[true, false].map((increase) => (
-              <button key={String(increase)} type="button" aria-label={`${increase ? "Increase" : "Decrease"} ${name === "height_m" ? "height" : "weight"}`} onMouseDown={(event) => event.preventDefault()} onClick={() => adjustWeight(increase)}>
-                <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <button
+                key={String(increase)}
+                type="button"
+                aria-label={`${increase ? "Increase" : "Decrease"} ${name === "height_m" ? "height" : "weight"}`}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => adjustWeight(increase)}
+              >
+                <svg
+                  aria-hidden="true"
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <path d={increase ? "m6 15 6-6 6 6" : "m6 9 6 6 6-6"} />
                 </svg>
               </button>
@@ -1217,24 +1335,40 @@ function SelectField({
   name,
   options,
   wide = false,
+  defaultValue = "",
 }: {
   label: string;
   placeholder: string;
   name: string;
   options: string[];
   wide?: boolean;
+  defaultValue?: string;
 }) {
   return (
     <div className={`select-field${wide ? " wide" : ""}`}>
       <span id={`${name}-label`}>{label}</span>
-      <Dropdown id={name} aria-labelledby={`${name}-label`} name={name} defaultValue="" required={label.includes("*")}>
+      <Dropdown
+        id={name}
+        aria-labelledby={`${name}-label`}
+        name={name}
+        defaultValue={defaultValue}
+        required={label.includes("*")}
+      >
         <option value="" disabled>
           {placeholder}
         </option>
         {options.map((option) => (
-          <option key={option} value={option}>{["sex", "civil_status", "employee_status"].includes(name)
-            ? option.replace(/[_-]+/g, " ").replace(/\b\w+/g, (word) => word[0].toUpperCase() + word.slice(1).toLowerCase())
-            : option}</option>
+          <option key={option} value={option}>
+            {["sex", "civil_status", "employee_status"].includes(name)
+              ? option
+                  .replace(/[_-]+/g, " ")
+                  .replace(
+                    /\b\w+/g,
+                    (word) =>
+                      word[0].toUpperCase() + word.slice(1).toLowerCase(),
+                  )
+              : option}
+          </option>
         ))}
       </Dropdown>
     </div>
@@ -1326,7 +1460,10 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
       </div>
       <div className="form-layout">
         <form className="employee-form card" onSubmit={submit}>
-          <FormSection title="Basic Information" icon="employee-records/user-round.svg">
+          <FormSection
+            title="Basic Information"
+            icon="employee-records/user-round.svg"
+          >
             <Field
               name="agency_employee_no"
               label="Agency Employee Number*"
@@ -1448,7 +1585,11 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
               <span className="profile-placeholder">
                 <Icon file="add-employee/user-round-muted.svg" />
               </span>
-              <input type="file" aria-label="Upload profile image" accept="image/png,image/jpeg" />
+              <input
+                type="file"
+                aria-label="Upload profile image"
+                accept="image/png,image/jpeg"
+              />
               <b>
                 <Icon file="add-employee/upload.svg" /> Upload Image
               </b>
@@ -1529,7 +1670,12 @@ function DocumentsPage() {
       </div>
       <section className="card docm-card">
         <div className="docm-filters">
-          <SearchInput className="docm-search" value={query} onValueChange={setQuery} placeholder="Search by document, employee, or keyword..." />
+          <SearchInput
+            className="docm-search"
+            value={query}
+            onValueChange={setQuery}
+            placeholder="Search by document, employee, or keyword..."
+          />
           <Dropdown
             aria-label="Department"
             value={department}
@@ -1645,8 +1791,19 @@ function HistoryPage({ onView }: { onView: (id: string) => void }) {
   const { employees } = useEmployees();
   const [query, setQuery] = useState("");
   const [activityDate, setActivityDate] = useState("");
-  const selectedActivityDate = activityDate ? (() => { const [year, month, day] = activityDate.split("-").map(Number); return new Date(year, month - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); })() : "";
-  const visibleActivity = selectedActivityDate ? recentActivity.filter((item) => item[3] === selectedActivityDate) : recentActivity;
+  const selectedActivityDate = activityDate
+    ? (() => {
+        const [year, month, day] = activityDate.split("-").map(Number);
+        return new Date(year, month - 1, day).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        });
+      })()
+    : "";
+  const visibleActivity = selectedActivityDate
+    ? recentActivity.filter((item) => item[3] === selectedActivityDate)
+    : recentActivity;
   const filtered = employees.filter((employee) =>
     `${employee.name} ${employee.agency_employee_no}`
       .toLowerCase()
@@ -1662,13 +1819,24 @@ function HistoryPage({ onView }: { onView: (id: string) => void }) {
       <div className="history-grid">
         <div className="history-wrap">
           <div className="history-filters card">
-            <SearchInput value={query} onValueChange={setQuery} placeholder="Search by name, ID, or document..." />
+            <SearchInput
+              value={query}
+              onValueChange={setQuery}
+              placeholder="Search by name, ID, or document..."
+            />
             <Dropdown aria-label="Activity type">
               <option>All Activities</option>
               <option>Document Uploaded</option>
               <option>Information Updated</option>
             </Dropdown>
-            <div className="history-date-filter"><DatePicker name="history-date" label="Filter timeline by date" placeholder="View Calendar" onValueChange={setActivityDate} /></div>
+            <div className="history-date-filter">
+              <DatePicker
+                name="history-date"
+                label="Filter timeline by date"
+                placeholder="View Calendar"
+                onValueChange={setActivityDate}
+              />
+            </div>
           </div>
           <section className="activity-log card">
             <header>
@@ -1705,32 +1873,39 @@ function HistoryPage({ onView }: { onView: (id: string) => void }) {
         <section className="timeline card">
           <h2>Recent Activity Timeline</h2>
           <div>
-            {visibleActivity.length === 0 && <p className="history-date-empty">No sample activities for this date. Use Clear in the calendar to show all activities.</p>}
-            {visibleActivity.map(([title, person, detail, date, time, type]) => (
-              <article key={`${title}-${person}`}>
-                <span className="timeline-icon">
-                  <Icon
-                    file={
-                      type === "edit"
-                        ? "c1761.svg"
-                        : type === "trash"
-                          ? "employee-details/trash-2.svg"
-                          : "add-employee/file-text.svg"
-                    }
-                  />
-                </span>
-                <p>
-                  <strong>{title}</strong>
-                  <b>{person}</b>
-                  <span>{detail}</span>
-                </p>
-                <time>
-                  {date}
-                  <br />
-                  {time}
-                </time>
-              </article>
-            ))}
+            {visibleActivity.length === 0 && (
+              <p className="history-date-empty">
+                No sample activities for this date. Use Clear in the calendar to
+                show all activities.
+              </p>
+            )}
+            {visibleActivity.map(
+              ([title, person, detail, date, time, type]) => (
+                <article key={`${title}-${person}`}>
+                  <span className="timeline-icon">
+                    <Icon
+                      file={
+                        type === "edit"
+                          ? "c1761.svg"
+                          : type === "trash"
+                            ? "employee-details/trash-2.svg"
+                            : "add-employee/file-text.svg"
+                      }
+                    />
+                  </span>
+                  <p>
+                    <strong>{title}</strong>
+                    <b>{person}</b>
+                    <span>{detail}</span>
+                  </p>
+                  <time>
+                    {date}
+                    <br />
+                    {time}
+                  </time>
+                </article>
+              ),
+            )}
           </div>
         </section>
       </div>
@@ -1767,40 +1942,75 @@ function isoDate(value: Date) {
   return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
 }
 
-function ShiftTimeline({ assigned }: { assigned: ReturnType<typeof useScheduleRoster> }) {
-  const groups = Array.from(assigned.reduce((map, item) => {
-    map.set(item.shift.id, { shift: item.shift, count: (map.get(item.shift.id)?.count ?? 0) + 1 });
-    return map;
-  }, new Map<string, { shift: (typeof assigned)[number]["shift"]; count: number }>()).values());
+function ShiftTimeline({
+  assigned,
+}: {
+  assigned: ReturnType<typeof useScheduleRoster>;
+}) {
+  const groups = Array.from(
+    assigned
+      .reduce((map, item) => {
+        map.set(item.shift.id, {
+          shift: item.shift,
+          count: (map.get(item.shift.id)?.count ?? 0) + 1,
+        });
+        return map;
+      }, new Map<string, { shift: (typeof assigned)[number]["shift"]; count: number }>())
+      .values(),
+  );
   const total = assigned.length;
   return (
     <div className="dv-block">
       <h4>
         <Icon file="schedule-management/clock.svg" /> Shift Timeline
       </h4>
-      {groups.length ? groups.map(({ shift, count }) => (
-        <div className="dv-timeline-row" key={shift.id}>
-          <Icon file="schedule-management/clock.svg" />
-          <span>
-            <b>{shift.name}</b>
-            <small>{formatShiftTime(shift.start_time)} – {formatShiftTime(shift.end_time)}</small>
-          </span>
-          <strong>{count}</strong>
-          <i className="dv-bar">
-            <em style={{ width: `${total ? Math.round(count / total * 100) : 0}%`, backgroundColor: shift.color_code }} />
-          </i>
-          <small>{total ? Math.round(count / total * 100) : 0}%</small>
-        </div>
-      )) : <p>No assignments for this date.</p>}
+      {groups.length ? (
+        groups.map(({ shift, count }) => (
+          <div className="dv-timeline-row" key={shift.id}>
+            <Icon file="schedule-management/clock.svg" />
+            <span>
+              <b>{shift.name}</b>
+              <small>
+                {formatShiftTime(shift.start_time)} –{" "}
+                {formatShiftTime(shift.end_time)}
+              </small>
+            </span>
+            <strong>{count}</strong>
+            <i className="dv-bar">
+              <em
+                style={{
+                  width: `${total ? Math.round((count / total) * 100) : 0}%`,
+                  backgroundColor: shift.color_code,
+                }}
+              />
+            </i>
+            <small>{total ? Math.round((count / total) * 100) : 0}%</small>
+          </div>
+        ))
+      ) : (
+        <p>No assignments for this date.</p>
+      )}
     </div>
   );
 }
 
-function DailyView({ selectedDate }: { selectedDate: Date }) {
-  const roster = useScheduleRoster().filter((item) => item.schedule_date === isoDate(selectedDate));
+function DailyView({
+  selectedDate,
+  roster: allRoster,
+}: {
+  selectedDate: Date;
+  roster: ReturnType<typeof useScheduleRoster>;
+}) {
+  const roster = allRoster.filter(
+    (item) => item.schedule_date === isoDate(selectedDate),
+  );
   const total = roster.length;
-  const [selectedDepartment, setSelectedDepartment] = useState<string | null>(null);
-  const [hoveredDepartment, setHoveredDepartment] = useState<string | null>(null);
+  const [selectedDepartment, setSelectedDepartment] = useState<string | null>(
+    null,
+  );
+  const [hoveredDepartment, setHoveredDepartment] = useState<string | null>(
+    null,
+  );
   const activeDepartment = hoveredDepartment ?? selectedDepartment;
 
   const departments = Array.from(
@@ -1811,16 +2021,37 @@ function DailyView({ selectedDate }: { selectedDate: Date }) {
     }, new Map<string, number>()),
   );
   let running = 0;
-  const segments = departments.map(([name, n], i) => { const offset = running; const percent = n / total * 100; running += percent; return { name, count: n, offset, percent, color: departmentColors[i % departmentColors.length] }; });
-  const toggleDepartment = (name: string) => setSelectedDepartment((current) => current === name ? null : name);
-  const shifts = Array.from(new Map(roster.map((item) => [item.shift.id, item.shift])).values());
+  const segments = departments.map(([name, n], i) => {
+    const offset = running;
+    const percent = (n / total) * 100;
+    running += percent;
+    return {
+      name,
+      count: n,
+      offset,
+      percent,
+      color: departmentColors[i % departmentColors.length],
+    };
+  });
+  const toggleDepartment = (name: string) =>
+    setSelectedDepartment((current) => (current === name ? null : name));
+  const shifts = Array.from(
+    new Map(roster.map((item) => [item.shift.id, item.shift])).values(),
+  );
 
   return (
     <div className="dv-grid">
       <section className="dv-panel">
         <div className="dv-title">
           <Icon file="sidebar/calendar-days.svg" />
-          <b>{selectedDate.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</b>
+          <b>
+            {selectedDate.toLocaleDateString("en-US", {
+              weekday: "long",
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            })}
+          </b>
           <span className="dv-badge">Total Employees: {total}</span>
         </div>
         <div className="dv-summary">
@@ -1833,7 +2064,9 @@ function DailyView({ selectedDate }: { selectedDate: Date }) {
               <Icon file="schedule-management/clock.svg" />
               <span>
                 <small>{shift.name}</small>
-                <b>{roster.filter((item) => item.shift.id === shift.id).length}</b>
+                <b>
+                  {roster.filter((item) => item.shift.id === shift.id).length}
+                </b>
               </span>
             </div>
           ))}
@@ -1855,8 +2088,16 @@ function DailyView({ selectedDate }: { selectedDate: Date }) {
               </span>
               <span>{employee.department}</span>
               <span>
-                <i className="dv-pill" style={{ backgroundColor: shift.color_code }}>{shift.name}</i>
-                <small>{formatShiftTime(shift.start_time)} – {formatShiftTime(shift.end_time)}</small>
+                <i
+                  className="dv-pill"
+                  style={{ backgroundColor: shift.color_code }}
+                >
+                  {shift.name}
+                </i>
+                <small>
+                  {formatShiftTime(shift.start_time)} –{" "}
+                  {formatShiftTime(shift.end_time)}
+                </small>
               </span>
               <span>
                 <i className="dv-assigned">Assigned</i>
@@ -1873,7 +2114,13 @@ function DailyView({ selectedDate }: { selectedDate: Date }) {
             <b>Daily Schedule Overview</b>
             <small>Shift coverage and staff distribution.</small>
           </span>
-          <em className="dv-badge">{selectedDate.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</em>
+          <em className="dv-badge">
+            {selectedDate.toLocaleDateString("en-US", {
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+            })}
+          </em>
         </div>
         <ShiftTimeline assigned={roster} />
         <div className="dv-block">
@@ -1882,12 +2129,81 @@ function DailyView({ selectedDate }: { selectedDate: Date }) {
           </h4>
           <div className="dv-department">
             <div className="dv-donut dv-donut-interactive">
-              <svg viewBox="0 0 120 120" aria-label="Staff by department">{segments.length ? segments.map(({ name, count: departmentCount, offset, percent, color }) => <circle key={name} className={`report-donut-segment${activeDepartment === name ? " is-active" : ""}${activeDepartment && activeDepartment !== name ? " is-muted" : ""}`} cx="60" cy="60" r="45" fill="none" stroke={color} strokeWidth="20" pathLength="100" strokeDasharray={`${percent} ${100 - percent}`} strokeDashoffset={-offset} transform="rotate(-90 60 60)" role="button" tabIndex={0} aria-label={`${name}: ${departmentCount} staff`} aria-pressed={selectedDepartment === name} onPointerEnter={() => setHoveredDepartment(name)} onPointerLeave={() => setHoveredDepartment(null)} onFocus={() => setHoveredDepartment(name)} onBlur={() => setHoveredDepartment(null)} onClick={() => toggleDepartment(name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleDepartment(name); } }} />) : <circle cx="60" cy="60" r="45" fill="none" stroke="#e5e7eb" strokeWidth="20" />}</svg>
-              <span className="dv-donut-center"><b>{activeDepartment ? segments.find((item) => item.name === activeDepartment)?.count : total}</b><small>{activeDepartment ? "Staff" : "Total Staff"}</small></span>
+              <svg viewBox="0 0 120 120" aria-label="Staff by department">
+                {segments.length ? (
+                  segments.map(
+                    ({
+                      name,
+                      count: departmentCount,
+                      offset,
+                      percent,
+                      color,
+                    }) => (
+                      <circle
+                        key={name}
+                        className={`report-donut-segment${activeDepartment === name ? " is-active" : ""}${activeDepartment && activeDepartment !== name ? " is-muted" : ""}`}
+                        cx="60"
+                        cy="60"
+                        r="45"
+                        fill="none"
+                        stroke={color}
+                        strokeWidth="20"
+                        pathLength="100"
+                        strokeDasharray={`${percent} ${100 - percent}`}
+                        strokeDashoffset={-offset}
+                        transform="rotate(-90 60 60)"
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`${name}: ${departmentCount} staff`}
+                        aria-pressed={selectedDepartment === name}
+                        onPointerEnter={() => setHoveredDepartment(name)}
+                        onPointerLeave={() => setHoveredDepartment(null)}
+                        onFocus={() => setHoveredDepartment(name)}
+                        onBlur={() => setHoveredDepartment(null)}
+                        onClick={() => toggleDepartment(name)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            toggleDepartment(name);
+                          }
+                        }}
+                      />
+                    ),
+                  )
+                ) : (
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="45"
+                    fill="none"
+                    stroke="#e5e7eb"
+                    strokeWidth="20"
+                  />
+                )}
+              </svg>
+              <span className="dv-donut-center">
+                <b>
+                  {activeDepartment
+                    ? segments.find((item) => item.name === activeDepartment)
+                        ?.count
+                    : total}
+                </b>
+                <small>{activeDepartment ? "Staff" : "Total Staff"}</small>
+              </span>
             </div>
             <div>
               {departments.map(([name, n], i) => (
-                <button type="button" className={`dv-department-button${activeDepartment === name ? " is-active" : ""}`} key={name} aria-pressed={selectedDepartment === name} onPointerEnter={() => setHoveredDepartment(name)} onPointerLeave={() => setHoveredDepartment(null)} onFocus={() => setHoveredDepartment(name)} onBlur={() => setHoveredDepartment(null)} onClick={() => toggleDepartment(name)}>
+                <button
+                  type="button"
+                  className={`dv-department-button${activeDepartment === name ? " is-active" : ""}`}
+                  key={name}
+                  aria-pressed={selectedDepartment === name}
+                  onPointerEnter={() => setHoveredDepartment(name)}
+                  onPointerLeave={() => setHoveredDepartment(null)}
+                  onFocus={() => setHoveredDepartment(name)}
+                  onBlur={() => setHoveredDepartment(null)}
+                  onClick={() => toggleDepartment(name)}
+                >
                   <i
                     style={{
                       background: departmentColors[i % departmentColors.length],
@@ -1905,20 +2221,35 @@ function DailyView({ selectedDate }: { selectedDate: Date }) {
   );
 }
 
-function MonthlyView({ selectedDate, onSelect }: { selectedDate: Date; onSelect: (date: Date) => void }) {
-  const roster = useScheduleRoster();
+function MonthlyView({
+  selectedDate,
+  onSelect,
+  roster,
+}: {
+  selectedDate: Date;
+  onSelect: (date: Date) => void;
+  roster: ReturnType<typeof useScheduleRoster>;
+}) {
   const year = selectedDate.getFullYear();
   const month = selectedDate.getMonth();
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const cells = Array.from({ length: Math.ceil((firstDay + daysInMonth) / 7) * 7 }, (_, index) => index - firstDay + 1);
+  const cells = Array.from(
+    { length: Math.ceil((firstDay + daysInMonth) / 7) * 7 },
+    (_, index) => index - firstDay + 1,
+  );
 
   return (
     <div className="dv-grid">
       <section className="dv-panel">
         <div className="dv-title">
           <Icon file="sidebar/calendar-days.svg" />
-          <b>{selectedDate.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</b>
+          <b>
+            {selectedDate.toLocaleDateString("en-US", {
+              month: "long",
+              year: "numeric",
+            })}
+          </b>
         </div>
         <div className="mv-weekdays">
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
@@ -1930,8 +2261,19 @@ function MonthlyView({ selectedDate, onSelect }: { selectedDate: Date; onSelect:
             <button
               className={day === selectedDate.getDate() ? "selected" : ""}
               disabled={day < 1 || day > daysInMonth}
-              aria-pressed={day === selectedDate.getDate() && day >= 1 && day <= daysInMonth}
-              aria-label={day >= 1 && day <= daysInMonth ? new Date(year, month, day).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : undefined}
+              aria-pressed={
+                day === selectedDate.getDate() && day >= 1 && day <= daysInMonth
+              }
+              aria-label={
+                day >= 1 && day <= daysInMonth
+                  ? new Date(year, month, day).toLocaleDateString("en-US", {
+                      weekday: "long",
+                      month: "long",
+                      day: "numeric",
+                      year: "numeric",
+                    })
+                  : undefined
+              }
               key={i}
               onClick={() => onSelect(new Date(year, month, day))}
               type="button"
@@ -1939,7 +2281,32 @@ function MonthlyView({ selectedDate, onSelect }: { selectedDate: Date; onSelect:
               <span>{day >= 1 && day <= daysInMonth ? day : ""}</span>
               {day >= 1 && day <= daysInMonth && (
                 <span className="mv-chips">
-                  {Array.from(new Map(roster.filter(item => item.schedule_date === isoDate(new Date(year, month, day))).map(item => [item.shift.id, item.shift])).values()).map(shift => <i key={shift.id} style={{ backgroundColor: shift.color_code }}>{shift.name} {roster.filter(item => item.schedule_date === isoDate(new Date(year, month, day)) && item.shift.id === shift.id).length}</i>)}
+                  {Array.from(
+                    new Map(
+                      roster
+                        .filter(
+                          (item) =>
+                            item.schedule_date ===
+                            isoDate(new Date(year, month, day)),
+                        )
+                        .map((item) => [item.shift.id, item.shift]),
+                    ).values(),
+                  ).map((shift) => (
+                    <i
+                      key={shift.id}
+                      style={{ backgroundColor: shift.color_code }}
+                    >
+                      {shift.name}{" "}
+                      {
+                        roster.filter(
+                          (item) =>
+                            item.schedule_date ===
+                              isoDate(new Date(year, month, day)) &&
+                            item.shift.id === shift.id,
+                        ).length
+                      }
+                    </i>
+                  ))}
                 </span>
               )}
             </button>
@@ -1951,11 +2318,21 @@ function MonthlyView({ selectedDate, onSelect }: { selectedDate: Date; onSelect:
         <div className="dv-overview-title">
           <Icon file="sidebar/calendar-days.svg" />
           <span>
-            <b>{selectedDate.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</b>
+            <b>
+              {selectedDate.toLocaleDateString("en-US", {
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </b>
             <small>Shift coverage for the selected date.</small>
           </span>
         </div>
-        <ShiftTimeline assigned={roster.filter(item => item.schedule_date === isoDate(selectedDate))} />
+        <ShiftTimeline
+          assigned={roster.filter(
+            (item) => item.schedule_date === isoDate(selectedDate),
+          )}
+        />
       </aside>
     </div>
   );
@@ -1963,57 +2340,271 @@ function MonthlyView({ selectedDate, onSelect }: { selectedDate: Date; onSelect:
 
 function ScheduleCalendar() {
   const roster = useScheduleRoster();
+  const { employees } = useEmployees();
+  const [departmentFilter, setDepartmentFilter] = useState("");
+  const [employeeFilter, setEmployeeFilter] = useState("");
+  const [shiftFilter, setShiftFilter] = useState("");
+  const filteredRoster = roster.filter(
+    (item) =>
+      (!departmentFilter || item.employee.department === departmentFilter) &&
+      (!employeeFilter || item.employee.id === employeeFilter) &&
+      (!shiftFilter || item.shift.id === shiftFilter) &&
+      item.shift.is_active,
+  );
   const [view, setView] = useState("Daily");
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [weekPickerOpen, setWeekPickerOpen] = useState(false);
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
-  const [monthPickerYear, setMonthPickerYear] = useState(() => new Date().getFullYear());
+  const [monthPickerYear, setMonthPickerYear] = useState(() =>
+    new Date().getFullYear(),
+  );
   const monthPickerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!monthPickerOpen) return;
-    const dismiss = (event: PointerEvent) => { if (!monthPickerRef.current?.contains(event.target as Node)) setMonthPickerOpen(false); };
+    const dismiss = (event: PointerEvent) => {
+      if (!monthPickerRef.current?.contains(event.target as Node))
+        setMonthPickerOpen(false);
+    };
     document.addEventListener("pointerdown", dismiss);
     return () => document.removeEventListener("pointerdown", dismiss);
   }, [monthPickerOpen]);
-  const dateIso = (value: Date) => `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
-  const weekStart = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() - (selectedDate.getDay() + 6) % 7);
-  const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
-  const formatWeekDate = (value: Date) => value.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  const selectCalendarDate = (value: string) => { if (value) { const [year, month, day] = value.split("-").map(Number); setSelectedDate(new Date(year, month - 1, day)); } };
-  const filters = [
-    ["Departments", "All Departments"],
-    ["Employee", "All Employees"],
-    ["Shift Type", "All Shift Types"],
-  ];
+  const dateIso = (value: Date) =>
+    `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+  const weekStart = new Date(
+    selectedDate.getFullYear(),
+    selectedDate.getMonth(),
+    selectedDate.getDate() - ((selectedDate.getDay() + 6) % 7),
+  );
+  const weekEnd = new Date(
+    weekStart.getFullYear(),
+    weekStart.getMonth(),
+    weekStart.getDate() + 6,
+  );
+  const formatWeekDate = (value: Date) =>
+    value.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  const selectCalendarDate = (value: string) => {
+    if (value) {
+      const [year, month, day] = value.split("-").map(Number);
+      setSelectedDate(new Date(year, month - 1, day));
+    }
+  };
   return (
     <>
-      <StatCards stats={scheduleStats} interactive />
+      {/* <StatCards stats={scheduleStats} interactive /> */}
       <section className="calendar-card card">
         <div className="calendar-filters">
-          {filters.map(([label, all]) => (
-            <div key={label} className="calendar-select">
-              <span>{label}</span>
-              <Dropdown aria-label={label}>
-                <option>{all}</option>
-              </Dropdown>
-            </div>
-          ))}
+          <div className="calendar-select">
+            <span>Department</span>
+            <Dropdown
+              aria-label="Department filter"
+              value={departmentFilter}
+              onChange={(e) => setDepartmentFilter(e.target.value)}
+            >
+              <option value="">All Departments</option>
+              {Array.from(
+                new Set(
+                  roster
+                    .map((item) => item.employee.department)
+                    .filter(Boolean),
+                ),
+              )
+                .sort()
+                .map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+            </Dropdown>
+          </div>
+          <div className="calendar-select">
+            <span>Employee</span>
+            <Dropdown
+              aria-label="Employee filter"
+              value={employeeFilter}
+              onChange={(e) => setEmployeeFilter(e.target.value)}
+            >
+              <option value="">All Employees</option>
+              {employees
+                .slice()
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((value) => (
+                  <option key={value.id} value={value.id}>
+                    {value.name}
+                  </option>
+                ))}
+            </Dropdown>
+          </div>
+          <div className="calendar-select">
+            <span>Shift Type</span>
+            <Dropdown
+              aria-label="Shift type filter"
+              value={shiftFilter}
+              onChange={(e) => setShiftFilter(e.target.value)}
+            >
+              <option value="">All Shift Types</option>
+              {Array.from(
+                new Map(
+                  roster
+                    .filter((item) => item.shift.is_active)
+                    .map((item) => [item.shift.id, item.shift]),
+                ).values(),
+              )
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((value) => (
+                  <option key={value.id} value={value.id}>
+                    {value.name}
+                  </option>
+                ))}
+            </Dropdown>
+          </div>
           <div className="date-range calendar-date-picker">
-          {view === "Weekly" ? <div className="calendar-week-picker">
-          <span>Date Range</span>
-          <button type="button" className="calendar-week-trigger" 
-          aria-expanded={
-            weekPickerOpen
-            } aria-controls="calendar-week-options" onClick={() => setWeekPickerOpen((open) => !open)}>
-            <span>{formatWeekDate(weekStart)} – {formatWeekDate(weekEnd)}</span>
-            <Icon file="sidebar/calendar-days.svg" /></button>{weekPickerOpen && <div id="calendar-week-options" className="calendar-week-options">
-            <DatePicker name="calendar-week-date" label="Choose a date in the week" defaultValue={dateIso(selectedDate)} onValueChange={selectCalendarDate} /><small>The week runs Monday through Sunday.</small></div>}</div> : view === "Monthly" ? <div className="calendar-month-picker" ref={monthPickerRef}><span>Date Range</span><button type="button" className="calendar-week-trigger" aria-expanded={monthPickerOpen} aria-controls="calendar-month-options" onClick={() => { setMonthPickerYear(selectedDate.getFullYear()); setMonthPickerOpen((open) => !open); }}><span>{selectedDate.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</span><Icon file="sidebar/calendar-days.svg" /></button>{monthPickerOpen && <div id="calendar-month-options" className="date-picker-panel calendar-month-panel"><div className="date-picker-header"><strong className="calendar-month-year">{monthPickerYear}</strong><button type="button" className="date-picker-nav" aria-label="Previous year" onClick={() => setMonthPickerYear((year) => Math.max(1, year - 1))}>‹</button><button type="button" className="date-picker-nav" aria-label="Next year" onClick={() => setMonthPickerYear((year) => Math.min(9999, year + 1))}>›</button></div><div className="date-picker-choices">{Array.from({ length: 12 }, (_, month) => <button key={month} type="button" className={monthPickerYear === selectedDate.getFullYear() && month === selectedDate.getMonth() ? "calendar-month-selected" : ""} aria-pressed={monthPickerYear === selectedDate.getFullYear() && month === selectedDate.getMonth()} onClick={() => { setSelectedDate(new Date(monthPickerYear, month, 1)); setMonthPickerOpen(false); }}>{new Date(2024, month, 1).toLocaleDateString("en-US", { month: "short" })}</button>)}</div><div className="date-picker-footer"><button type="button" onClick={() => { setSelectedDate(new Date()); setMonthPickerOpen(false); }}>This month</button></div></div>}</div> : <DatePicker name="calendar-date" label="Date" defaultValue={dateIso(selectedDate)} onValueChange={selectCalendarDate} />}</div>
+            {view === "Weekly" ? (
+              <div className="calendar-week-picker">
+                <span>Date Range</span>
+                <button
+                  type="button"
+                  className="calendar-week-trigger"
+                  aria-expanded={weekPickerOpen}
+                  aria-controls="calendar-week-options"
+                  onClick={() => setWeekPickerOpen((open) => !open)}
+                >
+                  <span>
+                    {formatWeekDate(weekStart)} – {formatWeekDate(weekEnd)}
+                  </span>
+                  <Icon file="sidebar/calendar-days.svg" />
+                </button>
+                {weekPickerOpen && (
+                  <div
+                    id="calendar-week-options"
+                    className="calendar-week-options"
+                  >
+                    <DatePicker
+                      name="calendar-week-date"
+                      label="Choose a date in the week"
+                      defaultValue={dateIso(selectedDate)}
+                      onValueChange={selectCalendarDate}
+                    />
+                    <small>The week runs Monday through Sunday.</small>
+                  </div>
+                )}
+              </div>
+            ) : view === "Monthly" ? (
+              <div className="calendar-month-picker" ref={monthPickerRef}>
+                <span>Date Range</span>
+                <button
+                  type="button"
+                  className="calendar-week-trigger"
+                  aria-expanded={monthPickerOpen}
+                  aria-controls="calendar-month-options"
+                  onClick={() => {
+                    setMonthPickerYear(selectedDate.getFullYear());
+                    setMonthPickerOpen((open) => !open);
+                  }}
+                >
+                  <span>
+                    {selectedDate.toLocaleDateString("en-US", {
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </span>
+                  <Icon file="sidebar/calendar-days.svg" />
+                </button>
+                {monthPickerOpen && (
+                  <div
+                    id="calendar-month-options"
+                    className="date-picker-panel calendar-month-panel"
+                  >
+                    <div className="date-picker-header">
+                      <strong className="calendar-month-year">
+                        {monthPickerYear}
+                      </strong>
+                      <button
+                        type="button"
+                        className="date-picker-nav"
+                        aria-label="Previous year"
+                        onClick={() =>
+                          setMonthPickerYear((year) => Math.max(1, year - 1))
+                        }
+                      >
+                        ‹
+                      </button>
+                      <button
+                        type="button"
+                        className="date-picker-nav"
+                        aria-label="Next year"
+                        onClick={() =>
+                          setMonthPickerYear((year) => Math.min(9999, year + 1))
+                        }
+                      >
+                        ›
+                      </button>
+                    </div>
+                    <div className="date-picker-choices">
+                      {Array.from({ length: 12 }, (_, month) => (
+                        <button
+                          key={month}
+                          type="button"
+                          className={
+                            monthPickerYear === selectedDate.getFullYear() &&
+                            month === selectedDate.getMonth()
+                              ? "calendar-month-selected"
+                              : ""
+                          }
+                          aria-pressed={
+                            monthPickerYear === selectedDate.getFullYear() &&
+                            month === selectedDate.getMonth()
+                          }
+                          onClick={() => {
+                            setSelectedDate(
+                              new Date(monthPickerYear, month, 1),
+                            );
+                            setMonthPickerOpen(false);
+                          }}
+                        >
+                          {new Date(2024, month, 1).toLocaleDateString(
+                            "en-US",
+                            { month: "short" },
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="date-picker-footer">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedDate(new Date());
+                          setMonthPickerOpen(false);
+                        }}
+                      >
+                        This month
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <DatePicker
+                name="calendar-date"
+                label="Date"
+                defaultValue={dateIso(selectedDate)}
+                onValueChange={selectCalendarDate}
+              />
+            )}
+          </div>
           <div className="view-toggle">
             {["Daily", "Weekly", "Monthly"].map((option) => (
               <button
                 key={option}
                 className={view === option ? "active" : ""}
-                onClick={() => { setView(option); setWeekPickerOpen(false); setMonthPickerOpen(false); }}
+                onClick={() => {
+                  setView(option);
+                  setWeekPickerOpen(false);
+                  setMonthPickerOpen(false);
+                }}
                 type="button"
               >
                 {option}
@@ -2022,10 +2613,17 @@ function ScheduleCalendar() {
           </div>
         </div>
         <div className="legend">
-          {dayShifts.map(([label, tone]) => (
-            <span key={label}>
-              <i className={`color-dot tone-${tone}`} />
-              {label}
+          {Array.from(
+            new Map(
+              filteredRoster.map((item) => [item.shift.id, item.shift]),
+            ).values(),
+          ).map((shift) => (
+            <span key={shift.id}>
+              <i
+                className="color-dot"
+                style={{ backgroundColor: shift.color_code }}
+              />
+              {shift.name}
             </span>
           ))}
           <button type="button">+ Add Schedule</button>
@@ -2033,53 +2631,129 @@ function ScheduleCalendar() {
             Publish Schedule
           </button>
         </div>
-        {view === "Daily" && <DailyView selectedDate={selectedDate} />}
-          {view === "Monthly" && <MonthlyView selectedDate={selectedDate} onSelect={setSelectedDate} />}
-          {view === "Weekly" && (
-            <div className="schedule-content">
-          <div className="schedule-table">
-            <h3>
-              <Icon file="sidebar/calendar-days.svg" /> Weekly Schedule
-            </h3>
-            <div className="schedule-grid">
-              <div className="schedule-row schedule-head">
-                <b>Employee</b>
-                {weekDays.map((day, index) => (
-                  <span key={day}>
-                    {day}
-                    <small>{new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + index).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</small>
-                  </span>
+        {view === "Daily" && (
+          <DailyView selectedDate={selectedDate} roster={filteredRoster} />
+        )}
+        {view === "Monthly" && (
+          <MonthlyView
+            selectedDate={selectedDate}
+            onSelect={setSelectedDate}
+            roster={filteredRoster}
+          />
+        )}
+        {view === "Weekly" && (
+          <div className="schedule-content">
+            <div className="schedule-table">
+              <h3>
+                <Icon file="sidebar/calendar-days.svg" /> Weekly Schedule
+              </h3>
+              <div className="schedule-grid">
+                <div className="schedule-row schedule-head">
+                  <b>Employee</b>
+                  {weekDays.map((day, index) => (
+                    <span key={day}>
+                      {day}
+                      <small>
+                        {new Date(
+                          weekStart.getFullYear(),
+                          weekStart.getMonth(),
+                          weekStart.getDate() + index,
+                        ).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </small>
+                    </span>
+                  ))}
+                </div>
+                {Array.from(
+                  new Map(
+                    filteredRoster
+                      .filter(
+                        (item) =>
+                          item.schedule_date >= isoDate(weekStart) &&
+                          item.schedule_date <= isoDate(weekEnd),
+                      )
+                      .map((item) => [item.employee.id, item.employee]),
+                  ).values(),
+                ).map((employee) => (
+                  <div className="schedule-row" key={employee.id}>
+                    <b>{employee.name}</b>
+                    {Array.from({ length: 7 }, (_, index) => {
+                      const day = new Date(
+                        weekStart.getFullYear(),
+                        weekStart.getMonth(),
+                        weekStart.getDate() + index,
+                      );
+                      const dayAssignments = filteredRoster.filter(
+                        (item) =>
+                          item.employee.id === employee.id &&
+                          item.schedule_date === isoDate(day),
+                      );
+                      return (
+                        <span key={isoDate(day)}>
+                          {dayAssignments.map((item) => (
+                            <i
+                              className="shift"
+                              key={item.id}
+                              title={item.shift.name}
+                              style={{ backgroundColor: item.shift.color_code }}
+                            >
+                              {item.shift.name}
+                            </i>
+                          ))}
+                        </span>
+                      );
+                    })}
+                  </div>
                 ))}
+                {!filteredRoster.some(
+                  (item) =>
+                    item.schedule_date >= isoDate(weekStart) &&
+                    item.schedule_date <= isoDate(weekEnd),
+                ) && (
+                  <p className="empty">
+                    No assignments match these filters this week.
+                  </p>
+                )}
               </div>
-              {Array.from(new Map(roster.map(item => [item.employee.id, item.employee])).values()).map(employee => (
-                <div className="schedule-row" key={employee.id}>
-                  <b>{employee.name}</b>
-                  {Array.from({ length: 7 }, (_, index) => {
-                    const day = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + index);
-                    const dayAssignments = roster.filter(item => item.employee.id === employee.id && item.schedule_date === isoDate(day));
-                    return <span key={isoDate(day)}>{dayAssignments.map(item => <i className="shift" key={item.id} title={item.shift.name} style={{ backgroundColor: item.shift.color_code }}>{item.shift.name}</i>)}</span>;
-                  })}
-                </div>
-              ))}
-              {!roster.some(item => item.schedule_date >= isoDate(weekStart) && item.schedule_date <= isoDate(weekEnd)) && <p className="empty">No assignments scheduled this week.</p>}
             </div>
+            <aside className="on-duty">
+              <h3>
+                <Icon file="sidebar/calendar-days.svg" /> Employees on Duty{" "}
+                <span>
+                  {
+                    filteredRoster.filter(
+                      (item) =>
+                        item.schedule_date >= isoDate(weekStart) &&
+                        item.schedule_date <= isoDate(weekEnd),
+                    ).length
+                  }{" "}
+                  scheduled
+                </span>
+              </h3>
+              {filteredRoster
+                .filter(
+                  (item) =>
+                    item.schedule_date >= isoDate(weekStart) &&
+                    item.schedule_date <= isoDate(weekEnd),
+                )
+                .map((item) => (
+                  <div className="on-duty-row" key={item.id}>
+                    <SchedulePerson
+                      name={item.employee.name}
+                      detail={`${item.employee.department} · ${new Date(`${item.schedule_date}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}
+                    />
+                    <span
+                      className="shift"
+                      style={{ backgroundColor: item.shift.color_code }}
+                    >
+                      {item.shift.name}
+                    </span>
+                  </div>
+                ))}
+            </aside>
           </div>
-          <aside className="on-duty">
-            <h3>
-              <Icon file="sidebar/calendar-days.svg" /> Employees on Duty{" "}
-              <span>{roster.filter(item => item.schedule_date >= isoDate(weekStart) && item.schedule_date <= isoDate(weekEnd)).length} scheduled</span>
-            </h3>
-            {roster.filter(item => item.schedule_date >= isoDate(weekStart) && item.schedule_date <= isoDate(weekEnd)).map(item => (
-                <div className="on-duty-row" key={item.id}>
-                  <SchedulePerson
-                    name={item.employee.name}
-                    detail={`${item.employee.department} · ${new Date(`${item.schedule_date}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}
-                  />
-                  <span className="shift" style={{ backgroundColor: item.shift.color_code }}>{item.shift.name}</span>
-                </div>
-              ))}
-          </aside>
-        </div>
         )}
       </section>
     </>
@@ -2091,7 +2765,15 @@ function ShiftTypes() {
   const [tone, setTone] = useState<Tone>("mint");
   const [search, setSearch] = useState("");
   const [saved, setSaved] = useState(false);
-  const [shiftToDelete, setShiftToDelete] = useState<{ id: string; name: string } | null>(null);
+  const [editingShift, setEditingShift] = useState<
+    (typeof shifts)[number] | null
+  >(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [shiftToDelete, setShiftToDelete] = useState<{
+    id: string;
+    name: string;
+    is_active: boolean;
+  } | null>(null);
   const deleteDialogRef = useRef<HTMLDialogElement>(null);
   const deleteTriggerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -2099,6 +2781,17 @@ function ShiftTypes() {
     const dialog = deleteDialogRef.current;
     if (shiftToDelete && dialog && !dialog.open) dialog.showModal();
   }, [shiftToDelete]);
+
+  useEffect(() => {
+    if (!editingShift) return;
+    setTone(
+      (Object.keys(toneColors) as Tone[]).find(
+        (key) =>
+          toneColors[key].toLowerCase() ===
+          editingShift.color_code.toLowerCase(),
+      ) ?? "mint",
+    );
+  }, [editingShift]);
 
   const visible = shifts.filter((shift) =>
     shift.name.toLowerCase().includes(search.trim().toLowerCase()),
@@ -2109,18 +2802,35 @@ function ShiftTypes() {
     const form = event.currentTarget;
     const data = new FormData(form);
     const text = (key: string) => String(data.get(key) ?? "");
-    const { error } = await supabase.from("shift_types").insert({
-      name: text("name"), code: text("code").toUpperCase(),
-      start_time: text("start"), end_time: text("end"),
-      color_code: toneColors[tone], is_active: text("status") !== "Inactive",
+    const payload = {
+      name: text("name"),
+      code: text("code").toUpperCase(),
+      start_time: text("start"),
+      end_time: text("end"),
+      color_code: toneColors[tone],
+      is_active: text("status") !== "Inactive",
       unpaid_break_minutes: Number(text("unpaid_break_minutes")) || 0,
       paid_break_minutes: Number(text("paid_break_minutes")) || 0,
-      grace_period_in_minutes: text("grace_period_in_minutes") ? Number(text("grace_period_in_minutes")) : null,
-      early_out_threshold_minutes: text("early_out_threshold_minutes") ? Number(text("early_out_threshold_minutes")) : null,
-    });
-    if (error) { toast.error(`Could not save shift: ${error.message}`); return; }
+      grace_period_in_minutes: text("grace_period_in_minutes")
+        ? Number(text("grace_period_in_minutes"))
+        : null,
+      early_out_threshold_minutes: text("early_out_threshold_minutes")
+        ? Number(text("early_out_threshold_minutes"))
+        : null,
+    };
+    const { error } = editingShift
+      ? await supabase
+          .from("shift_types")
+          .update(payload)
+          .eq("id", editingShift.id)
+      : await supabase.from("shift_types").insert(payload);
+    if (error) {
+      toast.error(`Could not save shift: ${error.message}`);
+      return;
+    }
     await refresh();
     form.reset();
+    setEditingShift(null);
     setTone("mint");
     setSaved(true);
     window.setTimeout(() => setSaved(false), 3000);
@@ -2137,7 +2847,12 @@ function ShiftTypes() {
             </h2>
             <p>Create and manage shift types used for employee scheduling.</p>
           </div>
-          <SearchInput className="shift-search" value={search} onValueChange={setSearch} placeholder="Search shift type..." />
+          <SearchInput
+            className="shift-search"
+            value={search}
+            onValueChange={setSearch}
+            placeholder="Search shift type..."
+          />
         </div>
         <div className="table-scroll">
           <table>
@@ -2158,67 +2873,247 @@ function ShiftTypes() {
               </tr>
             </thead>
             <tbody>
-              {loading ? <tr><td colSpan={8}>Loading shift types…</td></tr> : visible.map((shift) => (
-                <tr key={shift.id}>
-                  <td>{shift.name}</td>
-                  <td>{formatShiftTime(shift.start_time)}</td>
-                  <td>{formatShiftTime(shift.end_time)}</td>
-                  <td>{shift.unpaid_break_minutes + shift.paid_break_minutes} min</td>
-                  <td>{(shift.total_paid_minutes / 60).toFixed(1)} hours</td>
-                  <td>
-                    <i className="color-block" style={{ backgroundColor: shift.color_code }} />
-                  </td>
-                  <td>
-                    <span
-                      className={`status ${shift.is_active ? "" : "inactive"}`}
-                    >
-                      {shift.is_active ? "Active" : "Inactive"}
-                    </span>
-                  </td>
-                  <td className="row-actions">
-                    <button aria-label={`Edit ${shift.name}`} type="button" disabled>
-                      <svg className="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L12 14l-4 1 1-4z" /></svg>
-                    </button>
-                    <button
-                      aria-label={`Delete ${shift.name}`}
-                      onClick={(event) => { deleteTriggerRef.current = event.currentTarget; setShiftToDelete(shift); }}
-                      type="button"
-                    >
-                      <svg className="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" /></svg>
-                    </button>
-                  </td>
+              {loading ? (
+                <tr>
+                  <td colSpan={8}>Loading shift types…</td>
                 </tr>
-              ))}
+              ) : (
+                visible.map((shift) => (
+                  <tr key={shift.id}>
+                    <td>{shift.name}</td>
+                    <td>{formatShiftTime(shift.start_time)}</td>
+                    <td>{formatShiftTime(shift.end_time)}</td>
+                    <td>
+                      {shift.unpaid_break_minutes + shift.paid_break_minutes}{" "}
+                      min
+                    </td>
+                    <td>{(shift.total_paid_minutes / 60).toFixed(1)} hours</td>
+                    <td>
+                      <i
+                        className="color-block"
+                        style={{ backgroundColor: shift.color_code }}
+                      />
+                    </td>
+                    <td>
+                      <span
+                        className={`status ${shift.is_active ? "" : "inactive"}`}
+                      >
+                        {shift.is_active ? "Active" : "Inactive"}
+                      </span>
+                    </td>
+                    <td className="row-actions">
+                      <button
+                        aria-label={`Edit ${shift.name}`}
+                        type="button"
+                        onClick={() => {
+                          setEditingShift(shift);
+                          formRef.current?.scrollIntoView({
+                            behavior: "smooth",
+                            block: "center",
+                          });
+                        }}
+                      >
+                        <svg
+                          className="icon"
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L12 14l-4 1 1-4z" />
+                        </svg>
+                      </button>
+                      <button
+                        aria-label={`Delete ${shift.name}`}
+                        onClick={(event) => {
+                          deleteTriggerRef.current = event.currentTarget;
+                          setShiftToDelete(shift);
+                        }}
+                        type="button"
+                      >
+                        <svg
+                          className="icon"
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" />
+                        </svg>
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
-          {error && <p className="empty" role="alert">{error}</p>}
+          {error && (
+            <p className="empty" role="alert">
+              {error}
+            </p>
+          )}
           {!loading && visible.length === 0 && (
             <p className="empty">No shift types match your search.</p>
           )}
         </div>
       </section>
 
-      <dialog className="shift-delete-dialog" ref={deleteDialogRef} aria-labelledby="shift-delete-title" aria-describedby="shift-delete-description" onClose={() => { setShiftToDelete(null); deleteTriggerRef.current?.focus(); }}>
-        <div className="shift-delete-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" /></svg></div>
-        <h2 id="shift-delete-title">Delete shift type?</h2>
-        <p id="shift-delete-description">Are you sure you want to delete <strong>{shiftToDelete?.name}</strong>?</p>
+      <dialog
+        className="shift-delete-dialog"
+        ref={deleteDialogRef}
+        aria-labelledby="shift-delete-title"
+        aria-describedby="shift-delete-description"
+        onClose={() => {
+          setShiftToDelete(null);
+          deleteTriggerRef.current?.focus();
+        }}
+      >
+        <div className="shift-delete-icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" />
+          </svg>
+        </div>
+        <h2 id="shift-delete-title">
+          {shiftToDelete?.is_active ? "Deactivate" : "Activate"} shift type?
+        </h2>
+        <p id="shift-delete-description">
+          {shiftToDelete?.is_active ? "Deactivate" : "Reactivate"}{" "}
+          <strong>{shiftToDelete?.name}</strong>? It will remain in existing
+          schedules.
+        </p>
         <div className="shift-delete-actions">
-          <button type="button" autoFocus onClick={() => deleteDialogRef.current?.close()}>Cancel</button>
-          <button type="button" className="shift-delete-confirm" onClick={async () => { if (shiftToDelete) { const { error } = await supabase.from("shift_types").delete().eq("id", shiftToDelete.id); if (error) toast.error(error.message); else await refresh(); } deleteDialogRef.current?.close(); }}>Delete</button>
+          <button
+            type="button"
+            autoFocus
+            onClick={() => deleteDialogRef.current?.close()}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="shift-delete-confirm"
+            onClick={async () => {
+              if (shiftToDelete) {
+                const { error } = await supabase
+                  .from("shift_types")
+                  .update({ is_active: !shiftToDelete.is_active })
+                  .eq("id", shiftToDelete.id);
+                if (error) toast.error(error.message);
+                else await refresh();
+              }
+              deleteDialogRef.current?.close();
+            }}
+          >
+            {shiftToDelete?.is_active ? "Deactivate" : "Activate"}
+          </button>
         </div>
       </dialog>
 
-      <form className="shift-form card" onSubmit={submit}>
-        <h2><span className="shift-add-icon" aria-hidden="true">+</span> Add New Shift Type</h2>
+      <form
+        key={editingShift?.id ?? "new-shift"}
+        ref={formRef}
+        className="shift-form card"
+        onSubmit={submit}
+      >
+        <h2>
+          <span className="shift-add-icon" aria-hidden="true">
+            {editingShift ? "✎" : "+"}
+          </span>{" "}
+          {editingShift ? `Edit ${editingShift.name}` : "Add New Shift Type"}
+        </h2>
         <div className="field-grid">
-          <label><span>Shift Name*</span><input name="name" placeholder="e.g. Morning Shift" required /></label>
-          <label><span>Shift Code*</span><input name="code" placeholder="e.g. MORNING" required /></label>
-          <label><span>Start Time*</span><input type="time" name="start" required /></label>
-          <label><span>End Time*</span><input type="time" name="end" required /></label>
-          <label><span>Unpaid Break (minutes)</span><input type="number" name="unpaid_break_minutes" min="0" step="1" defaultValue="0" /></label>
-          <label><span>Paid Break (minutes)</span><input type="number" name="paid_break_minutes" min="0" step="1" defaultValue="0" /></label>
-          <label><span>Grace Period (minutes)</span><input type="number" name="grace_period_in_minutes" min="0" step="1" placeholder="Optional" /></label>
-          <label><span>Early Out Threshold (minutes)</span><input type="number" name="early_out_threshold_minutes" min="0" step="1" placeholder="Optional" /></label>
+          <label>
+            <span>Shift Name*</span>
+            <input
+              name="name"
+              placeholder="e.g. Morning Shift"
+              defaultValue={editingShift?.name ?? ""}
+              required
+            />
+          </label>
+          <label>
+            <span>Shift Code*</span>
+            <input
+              name="code"
+              placeholder="e.g. MORNING"
+              defaultValue={editingShift?.code ?? ""}
+              required
+            />
+          </label>
+          <label>
+            <span>Start Time*</span>
+            <input
+              type="time"
+              name="start"
+              defaultValue={editingShift?.start_time.slice(0, 5) ?? ""}
+              required
+            />
+          </label>
+          <label>
+            <span>End Time*</span>
+            <input
+              type="time"
+              name="end"
+              defaultValue={editingShift?.end_time.slice(0, 5) ?? ""}
+              required
+            />
+          </label>
+          <label>
+            <span>Unpaid Break (minutes)</span>
+            <input
+              type="number"
+              name="unpaid_break_minutes"
+              min="0"
+              step="1"
+              defaultValue={editingShift?.unpaid_break_minutes ?? 0}
+            />
+          </label>
+          <label>
+            <span>Paid Break (minutes)</span>
+            <input
+              type="number"
+              name="paid_break_minutes"
+              min="0"
+              step="1"
+              defaultValue={editingShift?.paid_break_minutes ?? 0}
+            />
+          </label>
+          <label>
+            <span>Grace Period (minutes)</span>
+            <input
+              type="number"
+              name="grace_period_in_minutes"
+              min="0"
+              step="1"
+              placeholder="Optional"
+              defaultValue={editingShift?.grace_period_in_minutes ?? ""}
+            />
+          </label>
+          <label>
+            <span>Early Out Threshold (minutes)</span>
+            <input
+              type="number"
+              name="early_out_threshold_minutes"
+              min="0"
+              step="1"
+              placeholder="Optional"
+              defaultValue={editingShift?.early_out_threshold_minutes ?? ""}
+            />
+          </label>
           <div className="swatch-field">
             <span>Shift Color*</span>
             <div className="swatches">
@@ -2233,7 +3128,19 @@ function ShiftTypes() {
                   onClick={() => setTone(item)}
                   type="button"
                 >
-                  {tone === item && <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg>}
+                  {tone === item && (
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="m5 12 4 4L19 6" />
+                    </svg>
+                  )}
                 </button>
               ))}
             </div>
@@ -2243,15 +3150,29 @@ function ShiftTypes() {
             name="status"
             options={["Active", "Inactive"]}
             placeholder="Select status"
+            defaultValue={
+              editingShift
+                ? editingShift.is_active
+                  ? "Active"
+                  : "Inactive"
+                : "Active"
+            }
             wide
           />
         </div>
         <div className="form-actions">
-          <button onClick={() => setTone("mint")} type="reset">
+          <button
+            onClick={() => {
+              setTone("mint");
+              setEditingShift(null);
+            }}
+            type="reset"
+          >
             Cancel
           </button>
           <button className="primary" type="submit">
-            <Icon file="add-employee/save.svg" /> Save Shift Type
+            <Icon file="add-employee/save.svg" />{" "}
+            {editingShift ? "Update Shift Type" : "Save Shift Type"}
           </button>
         </div>
         {saved && (
@@ -2264,7 +3185,15 @@ function ShiftTypes() {
   );
 }
 
-function PanelTitle({ title, subtitle, icon = "c1b56.svg" }: { title: string; subtitle: string; icon?: string }) {
+function PanelTitle({
+  title,
+  subtitle,
+  icon = "c1b56.svg",
+}: {
+  title: string;
+  subtitle: string;
+  icon?: string;
+}) {
   return (
     <div className="panel-title">
       <Icon file={icon} />
@@ -2303,32 +3232,90 @@ function ShiftPill({ shift }: { shift: string }) {
 }
 
 function AssignShifts() {
-  const { shift_assignments: assignments, loading, error, refresh } = useShiftAssignments();
+  const {
+    shift_assignments: assignments,
+    loading,
+    error,
+    refresh,
+  } = useShiftAssignments();
   const { shift_types } = useShiftTypes();
   const { employees } = useEmployees();
   const [employeeId, setEmployeeId] = useState("");
   const [shiftTypeId, setShiftTypeId] = useState("");
-  const [assignmentToRemove, setAssignmentToRemove] = useState<string | null>(null);
+  const [assignmentToRemove, setAssignmentToRemove] = useState<string | null>(
+    null,
+  );
   const [clearListRequested, setClearListRequested] = useState(false);
   const removeDialogRef = useRef<HTMLDialogElement>(null);
   const clearDialogRef = useRef<HTMLDialogElement>(null);
   const clearTriggerRef = useRef<HTMLButtonElement>(null);
   const removeTriggerRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
-    if (assignmentToRemove !== null && removeDialogRef.current && !removeDialogRef.current.open) removeDialogRef.current.showModal();
+    if (
+      assignmentToRemove !== null &&
+      removeDialogRef.current &&
+      !removeDialogRef.current.open
+    )
+      removeDialogRef.current.showModal();
   }, [assignmentToRemove]);
   useEffect(() => {
-    if (clearListRequested && clearDialogRef.current && !clearDialogRef.current.open) clearDialogRef.current.showModal();
+    if (
+      clearListRequested &&
+      clearDialogRef.current &&
+      !clearDialogRef.current.open
+    )
+      clearDialogRef.current.showModal();
   }, [clearListRequested]);
   const [selectedDate, setSelectedDate] = useState(() => new Date());
-  const [visibleMonth, setVisibleMonth] = useState(() => { const today = new Date(); return new Date(today.getFullYear(), today.getMonth(), 1); });
+  const [visibleMonth, setVisibleMonth] = useState(() => {
+    const today = new Date();
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  });
   const year = visibleMonth.getFullYear();
   const month = visibleMonth.getMonth();
   const offset = new Date(year, month, 1).getDay();
   const numberOfDays = new Date(year, month + 1, 0).getDate();
-  const calendarDates = Array.from({ length: Math.ceil((offset + numberOfDays) / 7) * 7 }, (_, index) => new Date(year, month, index - offset + 1));
-  const formattedDate = selectedDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const calendarDates = Array.from(
+    { length: Math.ceil((offset + numberOfDays) / 7) * 7 },
+    (_, index) => new Date(year, month, index - offset + 1),
+  );
+  const formattedDate = selectedDate.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
   const scheduleDate = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, "0")}-${String(selectedDate.getDate()).padStart(2, "0")}`;
+  const selectedShift = shift_types.find((shift) => shift.id === shiftTypeId);
+  const intervalFor = (
+    dateValue: string,
+    shift: (typeof shift_types)[number],
+  ) => {
+    const day = Date.parse(`${dateValue}T00:00:00Z`) / 60000;
+    const start = shift.start_time.split(":").map(Number);
+    const end = shift.end_time.split(":").map(Number);
+    const startMinute = day + start[0] * 60 + start[1];
+    let endMinute = day + end[0] * 60 + end[1];
+    if (shift.crosses_midnight || endMinute <= startMinute) endMinute += 1440;
+    return { start: startMinute, end: endMinute };
+  };
+  const findConflict = (
+    records: { employee: string; shift_type: string; schedule_date: string }[],
+  ) => {
+    if (!employeeId || !selectedShift) return null;
+    const candidate = intervalFor(scheduleDate, selectedShift);
+    return (
+      records.find((record) => {
+        if (record.employee !== employeeId) return false;
+        const existingShift = shift_types.find(
+          (shift) => shift.id === record.shift_type,
+        );
+        if (!existingShift) return false;
+        const existing = intervalFor(record.schedule_date, existingShift);
+        return candidate.start < existing.end && existing.start < candidate.end;
+      }) ?? null
+    );
+  };
+  const visibleConflict = findConflict(assignments);
   return (
     <div className="assign-layout sched-pane">
       <section className="card assignment-card">
@@ -2338,38 +3325,140 @@ function AssignShifts() {
           icon="dashboard/user-round-check.svg"
         />
         <div className="assign-fields">
-          <label className="sched-field"><span>Employee*</span><Dropdown aria-label="Employee" value={employeeId} onChange={e => setEmployeeId(e.target.value)}><option value="">Select employee</option>{employees.map(e => <option key={e.id} value={e.id}>{e.name} ({e.agency_employee_no})</option>)}</Dropdown></label>
           <label className="sched-field">
-            <span>Department</span>
-            <input value={employees.find(e => e.id === employeeId)?.department ?? ""} readOnly />
+            <span>Employee*</span>
+            <Dropdown
+              aria-label="Employee"
+              value={employeeId}
+              onChange={(e) => setEmployeeId(e.target.value)}
+            >
+              <option value="">Select employee</option>
+              {employees
+                .filter((e) => e.status === "active")
+                .map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.name} ({e.agency_employee_no})
+                  </option>
+                ))}
+            </Dropdown>
           </label>
           <label className="sched-field">
-            <span>Position</span>
-            <input value={employees.find(e => e.id === employeeId)?.position ?? ""} readOnly />
+            <span>Shift*</span>
+            <Dropdown
+              aria-label="Shift"
+              value={shiftTypeId}
+              onChange={(e) => setShiftTypeId(e.target.value)}
+            >
+              <option value="">Select shift</option>
+              {shift_types
+                .filter((s) => s.is_active)
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({formatShiftTime(s.start_time)}–
+                    {formatShiftTime(s.end_time)})
+                  </option>
+                ))}
+            </Dropdown>
           </label>
           <label className="sched-field">
             <span>Date*</span>
-            <input value={formattedDate} readOnly />
+            <input
+              value={formattedDate}
+              readOnly
+              aria-label="Selected schedule date"
+            />
           </label>
-          <label className="sched-field"><span>Shift*</span><Dropdown aria-label="Shift" value={shiftTypeId} onChange={e => setShiftTypeId(e.target.value)}><option value="">Select shift</option>{shift_types.filter(s => s.is_active).map(s => <option key={s.id} value={s.id}>{s.name} ({formatShiftTime(s.start_time)}–{formatShiftTime(s.end_time)})</option>)}</Dropdown></label>
-          <label className="sched-field"><span>Break Duration</span><input value={(() => { const s = shift_types.find(x => x.id === shiftTypeId); return s ? `${s.unpaid_break_minutes + s.paid_break_minutes} minutes` : ""; })()} readOnly /></label>
         </div>
         <div className="time-summary">
           <div>
             <strong>Shift Time</strong>
-            <span>{shift_types.find(s => s.id === shiftTypeId) ? `${formatShiftTime(shift_types.find(s => s.id === shiftTypeId)!.start_time)} - ${formatShiftTime(shift_types.find(s => s.id === shiftTypeId)!.end_time)}` : "Select a shift"}</span>
+            <span>
+              {shift_types.find((s) => s.id === shiftTypeId)
+                ? `${formatShiftTime(shift_types.find((s) => s.id === shiftTypeId)!.start_time)} - ${formatShiftTime(shift_types.find((s) => s.id === shiftTypeId)!.end_time)}`
+                : "Select a shift"}
+            </span>
           </div>
           <div>
             <strong>Break Time</strong>
-            <span>{(() => { const s = shift_types.find(x => x.id === shiftTypeId); return s ? `${s.unpaid_break_minutes + s.paid_break_minutes} minutes` : "—"; })()}</span>
+            <span>
+              {(() => {
+                const s = shift_types.find((x) => x.id === shiftTypeId);
+                return s
+                  ? `${s.unpaid_break_minutes + s.paid_break_minutes} minutes`
+                  : "—";
+              })()}
+            </span>
           </div>
           <div>
             <strong>Total Hours</strong>
-            <span>{shift_types.find(s => s.id === shiftTypeId) ? `${(shift_types.find(s => s.id === shiftTypeId)!.total_paid_minutes / 60).toFixed(1)} hours` : "—"}</span>
+            <span>
+              {shift_types.find((s) => s.id === shiftTypeId)
+                ? `${(shift_types.find((s) => s.id === shiftTypeId)!.total_paid_minutes / 60).toFixed(1)} hours`
+                : "—"}
+            </span>
           </div>
           <button
             className="primary"
-            onClick={async () => { if (!employeeId || !shiftTypeId) { toast.error("Select an employee and shift first."); return; } const { error } = await supabase.from("shift_assignments").insert({ employee: employeeId, shift_type: shiftTypeId, schedule_date: scheduleDate }); if (error) toast.error(`Could not assign shift: ${error.message}`); else { await refresh(); toast.success("Shift assigned."); } }}
+            onClick={async () => {
+              if (!employeeId || !shiftTypeId) {
+                toast.error("Select an employee and shift first.");
+                return;
+              }
+              const previousDate = new Date(
+                selectedDate.getFullYear(),
+                selectedDate.getMonth(),
+                selectedDate.getDate() - 1,
+              );
+              const nextDate = new Date(
+                selectedDate.getFullYear(),
+                selectedDate.getMonth(),
+                selectedDate.getDate() + 1,
+              );
+              const { data: nearbyAssignments, error: conflictLookupError } =
+                await supabase
+                  .from("shift_assignments")
+                  .select("employee, shift_type, schedule_date")
+                  .eq("employee", employeeId)
+                  .gte(
+                    "schedule_date",
+                    `${previousDate.getFullYear()}-${String(previousDate.getMonth() + 1).padStart(2, "0")}-${String(previousDate.getDate()).padStart(2, "0")}`,
+                  )
+                  .lte(
+                    "schedule_date",
+                    `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, "0")}-${String(nextDate.getDate()).padStart(2, "0")}`,
+                  );
+              if (conflictLookupError) {
+                toast.error(
+                  `Could not check schedule conflicts: ${conflictLookupError.message}`,
+                );
+                return;
+              }
+              const conflict = findConflict(nearbyAssignments ?? []);
+              if (conflict) {
+                const conflictingShift = shift_types.find(
+                  (shift) => shift.id === conflict.shift_type,
+                );
+                toast.error(
+                  `Schedule conflict: ${conflictingShift?.name ?? "Existing shift"} on ${new Date(`${conflict.schedule_date}T00:00:00`).toLocaleDateString()} overlaps this shift.`,
+                );
+                await refresh();
+                return;
+              }
+              const { error } = await supabase
+                .from("shift_assignments")
+                .insert({
+                  employee: employeeId,
+                  shift_type: shiftTypeId,
+                  schedule_date: scheduleDate,
+                });
+              if (error)
+                toast.error(`Could not assign shift: ${error.message}`);
+              else {
+                await refresh();
+                toast.success("Shift assigned.");
+              }
+            }}
+            disabled={!employeeId || !shiftTypeId}
             type="button"
           >
             ＋ Add To Schedule List
@@ -2381,29 +3470,83 @@ function AssignShifts() {
           </h3>
           <div className="assign-calendar">
             <div className="assign-calendar-header">
-              <button type="button" aria-label="Previous month" onClick={() => setVisibleMonth(new Date(year, month - 1, 1))}>‹</button>
-              <strong aria-live="polite">{visibleMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</strong>
-              <button type="button" aria-label="Next month" onClick={() => setVisibleMonth(new Date(year, month + 1, 1))}>›</button>
+              <button
+                type="button"
+                aria-label="Previous month"
+                onClick={() => setVisibleMonth(new Date(year, month - 1, 1))}
+              >
+                ‹
+              </button>
+              <strong aria-live="polite">
+                {visibleMonth.toLocaleDateString("en-US", {
+                  month: "long",
+                  year: "numeric",
+                })}
+              </strong>
+              <button
+                type="button"
+                aria-label="Next month"
+                onClick={() => setVisibleMonth(new Date(year, month + 1, 1))}
+              >
+                ›
+              </button>
             </div>
-            <div className="assign-calendar-grid" role="group" aria-label="Select a date">
-              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => <span className="assign-calendar-weekday" key={day}>{day}</span>)}
+            <div
+              className="assign-calendar-grid"
+              role="group"
+              aria-label="Select a date"
+            >
+              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
+                <span className="assign-calendar-weekday" key={day}>
+                  {day}
+                </span>
+              ))}
               {calendarDates.map((date) => {
-                const selected = date.getFullYear() === selectedDate.getFullYear() && date.getMonth() === selectedDate.getMonth() && date.getDate() === selectedDate.getDate();
-                return <button type="button" key={`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`} className={`${date.getMonth() !== month ? "outside " : ""}${selected ? "selected" : ""}`} aria-label={date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })} aria-pressed={selected} onClick={() => { setSelectedDate(date); setVisibleMonth(new Date(date.getFullYear(), date.getMonth(), 1)); }}>{date.getDate()}</button>;
+                const selected =
+                  date.getFullYear() === selectedDate.getFullYear() &&
+                  date.getMonth() === selectedDate.getMonth() &&
+                  date.getDate() === selectedDate.getDate();
+                return (
+                  <button
+                    type="button"
+                    key={`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`}
+                    className={`${date.getMonth() !== month ? "outside " : ""}${selected ? "selected" : ""}`}
+                    aria-label={date.toLocaleDateString("en-US", {
+                      weekday: "long",
+                      month: "long",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setSelectedDate(date);
+                      setVisibleMonth(
+                        new Date(date.getFullYear(), date.getMonth(), 1),
+                      );
+                    }}
+                  >
+                    {date.getDate()}
+                  </button>
+                );
               })}
             </div>
           </div>
           <div className="shift-legend">
-            <strong>Shift Legend</strong>
-            {shiftLegend.map(([name, time, color]) => (
-              <div className="legend-row" key={name}>
-                <i className={color} />
-                <span>
-                  <b>{name}</b>
-                  {time && <small>{time}</small>}
-                </span>
-              </div>
-            ))}
+            <strong>Available Shifts</strong>
+            {shift_types
+              .filter((s) => s.is_active)
+              .map((shift) => (
+                <div className="legend-row" key={shift.id}>
+                  <i style={{ backgroundColor: shift.color_code }} />
+                  <span>
+                    <b>{shift.name}</b>
+                    <small>
+                      {formatShiftTime(shift.start_time)} –{" "}
+                      {formatShiftTime(shift.end_time)}
+                    </small>
+                  </span>
+                </div>
+              ))}
           </div>
         </div>
       </section>
@@ -2412,19 +3555,35 @@ function AssignShifts() {
           <h3>
             <Icon file="sidebar/shield-user.svg" /> Schedule Conflict Check
           </h3>
-          <div className="success-banner">
-            <b>✓</b>
+          <div
+            className={`success-banner${visibleConflict ? " conflict-banner" : ""}`}
+          >
+            <b>
+              {visibleConflict ? "!" : employeeId && selectedShift ? "✓" : "i"}
+            </b>
             <span>
-              <strong>No conflict detected</strong>
+              <strong>
+                {visibleConflict
+                  ? "Schedule conflict detected"
+                  : employeeId && selectedShift
+                    ? "No overlapping shift found"
+                    : "Conflict check"}
+              </strong>
               <small>
-                This employee is available for the selected schedule.
+                {visibleConflict
+                  ? `${shift_types.find((shift) => shift.id === visibleConflict.shift_type)?.name ?? "Existing shift"} overlaps the selected shift on ${new Date(`${visibleConflict.schedule_date}T00:00:00`).toLocaleDateString()}.`
+                  : employeeId && selectedShift
+                    ? "The selected shift does not overlap this employee’s current assignments."
+                    : "Choose an employee and shift to check for overlapping assignments."}
               </small>
             </span>
           </div>
           <ul>
-            <li>Employee has no existing schedule for this date.</li>
-            <li>No approve leave on this date.</li>
-            <li>Meets rest hour requirement.</li>
+            <li>
+              Checks assignments on the selected date and adjacent dates,
+              including overnight shifts.
+            </li>
+            <li>Overlapping assignments are blocked before they are added.</li>
           </ul>
         </section>
         <section className="card schedule-list">
@@ -2438,45 +3597,175 @@ function AssignShifts() {
             <span>Shift</span>
             <span>Remove</span>
           </div>
-          <div className="assigned-rows" role="region" aria-label="Assigned schedules" tabIndex={0}>
-          {loading ? <p>Loading assignments…</p> : error ? <p role="alert">{error}</p> : assignments.map((item, index) => { const employee = employees.find(e => e.id === item.employee); const shift = shift_types.find(s => s.id === item.shift_type); return (
-            <div className="assigned-row" key={item.id}>
-              <div>
-                <strong>{employee?.name ?? "Unknown employee"}</strong>
-                <small>{employee?.agency_employee_no ?? item.employee}</small>
-              </div>
-              <span>{new Date(`${item.schedule_date}T00:00:00`).toLocaleDateString()}</span>
-              <span className="shift-pill"><strong>{shift?.name ?? "Unknown shift"}</strong><small>{shift ? `${shift.start_time} – ${shift.end_time}` : ""}</small></span>
-              <button
-                aria-label={`Remove ${item.id}`}
-                onClick={(event) => { removeTriggerRef.current = event.currentTarget; setAssignmentToRemove(item.id); }}
-                type="button"
+          <div
+            className="assigned-rows"
+            role="region"
+            aria-label="Assigned schedules"
+            tabIndex={0}
+          >
+            {loading ? (
+              <p>Loading assignments…</p>
+            ) : error ? (
+              <p role="alert">{error}</p>
+            ) : (
+              assignments.map((item, index) => {
+                const employee = employees.find((e) => e.id === item.employee);
+                const shift = shift_types.find((s) => s.id === item.shift_type);
+                return (
+                  <div className="assigned-row" key={item.id}>
+                    <div>
+                      <strong>{employee?.name ?? "Unknown employee"}</strong>
+                      <small>
+                        {employee?.agency_employee_no ?? item.employee}
+                      </small>
+                    </div>
+                    <span>
+                      {new Date(
+                        `${item.schedule_date}T00:00:00`,
+                      ).toLocaleDateString()}
+                    </span>
+                    <span className="shift-pill">
+                      <strong>{shift?.name ?? "Unknown shift"}</strong>
+                      <small>
+                        {shift ? `${shift.start_time} – ${shift.end_time}` : ""}
+                      </small>
+                    </span>
+                    <button
+                      aria-label={`Remove ${item.id}`}
+                      onClick={(event) => {
+                        removeTriggerRef.current = event.currentTarget;
+                        setAssignmentToRemove(item.id);
+                      }}
+                      type="button"
+                    >
+                      <svg
+                        className="icon"
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" />
+                      </svg>
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </div>
+          <dialog
+            className="shift-delete-dialog"
+            ref={removeDialogRef}
+            aria-labelledby="assignment-remove-title"
+            aria-describedby="assignment-remove-description"
+            onClose={() => {
+              setAssignmentToRemove(null);
+              removeTriggerRef.current?.focus();
+            }}
+          >
+            <div className="shift-delete-icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               >
-                <svg className="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" /></svg>
+                <path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" />
+              </svg>
+            </div>
+            <h2 id="assignment-remove-title">Remove schedule?</h2>
+            <p id="assignment-remove-description">
+              Remove the selected assignment scheduled for{" "}
+              {assignmentToRemove
+                ? new Date(
+                    `${assignments.find((item) => item.id === assignmentToRemove)?.schedule_date}T00:00:00`,
+                  ).toLocaleDateString()
+                : ""}
+              ?
+            </p>
+            <div className="shift-delete-actions">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => removeDialogRef.current?.close()}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="shift-delete-confirm"
+                onClick={async () => {
+                  if (assignmentToRemove !== null) {
+                    const { error } = await supabase
+                      .from("shift_assignments")
+                      .delete()
+                      .eq("id", assignmentToRemove);
+                    if (error) toast.error(error.message);
+                    else await refresh();
+                  }
+                  removeDialogRef.current?.close();
+                }}
+              >
+                Remove
               </button>
             </div>
-          ); })}
-          </div>
-          <dialog className="shift-delete-dialog" ref={removeDialogRef} aria-labelledby="assignment-remove-title" aria-describedby="assignment-remove-description" onClose={() => { setAssignmentToRemove(null); removeTriggerRef.current?.focus(); }}>
-            <div className="shift-delete-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" /></svg></div>
-            <h2 id="assignment-remove-title">Remove schedule?</h2>
-            <p id="assignment-remove-description">Remove the selected assignment scheduled for {assignmentToRemove ? new Date(`${assignments.find(item => item.id === assignmentToRemove)?.schedule_date}T00:00:00`).toLocaleDateString() : ""}?</p>
-            <div className="shift-delete-actions">
-              <button type="button" autoFocus onClick={() => removeDialogRef.current?.close()}>Cancel</button>
-              <button type="button" className="shift-delete-confirm" onClick={async () => { if (assignmentToRemove !== null) { const { error } = await supabase.from("shift_assignments").delete().eq("id", assignmentToRemove); if (error) toast.error(error.message); else await refresh(); } removeDialogRef.current?.close(); }}>Remove</button>
-            </div>
           </dialog>
-          <dialog className="shift-delete-dialog" ref={clearDialogRef} aria-labelledby="clear-schedules-title" aria-describedby="clear-schedules-description" onClose={() => { setClearListRequested(false); clearTriggerRef.current?.focus(); }}>
-            <div className="shift-delete-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" /></svg></div>
+          <dialog
+            className="shift-delete-dialog"
+            ref={clearDialogRef}
+            aria-labelledby="clear-schedules-title"
+            aria-describedby="clear-schedules-description"
+            onClose={() => {
+              setClearListRequested(false);
+              clearTriggerRef.current?.focus();
+            }}
+          >
+            <div className="shift-delete-icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" />
+              </svg>
+            </div>
             <h2 id="clear-schedules-title">Clear schedule list?</h2>
-            <p id="clear-schedules-description">Are you sure you want to remove all {assignments.length} assignments?</p>
+            <p id="clear-schedules-description">
+              Are you sure you want to remove all {assignments.length}{" "}
+              assignments?
+            </p>
             <div className="shift-delete-actions">
-              <button type="button" autoFocus onClick={() => clearDialogRef.current?.close()}>Cancel</button>
-              <button type="button" className="shift-delete-confirm" onClick={() => clearDialogRef.current?.close()}>Close</button>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => clearDialogRef.current?.close()}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="shift-delete-confirm"
+                onClick={() => clearDialogRef.current?.close()}
+              >
+                Close
+              </button>
             </div>
           </dialog>
           <div className="list-actions">
-            <button ref={clearTriggerRef} onClick={() => setClearListRequested(true)} disabled={assignments.length === 0} type="button">
+            <button
+              ref={clearTriggerRef}
+              onClick={() => setClearListRequested(true)}
+              disabled={assignments.length === 0}
+              type="button"
+            >
               Clear List
             </button>
             <button className="primary" type="button">
@@ -2770,74 +4059,396 @@ function ScheduleReport() {
   const { employees } = useEmployees();
   const [selectedSlice, setSelectedSlice] = useState<string | null>(null);
   const [hoveredSlice, setHoveredSlice] = useState<string | null>(null);
-  const [selectedDepartmentBar, setSelectedDepartmentBar] = useState<string | null>(null);
-  const [hoveredDepartmentBar, setHoveredDepartmentBar] = useState<string | null>(null);
+  const [selectedDepartmentBar, setSelectedDepartmentBar] = useState<
+    string | null
+  >(null);
+  const [hoveredDepartmentBar, setHoveredDepartmentBar] = useState<
+    string | null
+  >(null);
   const activeDepartmentBar = hoveredDepartmentBar ?? selectedDepartmentBar;
-  const slices = [{ label: "Morning", count: 40, color: "#20ad72", offset: 0 }, { label: "Afternoon", count: 30, color: "#609cf6", offset: 40 }, { label: "Night", count: 20, color: "#9661ed", offset: 70 }, { label: "Rest Day", count: 10, color: "#c3cbd0", offset: 90 }];
+  const slices = [
+    { label: "Morning", count: 40, color: "#20ad72", offset: 0 },
+    { label: "Afternoon", count: 30, color: "#609cf6", offset: 40 },
+    { label: "Night", count: 20, color: "#9661ed", offset: 70 },
+    { label: "Rest Day", count: 10, color: "#c3cbd0", offset: 90 },
+  ];
   const activeSlice = hoveredSlice ?? selectedSlice;
-  const toggleSlice = (label: string) => setSelectedSlice((current) => current === label ? null : label);
+  const toggleSlice = (label: string) =>
+    setSelectedSlice((current) => (current === label ? null : label));
   const [department, setDepartment] = useState("");
   const [shift, setShift] = useState("");
   const [search, setSearch] = useState("");
-  const departments = [...new Set([...employees.map((employee) => employee.department), "Sample Department A", "Sample Department B"])].sort();
+  const departments = [
+    ...new Set([
+      ...employees.map((employee) => employee.department),
+      "Sample Department A",
+      "Sample Department B",
+    ]),
+  ].sort();
   const previewRows = Array.from({ length: 8 }, (_, index) => ({
     employee: `Sample Employee ${index + 1}`,
     department: `Sample Department ${index % 2 === 0 ? "A" : "B"}`,
     shift: ["Morning Shift", "Afternoon Shift", "Night Shift"][index % 3],
     date: `Sample Day ${Math.floor(index / 3) + 1}`,
-  })).filter((row) => (!department || row.department === department) && (!shift || row.shift === shift) && row.employee.toLowerCase().includes(search.trim().toLowerCase()));
+  })).filter(
+    (row) =>
+      (!department || row.department === department) &&
+      (!shift || row.shift === shift) &&
+      row.employee.toLowerCase().includes(search.trim().toLowerCase()),
+  );
   const now = new Date();
-  const localDate = (value: Date) => `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
-  const [start, setStart] = useState(() => localDate(new Date(now.getFullYear(), now.getMonth(), 1)));
+  const localDate = (value: Date) =>
+    `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+  const [start, setStart] = useState(() =>
+    localDate(new Date(now.getFullYear(), now.getMonth(), 1)),
+  );
   const [end, setEnd] = useState(() => localDate(now));
   const [rangeOpen, setRangeOpen] = useState(false);
-  const [generatedRange, setGeneratedRange] = useState<{ start: string; end: string } | null>(null);
+  const [generatedRange, setGeneratedRange] = useState<{
+    start: string;
+    end: string;
+  } | null>(null);
   const formatRangeDate = (value: string) => {
     if (!value) return "Select date";
     const [year, month, day] = value.split("-").map(Number);
-    return new Date(year, month - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    return new Date(year, month - 1, day).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
   };
   return (
     <div className="report-page">
       <section className="card report-header">
-        <PanelTitle title="Schedule Reports" subtitle="View reports on employee schedules, staffing, and shift distribution." />
-        <div className="report-actions"><div className="report-range">
-          <button type="button" className="report-range-trigger" aria-expanded={rangeOpen} aria-controls="report-range-fields" onClick={() => setRangeOpen((open) => !open)}>
-            <Icon file="sidebar/calendar-days.svg" />
-            <span>{formatRangeDate(start)} – {formatRangeDate(end)}</span>
-            <svg className="report-range-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+        <PanelTitle
+          title="Schedule Reports"
+          subtitle="View reports on employee schedules, staffing, and shift distribution."
+        />
+        <div className="report-actions">
+          <div className="report-range">
+            <button
+              type="button"
+              className="report-range-trigger"
+              aria-expanded={rangeOpen}
+              aria-controls="report-range-fields"
+              onClick={() => setRangeOpen((open) => !open)}
+            >
+              <Icon file="sidebar/calendar-days.svg" />
+              <span>
+                {formatRangeDate(start)} – {formatRangeDate(end)}
+              </span>
+              <svg
+                className="report-range-chevron"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            {rangeOpen && (
+              <div className="report-dates" id="report-range-fields">
+                <DatePicker
+                  name="report-start"
+                  label="From"
+                  defaultValue={start}
+                  onValueChange={setStart}
+                />
+                <DatePicker
+                  name="report-end"
+                  label="To"
+                  defaultValue={end}
+                  onValueChange={setEnd}
+                />
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            className="primary report-generate"
+            disabled={!start || !end || start > end}
+            onClick={() => {
+              setGeneratedRange({ start, end });
+              setRangeOpen(false);
+            }}
+          >
+            ✓ &nbsp; Generate Report
           </button>
-          {rangeOpen && <div className="report-dates" id="report-range-fields">
-            <DatePicker name="report-start" label="From" defaultValue={start} onValueChange={setStart} />
-            <DatePicker name="report-end" label="To" defaultValue={end} onValueChange={setEnd} />
-          </div>}
-        </div><button type="button" className="primary report-generate" disabled={!start || !end || start > end} onClick={() => { setGeneratedRange({ start, end }); setRangeOpen(false); }}>✓ &nbsp; Generate Report</button></div>
+        </div>
       </section>
-      {start && end && start > end && <div className="report-notice" role="alert">The start date must be on or before the end date.</div>}
-      {generatedRange && <div className="report-generated" role="status">Selected report period: {formatRangeDate(generatedRange.start)} – {formatRangeDate(generatedRange.end)}</div>}
-      <div className="report-notice" role="status">Charts and table show sample data for preview only. Schedule records are not yet connected.</div>
-      <StatCards interactive stats={[
-        ["Employees Scheduled", "—", "sidebar/users-round.svg", ""],
-        ["Departments Scheduled", "—", "sidebar/users-round.svg", ""],
-        ["Scheduled Hours", "—", "schedule-management/clock.svg", ""],
-        ["Average Staff per Day", "—", "sidebar/calendar-days.svg", ""],
-      ]} />
+      {start && end && start > end && (
+        <div className="report-notice" role="alert">
+          The start date must be on or before the end date.
+        </div>
+      )}
+      {generatedRange && (
+        <div className="report-generated" role="status">
+          Selected report period: {formatRangeDate(generatedRange.start)} –{" "}
+          {formatRangeDate(generatedRange.end)}
+        </div>
+      )}
+      <div className="report-notice" role="status">
+        Charts and table show sample data for preview only. Schedule records are
+        not yet connected.
+      </div>
+      <StatCards
+        interactive
+        stats={[
+          ["Employees Scheduled", "—", "sidebar/users-round.svg", ""],
+          ["Departments Scheduled", "—", "sidebar/users-round.svg", ""],
+          ["Scheduled Hours", "—", "schedule-management/clock.svg", ""],
+          ["Average Staff per Day", "—", "sidebar/calendar-days.svg", ""],
+        ]}
+      />
       <div className="report-charts">
-        <section className="card report-chart"><h2>Shift Distribution <small>Sample preview</small></h2><div className="report-chart-empty"><div className="report-donut-interactive"><svg viewBox="0 0 120 120" aria-label="Sample shift distribution">{slices.map(({ label, count, color, offset }) => <circle key={label} className={`report-donut-segment${activeSlice === label ? " is-active" : ""}${activeSlice && activeSlice !== label ? " is-muted" : ""}`} cx="60" cy="60" r="45" fill="none" stroke={color} strokeWidth="20" pathLength="100" strokeDasharray={`${count} ${100 - count}`} strokeDashoffset={-offset} transform="rotate(-90 60 60)" role="button" tabIndex={0} aria-label={`${label}: ${count} sample shifts`} aria-pressed={selectedSlice === label} onPointerEnter={() => setHoveredSlice(label)} onPointerLeave={() => setHoveredSlice(null)} onFocus={() => setHoveredSlice(label)} onBlur={() => setHoveredSlice(null)} onClick={() => toggleSlice(label)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleSlice(label); } }} />)}</svg><span className="report-donut-center"><strong>{activeSlice ? slices.find((item) => item.label === activeSlice)?.count : 100}</strong><small>{activeSlice ?? "Sample shifts"}</small></span></div><div className="report-legend">{slices.map(({ label, count, color }) => <button type="button" key={label} className={`report-legend-button${activeSlice === label ? " is-active" : ""}`} aria-pressed={selectedSlice === label} onPointerEnter={() => setHoveredSlice(label)} onPointerLeave={() => setHoveredSlice(null)} onFocus={() => setHoveredSlice(label)} onBlur={() => setHoveredSlice(null)} onClick={() => toggleSlice(label)}><i style={{ background: color }} /><span>{label}</span><strong>{count}</strong></button>)}</div></div></section>
-        <section className="card report-chart"><h2>Staff per Department <small>Sample preview</small></h2><div className="report-chart-empty report-bars report-bars-sample">{[["Medical", 30], ["Admin", 24], ["Clinical", 18], ["Support", 14], ["HR", 10]].map(([label, value], index) => { const name = String(label); return <button type="button" className={`report-bar-column${activeDepartmentBar === name ? " is-active" : ""}${activeDepartmentBar && activeDepartmentBar !== name ? " is-muted" : ""}`} key={name} aria-label={`${name}: ${value} sample staff`} aria-pressed={selectedDepartmentBar === name} onPointerEnter={() => setHoveredDepartmentBar(name)} onPointerLeave={() => setHoveredDepartmentBar(null)} onFocus={() => setHoveredDepartmentBar(name)} onBlur={() => setHoveredDepartmentBar(null)} onClick={() => setSelectedDepartmentBar((current) => current === name ? null : name)}><strong>{value}</strong><span className="report-bar" style={{ height: `${Number(value) * 3}px`, background: ["#53c990", "#92d9b7", "#609cf6", "#9661ed", "#bba3ee"][index] }} /><span className="report-bar-label">{label}</span></button>; })}</div></section>
+        <section className="card report-chart">
+          <h2>
+            Shift Distribution <small>Sample preview</small>
+          </h2>
+          <div className="report-chart-empty">
+            <div className="report-donut-interactive">
+              <svg viewBox="0 0 120 120" aria-label="Sample shift distribution">
+                {slices.map(({ label, count, color, offset }) => (
+                  <circle
+                    key={label}
+                    className={`report-donut-segment${activeSlice === label ? " is-active" : ""}${activeSlice && activeSlice !== label ? " is-muted" : ""}`}
+                    cx="60"
+                    cy="60"
+                    r="45"
+                    fill="none"
+                    stroke={color}
+                    strokeWidth="20"
+                    pathLength="100"
+                    strokeDasharray={`${count} ${100 - count}`}
+                    strokeDashoffset={-offset}
+                    transform="rotate(-90 60 60)"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${label}: ${count} sample shifts`}
+                    aria-pressed={selectedSlice === label}
+                    onPointerEnter={() => setHoveredSlice(label)}
+                    onPointerLeave={() => setHoveredSlice(null)}
+                    onFocus={() => setHoveredSlice(label)}
+                    onBlur={() => setHoveredSlice(null)}
+                    onClick={() => toggleSlice(label)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        toggleSlice(label);
+                      }
+                    }}
+                  />
+                ))}
+              </svg>
+              <span className="report-donut-center">
+                <strong>
+                  {activeSlice
+                    ? slices.find((item) => item.label === activeSlice)?.count
+                    : 100}
+                </strong>
+                <small>{activeSlice ?? "Sample shifts"}</small>
+              </span>
+            </div>
+            <div className="report-legend">
+              {slices.map(({ label, count, color }) => (
+                <button
+                  type="button"
+                  key={label}
+                  className={`report-legend-button${activeSlice === label ? " is-active" : ""}`}
+                  aria-pressed={selectedSlice === label}
+                  onPointerEnter={() => setHoveredSlice(label)}
+                  onPointerLeave={() => setHoveredSlice(null)}
+                  onFocus={() => setHoveredSlice(label)}
+                  onBlur={() => setHoveredSlice(null)}
+                  onClick={() => toggleSlice(label)}
+                >
+                  <i style={{ background: color }} />
+                  <span>{label}</span>
+                  <strong>{count}</strong>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+        <section className="card report-chart">
+          <h2>
+            Staff per Department <small>Sample preview</small>
+          </h2>
+          <div className="report-chart-empty report-bars report-bars-sample">
+            {[
+              ["Medical", 30],
+              ["Admin", 24],
+              ["Clinical", 18],
+              ["Support", 14],
+              ["HR", 10],
+            ].map(([label, value], index) => {
+              const name = String(label);
+              return (
+                <button
+                  type="button"
+                  className={`report-bar-column${activeDepartmentBar === name ? " is-active" : ""}${activeDepartmentBar && activeDepartmentBar !== name ? " is-muted" : ""}`}
+                  key={name}
+                  aria-label={`${name}: ${value} sample staff`}
+                  aria-pressed={selectedDepartmentBar === name}
+                  onPointerEnter={() => setHoveredDepartmentBar(name)}
+                  onPointerLeave={() => setHoveredDepartmentBar(null)}
+                  onFocus={() => setHoveredDepartmentBar(name)}
+                  onBlur={() => setHoveredDepartmentBar(null)}
+                  onClick={() =>
+                    setSelectedDepartmentBar((current) =>
+                      current === name ? null : name,
+                    )
+                  }
+                >
+                  <strong>{value}</strong>
+                  <span
+                    className="report-bar"
+                    style={{
+                      height: `${Number(value) * 3}px`,
+                      background: [
+                        "#53c990",
+                        "#92d9b7",
+                        "#609cf6",
+                        "#9661ed",
+                        "#bba3ee",
+                      ][index],
+                    }}
+                  />
+                  <span className="report-bar-label">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       </div>
       <section className="card report-detail">
         <div className="report-detail-header">
-          <PanelTitle title="Detailed Schedule Report" subtitle="Sample preview — not actual schedule records." />
+          <PanelTitle
+            title="Detailed Schedule Report"
+            subtitle="Sample preview — not actual schedule records."
+          />
           <div className="report-detail-controls">
-            <div className="report-department-filter"><Dropdown aria-label="Filter by department" value={department} onChange={(event) => setDepartment(event.target.value)}><option value="">All Departments</option>{departments.map((item) => <option key={item} value={item}>{item}</option>)}</Dropdown></div>
-            <Dropdown aria-label="Filter by shift" value={shift} onChange={(event) => setShift(event.target.value)}><option value="">All Shifts</option>{initialShifts.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}</Dropdown>
-            <SearchInput placeholder="Search employee..." value={search} onValueChange={setSearch} />
-            <button type="button" className="report-export report-export-pdf" disabled title="Available when schedule records are connected"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M12 11v6m-3-3 3 3 3-3" /></svg>Export PDF</button>
-            <button type="button" className="primary report-export" disabled title="Available when schedule records are connected"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 11l4 6m0-6-4 6M15 11h2m-2 3h2m-2 3h2" /></svg>Export Excel</button>
+            <div className="report-department-filter">
+              <Dropdown
+                aria-label="Filter by department"
+                value={department}
+                onChange={(event) => setDepartment(event.target.value)}
+              >
+                <option value="">All Departments</option>
+                {departments.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </Dropdown>
+            </div>
+            <Dropdown
+              aria-label="Filter by shift"
+              value={shift}
+              onChange={(event) => setShift(event.target.value)}
+            >
+              <option value="">All Shifts</option>
+              {initialShifts.map((item) => (
+                <option key={item.id} value={item.name}>
+                  {item.name}
+                </option>
+              ))}
+            </Dropdown>
+            <SearchInput
+              placeholder="Search employee..."
+              value={search}
+              onValueChange={setSearch}
+            />
+            <button
+              type="button"
+              className="report-export report-export-pdf"
+              disabled
+              title="Available when schedule records are connected"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <path d="M14 2v6h6M12 11v6m-3-3 3 3 3-3" />
+              </svg>
+              Export PDF
+            </button>
+            <button
+              type="button"
+              className="primary report-export"
+              disabled
+              title="Available when schedule records are connected"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <path d="M14 2v6h6M8 11l4 6m0-6-4 6M15 11h2m-2 3h2m-2 3h2" />
+              </svg>
+              Export Excel
+            </button>
           </div>
         </div>
-        <div className="table-scroll report-table-scroll" role="region" aria-label="Detailed schedule report table" tabIndex={0}><table><thead><tr>{["#", "Employee", "Department", "Shift", "Date", "Hours"].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead><tbody>{previewRows.length ? previewRows.map((row, index) => <tr key={row.employee}><td>{index + 1}</td><td>{row.employee}</td><td>{row.department}</td><td><span className={`report-shift report-shift-${row.shift.split(" ")[0].toLowerCase()}`}>{row.shift.replace(" Shift", "")}</span></td><td>{row.date}</td><td>8 hrs</td></tr>) : <tr><td colSpan={6} className="report-empty">No sample rows match the selected filters.</td></tr>}</tbody></table></div>
+        <div
+          className="table-scroll report-table-scroll"
+          role="region"
+          aria-label="Detailed schedule report table"
+          tabIndex={0}
+        >
+          <table>
+            <thead>
+              <tr>
+                {["#", "Employee", "Department", "Shift", "Date", "Hours"].map(
+                  (heading) => (
+                    <th key={heading}>{heading}</th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {previewRows.length ? (
+                previewRows.map((row, index) => (
+                  <tr key={row.employee}>
+                    <td>{index + 1}</td>
+                    <td>{row.employee}</td>
+                    <td>{row.department}</td>
+                    <td>
+                      <span
+                        className={`report-shift report-shift-${row.shift.split(" ")[0].toLowerCase()}`}
+                      >
+                        {row.shift.replace(" Shift", "")}
+                      </span>
+                    </td>
+                    <td>{row.date}</td>
+                    <td>8 hrs</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} className="report-empty">
+                    No sample rows match the selected filters.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
   );
@@ -2929,7 +4540,9 @@ function SettingsPage({
   const [savingEmail, setSavingEmail] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ""));
+    supabase.auth
+      .getUser()
+      .then(({ data }) => setEmail(data.user?.email ?? ""));
   }, []);
 
   const me = profiles.find((profile) => profile.email === email);
@@ -2944,7 +4557,7 @@ function SettingsPage({
   ];
 
   //for backend:
-  //the admin table shows the email from the 
+  //the admin table shows the email from the
   // profiles table, needed backend change like a trigger that syncs it
 
   const changeEmail = async (event: FormEvent<HTMLFormElement>) => {
@@ -3207,51 +4820,57 @@ export default function App() {
   return (
     <EmployeesProvider>
       <ProfilesProvider>
-       <TypesProvider><SchedulesProvider>
-        <div className="app">
-          <Toaster position="bottom-right" />
-          <Header isAdmin={isAdmin} />
-          <div className="portal-body">
-            <Sidebar page={page === "password" ? "settings" : page} setPage={navigate} isAdmin={isAdmin} />
-            <main>
-              {page === "dashboard" && <DashboardPage />}
-              {page === "employees" && (
-                <EmployeeRecordsPage
-                  key={detailEmployee ?? "employees"}
-                  initialSelected={detailEmployee}
+        <TypesProvider>
+          <SchedulesProvider>
+            <div className="app">
+              <Toaster position="bottom-right" />
+              <Header isAdmin={isAdmin} />
+              <div className="portal-body">
+                <Sidebar
+                  page={page === "password" ? "settings" : page}
+                  setPage={navigate}
+                  isAdmin={isAdmin}
                 />
-              )}
+                <main>
+                  {page === "dashboard" && <DashboardPage />}
+                  {page === "employees" && (
+                    <EmployeeRecordsPage
+                      key={detailEmployee ?? "employees"}
+                      initialSelected={detailEmployee}
+                    />
+                  )}
 
-              {page === "add" && (
-                <AddEmployee onClose={() => navigate("dashboard")} />
-              )}
-              {page === "schedule" && <SchedulePage />}
-              {page === "history" && (
-                <HistoryPage
-                  onView={(id) => {
-                    setDetailEmployee(id);
-                    navigate("employees");
-                  }}
-                />
-              )}
-              {page === "documents" && <DocumentsPage />}
-              {page === "settings" && (
-                <SettingsPage isAdmin={isAdmin} onNavigate={navigate} />
-              )}
-              {page === "password" && (
-                <ChangePasswordPage onBack={() => navigate("settings")} />
-              )}
-              {page === "admin" && isAdmin && (
-                <AdminPage
-                  key={detailEmployee ?? "employees"}
-                  initialSelected={detailEmployee}
-                />
-              )}
-            </main>
-          </div>
-          <Footer />
-        </div>
-       </SchedulesProvider></TypesProvider>
+                  {page === "add" && (
+                    <AddEmployee onClose={() => navigate("dashboard")} />
+                  )}
+                  {page === "schedule" && <SchedulePage />}
+                  {page === "history" && (
+                    <HistoryPage
+                      onView={(id) => {
+                        setDetailEmployee(id);
+                        navigate("employees");
+                      }}
+                    />
+                  )}
+                  {page === "documents" && <DocumentsPage />}
+                  {page === "settings" && (
+                    <SettingsPage isAdmin={isAdmin} onNavigate={navigate} />
+                  )}
+                  {page === "password" && (
+                    <ChangePasswordPage onBack={() => navigate("settings")} />
+                  )}
+                  {page === "admin" && isAdmin && (
+                    <AdminPage
+                      key={detailEmployee ?? "employees"}
+                      initialSelected={detailEmployee}
+                    />
+                  )}
+                </main>
+              </div>
+              <Footer />
+            </div>
+          </SchedulesProvider>
+        </TypesProvider>
       </ProfilesProvider>
     </EmployeesProvider>
   );
