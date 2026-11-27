@@ -2798,3 +2798,63 @@ deprecated but we can remove, please remove if you can thanks :) */
   opacity: .55; 
   cursor: not-allowed; 
 }
+
+.detail-actions .back-button.danger {
+  color: #b91c1c;
+  border-color: #b91c1c;
+}
+.detail-actions .back-button.danger:hover:not(:disabled) {
+  background: #fee2e2;
+}
+.office-actions {
+  align-items: center;
+}
+.office-actions select {
+  height: 31px;
+  padding: 0 10px;
+  color: #333;
+  background: #fff;
+  border: 1px solid #e6e6e6;
+  border-radius: 5px;
+  font-size: 11px;
+}
+.pos-actions {
+  display: flex;
+  gap: 6px;
+}
+.pos-actions button {
+  padding: 4px 10px;
+  color: #0f5b3c;
+  background: #fff;
+  border: 1px solid #0f5b3c;
+  border-radius: 4px;
+  font: 10px "Inter:Medium";
+}
+.pos-actions button:hover:not(:disabled) {
+  background: #e8f5f0;
+}
+.pos-actions button.danger {
+  color: #b91c1c;
+  border-color: #b91c1c;
+}
+.pos-actions button.danger:hover:not(:disabled) {
+  background: #fee2e2;
+}
+.pos-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.detail-person > .detail-actions {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  justify-content: end;
+  align-items: center;
+  gap: 8px;
+}
+.detail-actions .back-button {
+  grid-column: auto;
+}
+.detail-actions .back-button:nth-last-child(3) {
+  grid-column: 1 / -1;
+  justify-self: end;
+}

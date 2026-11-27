@@ -17,6 +17,7 @@ export type Employee = {
   status: string;
   email: string | null;
   mobile: string | null;
+  position_id: string | null;
 };
 
 type Row = {
@@ -31,6 +32,7 @@ type Row = {
   updated_at: string;
   position_title: string | null;
   office_name: string | null;
+  position_id: string | null;
 };
 
 const toEmployee = (r: Row): Employee => ({
@@ -42,6 +44,7 @@ const toEmployee = (r: Row): Employee => ({
   status: r.employee_status,
   email: r.email,
   mobile: r.mobile_no,
+  position_id: r.position_id,
 });
 
 type Ctx = {

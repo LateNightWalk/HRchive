@@ -17,6 +17,11 @@ import {
   type Office,
   OfficesProvider,
 } from "@/backend/OfficesContext";
+import {
+  usePositions,
+  type Position,
+  PositionsProvider,
+} from "@/backend/PositionsContext";
 
 const A = "/assets";
 
@@ -34,7 +39,7 @@ type ScheduleTab =
   // "calendar" | "shifts" | "assign" | "requests" | "history" | "report"; Deprecated requests tab
   "calendar" | "shifts" | "assign" | "history" | "report";
 
-type RecordsTab = "employees" | "offices";
+type RecordsTab = "employees" | "offices" | "positions";
 
 type Tone = "mint" | "blue" | "purple" | "yellow" | "red" | "gray";
 
@@ -187,6 +192,7 @@ const scheduleTabs: { id: ScheduleTab; label: string; icon: string }[] = [
 const recordsTabs: { id: RecordsTab; label: string; icon: string }[] = [
   { id: "employees", label: "Employees", icon: "11617.svg" },
   { id: "offices", label: "Offices", icon: "team-svgrepo-com.svg" },
+  { id: "positions", label: "Positions", icon: "ac5b0.svg" },
 ];
 
 const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -889,12 +895,13 @@ function OfficeDetails({
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const formId = "office-edit-form";
 
   const live = offices ?? [];
   const officeList = live.length ? live : MOCK_OFFICES;
 
-  // An office can't be its own parent, or a child of one of its sub-offices.
+  // office cant be its own parent or child of one of its own sub office
   const blocked = new Set<string>([String(office.code)]);
   let grew = true;
   while (grew) {
@@ -927,6 +934,43 @@ function OfficeDetails({
     ["Certificate.pdf", "Mar 28, 2025"],
   ];
 
+    const subOffices = officeList.filter(
+    (item) => String(item.parent_office_code ?? "") === String(office.code),
+  );
+
+  async function remove() {
+    if (subOffices.length > 0) {
+      setError(
+        `Can't delete ${office.name}: it has ${subOffices.length} sub-office(s). Delete or move them first.`,
+      );
+      return;
+    }
+    if (!window.confirm(`Delete ${office.name}? This cannot be undone.`)) return;
+
+    setError(null);
+    setDeleting(true);
+    const { data, error: deleteError } = await supabase
+      .from("offices")
+      .delete()
+      .eq("id", office.id)
+      .select("id");
+    setDeleting(false);
+
+    if (deleteError) {
+      console.error(deleteError.code, deleteError.message);
+      setError(deleteError.message);
+      return;
+    }
+    if (!data?.length) {
+      setError(
+        "Nothing was deleted. You may not have permission, or the record no longer exists.",
+      );
+      return;
+    }
+    await refresh();
+    onBack();
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -934,7 +978,8 @@ function OfficeDetails({
     setError(null);
     setSaving(true);
 
-    // NOTE: confirm these column names with the backend.
+    // for backend
+    // confirm column names thx
     const { data, error: updateError } = await supabase
       .from("offices")
       .update({
@@ -1006,6 +1051,14 @@ function OfficeDetails({
               </button>
               <button className="back-button" onClick={() => setEditing(true)} type="button">
                 Edit
+              </button>
+              <button
+                className="back-button danger"
+                disabled={deleting}
+                onClick={remove}
+                type="button"
+              >
+                {deleting ? "Deleting..." : "Delete"}
               </button>
             </>
           )}
@@ -1096,13 +1149,20 @@ function OfficeDetails({
             )}
           </>
         ) : (
-          info.map(([icon, label, value]) => (
-            <div key={label}>
-              <Icon file={icon} />
-              <b>{label}</b>
-              <span>{value}</span>
-            </div>
-          ))
+          <>
+            {info.map(([icon, label, value]) => (
+              <div key={label}>
+                <Icon file={icon} />
+                <b>{label}</b>
+                <span>{value}</span>
+              </div>
+            ))}
+            {error && (
+              <p role="alert" className="edit-error">
+                {error}
+              </p>
+            )}
+          </>
         )}
       </div>
       <div className="linked-title">
@@ -1333,6 +1393,8 @@ function EmployeeDetails({
   const { refresh } = useEmployees();
   const { offices } = useOffices();
   const enums = useEnums();
+  const { positions } = usePositions();
+  const [deleting, setDeleting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1343,6 +1405,17 @@ function EmployeeDetails({
   const currentOfficeCode = String(
     officeList.find((item) => item.name === employee.office_name)?.code ?? "",
   );
+  
+  const [selOffice, setSelOffice] = useState(currentOfficeCode);
+  const selOfficeId = officeList.find(
+    (item) => String(item.code) === selOffice,
+  )?.id;
+  const positionOptions = positions.filter(
+    (p) =>
+      p.office_id === selOfficeId &&
+      (p.is_active || p.id === employee.position_id),
+  );
+
   const statusOptions = Array.from(
     new Set([employee.status, ...(enums.employee_status_type ?? [])]),
   );
@@ -1375,7 +1448,7 @@ function EmployeeDetails({
       .update({
         mobile: text(form.get("mobile")),
         email: text(form.get("email")),
-        position: text(form.get("position")),
+        position_id: text(form.get("position_id")),
         employee_status: text(form.get("employee_status")),
         ...(officeCode ? { office_code: officeCode } : {}),
       })
@@ -1398,6 +1471,38 @@ function EmployeeDetails({
 
     await refresh();
     setEditing(false);
+  }
+
+  async function remove() {
+    if (
+      !window.confirm(
+        `Delete ${employee.name} (${employee.agency_employee_no})? This cannot be undone.`,
+      )
+    )
+      return;
+
+    setError(null);
+    setDeleting(true);
+    const { data, error: deleteError } = await supabase
+      .from("employees")
+      .delete()
+      .eq("id", employee.id)
+      .select("id");
+    setDeleting(false);
+
+    if (deleteError) {
+      console.error(deleteError.code, deleteError.message);
+      setError(deleteError.message);
+      return;
+    }
+    if (!data?.length) {
+      setError(
+        "Nothing was deleted. You may not have permission, or the record no longer exists.",
+      );
+      return;
+    }
+    await refresh();
+    onBack();
   }
 
   return (
@@ -1444,8 +1549,15 @@ function EmployeeDetails({
               <button className="back-button" onClick={onBack} type="button">
                 ‹ Back to list
               </button>
-              <button className="back-button" onClick={() => setEditing(true)} type="button">
+              <button className="back-button" onClick={() => {
+                  setSelOffice(currentOfficeCode);
+                  setEditing(true);
+                }}
+              type="button">
                 Edit
+              </button>
+              <button className="back-button danger" disabled={deleting} onClick={remove} type="button">
+                {deleting ? "Deleting..." : "Delete"}
               </button>
             </>
           )}
@@ -1483,7 +1595,8 @@ function EmployeeDetails({
               <b>Office</b>
               <select
                 aria-label="Office"
-                defaultValue={currentOfficeCode}
+                value={selOffice}
+                onChange={(event) => setSelOffice(event.target.value)}
                 form={formId}
                 name="office_code"
               >
@@ -1498,13 +1611,28 @@ function EmployeeDetails({
             <div>
               <Icon file="8bd69.svg" />
               <b>Position</b>
-              <input
+              <select
                 aria-label="Position"
-                defaultValue={employee.position ?? ""}
+                key={selOffice}
+                defaultValue={
+                  positionOptions.some((p) => p.id === employee.position_id)
+                    ? (employee.position_id ?? "")
+                    : ""
+                }
+                disabled={!selOffice}
                 form={formId}
-                name="position"
-                placeholder="Enter position"
-              />
+                name="position_id"
+              >
+                <option value="">
+                  {selOffice ? "Select position" : "Select an office first"}
+                </option>
+                {positionOptions.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title}
+                    {p.is_active ? "" : " (inactive)"}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <Icon file="5c01a.svg" />
@@ -1529,13 +1657,20 @@ function EmployeeDetails({
             )}
           </>
         ) : (
-          info.map(([icon, label, value]) => (
-            <div key={label}>
-              <Icon file={icon} />
-              <b>{label}</b>
-              <span>{value}</span>
-            </div>
-          ))
+          <>
+            {info.map(([icon, label, value]) => (
+              <div key={label}>
+                <Icon file={icon} />
+                <b>{label}</b>
+                <span>{value}</span>
+              </div>
+            ))}
+            {error && (
+              <p role="alert" className="edit-error">
+                {error}
+              </p>
+            )}
+          </>
         )}
       </div>
       <div className="linked-title">
@@ -1613,6 +1748,7 @@ function RecordsTabPage({
         />
       )}
       {tab === "offices" && <OfficesRecordsPage />}
+      {tab === "positions" && <PositionsRecordsPage />}
     </div>
   );
 }
@@ -1711,18 +1847,319 @@ function OfficesRecordsPage() {
   );
 }
 
+function PositionForm({
+  position,
+  onClose,
+}: {
+  position: Position | null;
+  onClose: () => void;
+}) {
+  const { refresh } = usePositions();
+  const { offices } = useOffices();
+  const officeList = offices ?? [];
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const title = text(form.get("title"));
+    const grade = num(form.get("salary_grade"));
+
+    if (!title) {
+      setError("Position title is required.");
+      return;
+    }
+    if (grade !== null && (!Number.isInteger(grade) || grade < 1 || grade > 33)) {
+      setError("Salary grade must be a whole number from 1 to 33.");
+      return;
+    }
+
+    const values = {
+      item_number: text(form.get("item_number")),
+      title,
+      salary_grade: grade,
+      office_id: text(form.get("office_id")),
+      is_active: form.get("is_active") === "true",
+    };
+
+    setError(null);
+    setSaving(true);
+    const { data, error: saveError } = position
+      ? await supabase
+          .from("positions")
+          .update({ ...values, updated_at: new Date().toISOString() })
+          .eq("id", position.id)
+          .select("id")
+      : await supabase.from("positions").insert(values).select("id");
+    setSaving(false);
+
+    if (saveError) {
+      console.error(saveError.code, saveError.message);
+      setError(
+        saveError.code === "23505"
+          ? "That item number is already used by another position."
+          : saveError.message,
+      );
+      return;
+    }
+    if (!data?.length) {
+      setError("Nothing was saved. You may not have permission.");
+      return;
+    }
+    await refresh();
+    onClose();
+  }
+
+  return (
+    <form className="employee-form card office-add-form" onSubmit={submit}>
+      <FormSection
+        title={position ? "Edit Position" : "Add Position"}
+        icon="ac5b0.svg"
+      >
+        <Field
+          name="title"
+          label="Position Title*"
+          placeholder="e.g. Head of Accounting"
+          defaultValue={position?.title}
+          wide
+        />
+        <Field
+          name="item_number"
+          label="Item Number"
+          placeholder="Enter item number"
+          defaultValue={position?.item_number ?? ""}
+        />
+        <Field
+          name="salary_grade"
+          label="Salary Grade (1-33)"
+          placeholder="e.g. 11"
+          type="number"
+          defaultValue={position?.salary_grade?.toString() ?? ""}
+        />
+        <label>
+          <span>Status*</span>
+          <select
+            name="is_active"
+            defaultValue={position?.is_active === false ? "false" : "true"}
+          >
+            <option value="true">Active</option>
+            <option value="false">Inactive</option>
+          </select>
+        </label>
+        <label className="wide">
+          <span>Office</span>
+          <select name="office_id" defaultValue={position?.office_id ?? ""}>
+            <option value="">None (not tied to an office)</option>
+            {officeList.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </FormSection>
+      <div className="form-actions">
+        <button disabled={saving} onClick={onClose} type="button">
+          Cancel
+        </button>
+        <button className="primary" disabled={saving} type="submit">
+          <Icon file="229e1.svg" /> {saving ? "Saving..." : "Save Position"}
+        </button>
+      </div>
+      {error && (
+        <div role="alert" className="text-sm text-red-600">
+          {error}
+        </div>
+      )}
+    </form>
+  );
+}
+
+function PositionsRecordsPage() {
+  const { positions, loading, error, refresh } = usePositions();
+  const { offices } = useOffices();
+  const officeList = offices ?? [];
+  const [search, setSearch] = useState("");
+  const [officeFilter, setOfficeFilter] = useState("");
+  const [editing, setEditing] = useState<Position | "new" | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const officeName = (id: string | null) =>
+    officeList.find((item) => item.id === id)?.name ?? "—";
+
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return positions.filter(
+      (p) =>
+        (!officeFilter || p.office_id === officeFilter) &&
+        (!query ||
+          `${p.item_number ?? ""} ${p.title} ${officeName(p.office_id)}`
+            .toLowerCase()
+            .includes(query)),
+    );
+  }, [positions, search, officeFilter, officeList]);
+
+  async function remove(p: Position) {
+    if (!window.confirm(`Delete position "${p.title}"? This cannot be undone.`))
+      return;
+    setActionError(null);
+    setBusyId(p.id);
+    const { data, error: deleteError } = await supabase
+      .from("positions")
+      .delete()
+      .eq("id", p.id)
+      .select("id");
+    setBusyId(null);
+
+    if (deleteError) {
+      console.error(deleteError.code, deleteError.message);
+      setActionError(
+        deleteError.code === "23503"
+          ? "This position is assigned to employees. Reassign them first, or set the position to Inactive instead."
+          : deleteError.message,
+      );
+      return;
+    }
+    if (!data?.length) {
+      setActionError(
+        "Nothing was deleted. You may not have permission, or the record no longer exists.",
+      );
+      return;
+    }
+    await refresh();
+  }
+
+  if (editing) {
+    return (
+      <div className="records-page">
+        <PositionForm
+          position={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="records-page">
+      <section className="card data-card sched-pane">
+        <div className="data-title-row">
+          <PanelTitle
+            title="Positions"
+            subtitle="Create and manage positions that can be assigned to employees."
+          />
+          <div className="office-actions">
+            <label className="table-search">
+              <Icon file="bfdda.svg" />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search positions..."
+              />
+            </label>
+            <select
+              aria-label="Filter by office"
+              value={officeFilter}
+              onChange={(event) => setOfficeFilter(event.target.value)}
+            >
+              <option value="">All Offices</option>
+              {officeList.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="office-expand-all office-add-btn"
+              onClick={() => setEditing("new")}
+            >
+              + Add Position
+            </button>
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                {["Item No.", "Title", "Office", "SG", "Status", "Actions"].map(
+                  (heading) => (
+                    <th key={heading}>{heading}</th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((p) => (
+                <tr key={p.id}>
+                  <td>{p.item_number ?? "—"}</td>
+                  <td>{p.title}</td>
+                  <td>{officeName(p.office_id)}</td>
+                  <td>{p.salary_grade ?? "—"}</td>
+                  <td>
+                    <span className={`status ${p.is_active ? "" : "inactive"}`}>
+                      {p.is_active ? "Active" : "Inactive"}
+                    </span>
+                  </td>
+                  <td>
+                    <div className="pos-actions">
+                      <button type="button" onClick={() => setEditing(p)}>
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="danger"
+                        disabled={busyId === p.id}
+                        onClick={() => remove(p)}
+                      >
+                        {busyId === p.id ? "Deleting..." : "Delete"}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {loading && <p className="empty">Loading positions…</p>}
+          {error && (
+            <p role="alert" className="empty">
+              {error}
+            </p>
+          )}
+          {!loading && !error && filtered.length === 0 && (
+            <p className="empty">No positions found.</p>
+          )}
+        </div>
+        {actionError && (
+          <p role="alert" className="text-sm text-red-600">
+            {actionError}
+          </p>
+        )}
+        <TablePagination
+          label={`Showing ${filtered.length} of ${positions.length} positions`}
+          pages={1}
+        />
+      </section>
+    </div>
+  );
+}
+
 function Field({
   label,
   placeholder,
   name,
   type = "text",
   wide = false,
+  defaultValue,
 }: {
   label: string;
   placeholder: string;
   name: string;
   type?: string;
   wide?: boolean;
+  defaultValue?: string;
 }) {
   return (
     <label className={wide ? "wide" : ""}>
@@ -1731,6 +2168,7 @@ function Field({
         name={name}
         type={type}
         placeholder={placeholder}
+        defaultValue={defaultValue}
         required={label.includes("*")}
       />
     </label>
@@ -3002,47 +3440,49 @@ export default function App() {
 
   return (
     <OfficesProvider>
-      <EmployeesProvider>
-        <ProfilesProvider>
-          <div className="app">
-            <Header isAdmin={isAdmin} />
-            <div className="portal-body">
-              <Sidebar page={page} setPage={navigate} isAdmin={isAdmin} />
-              <main>
-                {page === "dashboard" && <DashboardPage />}
-                {page === "employees" && (
-                  <RecordsTabPage
-                    key={detailEmployee ?? "employees"}
-                    initialSelected={detailEmployee}
-                  />
-                )}
+      <PositionsProvider>
+        <EmployeesProvider>
+          <ProfilesProvider>
+            <div className="app">
+              <Header isAdmin={isAdmin} />
+              <div className="portal-body">
+                <Sidebar page={page} setPage={navigate} isAdmin={isAdmin} />
+                <main>
+                  {page === "dashboard" && <DashboardPage />}
+                  {page === "employees" && (
+                    <RecordsTabPage
+                      key={detailEmployee ?? "employees"}
+                      initialSelected={detailEmployee}
+                    />
+                  )}
 
-                {page === "add" && (
-                  <AddEmployee onClose={() => navigate("dashboard")} />
-                )}
-                {page === "schedule" && <SchedulePage />}
-                {page === "history" && (
-                  <HistoryPage
-                    onView={(id) => {
-                      setDetailEmployee(id);
-                      navigate("employees");
-                    }}
-                  />
-                )}
-                {page === "documents" && <DocumentsPage />}
-                {page === "settings" && <SettingsPage />}
-                {page === "admin" && isAdmin && (
-                  <AdminPage
-                    key={detailEmployee ?? "employees"}
-                    initialSelected={detailEmployee}
-                  />
-                )}
-              </main>
+                  {page === "add" && (
+                    <AddEmployee onClose={() => navigate("dashboard")} />
+                  )}
+                  {page === "schedule" && <SchedulePage />}
+                  {page === "history" && (
+                    <HistoryPage
+                      onView={(id) => {
+                        setDetailEmployee(id);
+                        navigate("employees");
+                      }}
+                    />
+                  )}
+                  {page === "documents" && <DocumentsPage />}
+                  {page === "settings" && <SettingsPage />}
+                  {page === "admin" && isAdmin && (
+                    <AdminPage
+                      key={detailEmployee ?? "employees"}
+                      initialSelected={detailEmployee}
+                    />
+                  )}
+                </main>
+              </div>
+              <Footer />
             </div>
-            <Footer />
-          </div>
-        </ProfilesProvider>
-      </EmployeesProvider>
+          </ProfilesProvider>
+        </EmployeesProvider>
+      </PositionsProvider>
     </OfficesProvider>
   );
 }
