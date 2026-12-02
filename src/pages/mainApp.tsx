@@ -3560,6 +3560,15 @@ function ScheduleCalendar() {
     <>
       {/* <StatCards stats={scheduleStats} interactive /> */}
       <section className="calendar-card card">
+        <div className="title-row">
+          <div>
+            <h2>
+              <Icon file="sidebar/calendar-days.svg" />
+              Schedule Calendar
+            </h2>
+            <p>View duty schedules and manage shift assignments.</p>
+          </div>
+        </div>
         <div className="calendar-filters">
           <div className="calendar-select">
             <span>Department</span>
@@ -4458,11 +4467,15 @@ function AssignShifts() {
   return (
     <div className="assign-layout sched-pane">
       <section className="card assignment-card">
-        <PanelTitle
-          title="Assign Employee to Shift"
-          subtitle="Select an employee, date, and shift to create schedule assignment."
-          icon="dashboard/user-round-check.svg"
-        />
+        <div className="title-row">
+          <div>
+            <h2>
+              <Icon file="dashboard/user-round-check.svg" />
+              Assign Employee to Shift
+            </h2>
+            <p>Select an employee, date, and shift to create schedule assignment.</p>
+          </div>
+        </div>
         <div className="assign-fields">
           <label className="sched-field">
             <span>Employee*</span>
@@ -5213,10 +5226,15 @@ function ScheduleReport() {
   return (
     <div className="report-page">
       <section className="card report-header">
-        <PanelTitle
-          title="Schedule Reports"
-          subtitle="View reports on employee schedules, staffing, and shift distribution."
-        />
+        <div className="title-row">
+          <div>
+            <h2>
+              <Icon file="c1b56.svg" />
+              Schedule Reports
+            </h2>
+            <p>View reports on employee schedules, staffing, and shift distribution.</p>
+          </div>
+        </div>
         <div className="report-actions">
           <div className="report-range">
             <button

@@ -5182,11 +5182,6 @@ button:active .icon[src$="/add-employee/save.svg"] {
   outline: 2px solid #168051;
   outline-offset: 2px;
 }
-.assign-layout .panel-title > .icon {
-  width: 24px;
-  height: 24px;
-  flex: none;
-}
 .assign-layout :is(.calendar-box, .conflict, .schedule-list) h3 .icon {
   width: 16px;
   height: 16px;
@@ -5277,9 +5272,6 @@ button:active .icon[src$="/add-employee/save.svg"] {
 .assign-layout .sched-field input:focus-visible {
   border-color: #79ab91;
   box-shadow: 0 0 0 2px rgb(15 91 60 / 10%);
-}
-.assign-layout .panel-title p {
-  font-size: 11px;
 }
 .assign-layout :is(.calendar-box, .conflict, .schedule-list) h3 {
   font-size: 14px;
