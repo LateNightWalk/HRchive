@@ -165,24 +165,12 @@ const recentActivity = [
 
 const navItems: { page: Page; label: string; icon: string }[] = [
   { page: "dashboard", label: "Dashboard", icon: "sidebar/house.svg" },
-  {
-    page: "employees",
-    label: "Employee Records",
-    icon: "sidebar/users-round.svg",
-  },
-  {
-    page: "documents",
-    label: "Documents",
-    icon: "sidebar/files.svg",
-  },
-  {
-    page: "schedule",
-    label: "Schedules",
-    icon: "sidebar/calendar-days.svg",
-  },
+  { page: "admin", label: "Admin", icon: "sidebar/shield-user.svg" },
+  { page: "employees", label: "Employee Records", icon: "sidebar/users-round.svg" },
+  { page: "documents", label: "Documents", icon: "sidebar/files.svg" },
+  { page: "schedule", label: "Schedules", icon: "sidebar/calendar-days.svg" },
   { page: "history", label: "Activity History", icon: "sidebar/history.svg" },
   { page: "settings", label: "Settings", icon: "sidebar/settings.svg" },
-  { page: "admin", label: "Admin", icon: "sidebar/shield-user.svg" },
 ];
 
 const recordStats: Stat[] = [
