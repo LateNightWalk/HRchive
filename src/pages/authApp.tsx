@@ -14,15 +14,39 @@ const icons = {
   shield: `${assets}/af27a.svg`,
 };
 
+function useIsAdmin() {
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .single();
+      if (active) setIsAdmin(data?.role === "admin");
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return isAdmin;
+}
+
 function Header() {
+  const isAdmin = useIsAdmin();
   return (
     <>
       <div className="topbar">
         <div className="topbar-content">
           <img alt="" className="size-3.5" src={icons.flag} />
-          <p className="topbar-label">
-            Treatment and Rehabilitation Center - Tagaytay City
-          </p>
+          <p className="topbar-label">XYZ Government Agency</p>
         </div>
       </div>
 
@@ -30,21 +54,23 @@ function Header() {
         <div className="header-content">
           <div className="agency-info">
             <img
-              alt="Treatment and Rehabilitation Center Tagaytay logo"
+              alt="XYZ Government Agency logo"
               className="agency-logo"
               src={`${assets}/018a4.png`}
             />
 
             <div className="agency-text">
               <p className="agency-label">Republic of the Philippines</p>
-              <p className="agency-name">Treatment and Rehabilitation Center</p>
+              <p className="agency-name">XYZ Government Agency</p>
               <p className="agency-subtitle">Department of Health</p>
             </div>
           </div>
 
           <div className="header-info">
-            <span className="header-badge">HR Portal</span>
-            <p className="muted-text">Secure Administrator Workspace</p>
+            <span className="header-badge">
+              {isAdmin ? "Admin" : "HR User"}
+            </span>
+            <p className="muted-text">Secure HR Workspace</p>
           </div>
         </div>
       </header>
@@ -186,7 +212,7 @@ function LoginForm({ onRequest, onForgot,}:
       <div className="section-content">
         <h1 className="form-title">Sign In</h1>
         <p className="form-description">
-          Access restricted to registered Treatment and Rehabilitation Center
+          Access restricted to registered XYZ Government Agency
           administrators and HR employees.
         </p>
       </div>
@@ -313,14 +339,14 @@ function RequestForm({ onLogin }: { onLogin: () => void }) {
       <div className="section-content">
         <h1 className="form-title">Account Request Form</h1>
         <p className="form-description">
-          Create a request for Treatment and Rehabilitation Center portal
+          Create a request for XYZ Government Agency workspace
           access. All submissions are verified.
         </p>
       </div>
 
       <Notice icon={icons.alert}>
-        Notice: Account creation requires approval from the Treatment and
-        Rehabilitation Center administration.
+        Notice: Account creation requires approval from the XYZ Government
+        Agency administration.
       </Notice>
 
       <div className="form-fields">
@@ -372,8 +398,8 @@ function RequestForm({ onLogin }: { onLogin: () => void }) {
         <input className="form-checkbox mt-px" required type="checkbox" />
         <span>
           I certify that I am a bona fide employee under the Human Resource
-          Department of the Treatment and Rehabilitation Center in Tagaytay City
-          and agree to abide by the center’s information security policy.
+          Department of XYZ Government Agency
+          and agree to abide by the agency’s information security policy.
         </span>
       </label>
 
@@ -400,19 +426,19 @@ function RequestForm({ onLogin }: { onLogin: () => void }) {
   );
 }
 
-function FooterLinks({ links, title }: { links: string[]; title: string }) {
-  return (
-    <div className="footer-link-group">
-      <p className="footer-heading">{title}</p>
+// function FooterLinks({ links, title }: { links: string[]; title: string }) {
+//   return (
+//     <div className="footer-link-group">
+//       <p className="footer-heading">{title}</p>
 
-      {links.map((link) => (
-        <a className="footer-link" href="#" key={link}>
-          {link}
-        </a>
-      ))}
-    </div>
-  );
-}
+//       {links.map((link) => (
+//         <a className="footer-link" href="#" key={link}>
+//           {link}
+//         </a>
+//       ))}
+//     </div>
+//   );
+// }
 
 function Footer({ request }: { request: boolean }) {
   return (
@@ -424,19 +450,17 @@ function Footer({ request }: { request: boolean }) {
               <img alt="" className="footer-logo" src={`${assets}/018a4.png`} />
 
               <div className="flex flex-col gap-0.5">
-                <p className="footer-title">
-                  Treatment and Rehabilitation Center
-                </p>
+                <p className="footer-title">XYZ Government Agency</p>
                 <p className="footer-subtitle">
-                  Department of Health - Tagaytay City
+                  Department of Health - ABC City
                 </p>
               </div>
             </div>
 
             <p className="footer-description">
               {request
-                ? "The Treatment and Rehabilitation Center is a specialized facility of the Department of Health, serving patients and staff in Tagaytay City and surrounding areas."
-                : "The Treatment and Rehabilitation Center provides specialized care and support services in Tagaytay City. This portal is for authorized Human Resource staff only."}
+                ? "XYZ Government Agency is a specialized facility, serving patients and staff in the surrounding areas."
+                : "XYZ Government Agency provides specialized care and support services. This portal is for authorized Human Resource staff only."}
             </p>
           </div>
 
@@ -455,13 +479,12 @@ function Footer({ request }: { request: boolean }) {
         <div className="footer-bottom">
           <div className="footer-text">
             <p>
-              © 2025 Department of Health — Treatment and Rehabilitation Center
-              - Tagaytay City. All administrative actions are logged and subject
+              © 2025 XYZ Government Agency. All administrative actions are logged and subject
               to audit.
             </p>
             <p className="font-semi">
-              Kaysuyo, Alfonso, Philippines, 4123 • 0917 126 4687 •
-              tagaytay@ttrc.doh.gov.ph
+              ABC, XYZ, Philippines, 1234 • 099 555 5555 •
+              ABC@ttrc.doh.gov.ph
             </p>
           </div>
 
@@ -582,7 +605,8 @@ function ResetPasswordForm() {
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    // The reset link signs the user in temporarily; check that it worked.
+    // for backend
+    // the reset link signs the user in temporarily, check if it worked
     supabase.auth
       .getSession()
       .then(({ data }) => setHasSession(Boolean(data.session)));
@@ -618,7 +642,8 @@ function ResetPasswordForm() {
       return;
     }
 
-    // Make them log in again with the new password.
+    // note:
+    // make the user log in again with new password
     await supabase.auth.signOut();
     setLoading(false);
     setDone(true);

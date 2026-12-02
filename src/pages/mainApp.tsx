@@ -51,7 +51,6 @@ const A = "/assets";
 type Page =
   | "dashboard"
   | "employees"
-  | "add"
   | "documents"
   | "schedule"
   | "history"
@@ -172,18 +171,13 @@ const navItems: { page: Page; label: string; icon: string }[] = [
     icon: "sidebar/users-round.svg",
   },
   {
-    page: "add",
-    label: "Add Employee/Record",
-    icon: "sidebar/user-round-plus.svg",
-  },
-  {
     page: "documents",
-    label: "Document Management",
+    label: "Documents",
     icon: "sidebar/files.svg",
   },
   {
     page: "schedule",
-    label: "Schedule Management",
+    label: "Schedules",
     icon: "sidebar/calendar-days.svg",
   },
   { page: "history", label: "Activity History", icon: "sidebar/history.svg" },
@@ -563,9 +557,7 @@ function Header({ isAdmin }: { isAdmin: boolean }) {
       <div className="topbar">
         <div className="topbar-content">
           <Icon file="7343e.svg" />
-          <p className="topbar-label">
-            Treatment and Rehabilitation Center - Tagaytay City
-          </p>
+          <p className="topbar-label">XYZ Government Agency</p>
         </div>
       </div>
 
@@ -575,19 +567,21 @@ function Header({ isAdmin }: { isAdmin: boolean }) {
             <img
               className="agency-logo"
               src={`${A}/018a4.png`}
-              alt="Treatment and Rehabilitation Center Tagaytay seal"
+              alt="XYZ Government Agency seal"
             />
 
             <div className="agency-text">
               <p className="agency-label">Republic of the Philippines</p>
-              <p className="agency-name">Treatment and Rehabilitation Center</p>
+              <p className="agency-name">XYZ Government Agency</p>
               <p className="agency-subtitle">Department of Health</p>
             </div>
           </div>
 
           <div className="header-info">
-            <span className="header-badge">HR Portal</span>
-            <p className="muted-text">Secure Administrator Workspace</p>
+            <span className="header-badge">
+              {isAdmin ? "Administrator" : "HR User"}
+            </span>
+            <p className="muted-text">Secure HR Workspace</p>
           </div>
         </div>
       </header>
@@ -644,19 +638,17 @@ function Footer({ request = false }: { request?: boolean }) {
               <img alt="" className="footer-logo" src={`${A}/018a4.png`} />
 
               <div className="flex flex-col gap-0.5">
-                <p className="footer-title">
-                  Treatment and Rehabilitation Center
-                </p>
+                <p className="footer-title">XYZ Government Agency</p>
                 <p className="footer-subtitle">
-                  Department of Health - Tagaytay City
+                  Department of Health - ABC City
                 </p>
               </div>
             </div>
 
             <p className="footer-description">
               {request
-                ? "The Treatment and Rehabilitation Center is a specialized facility of the Department of Health, serving patients and staff in Tagaytay City and surrounding areas."
-                : "The Treatment and Rehabilitation Center provides specialized care and support services in Tagaytay City. This portal is for authorized Human Resource staff only."}
+                ? "XYZ Government Agency is a specialized facility, serving patients and staff in the surrounding areas."
+                : "XYZ Government Agency provides specialized care and support services. This portal is for authorized Human Resource staff only."}
             </p>
           </div>
 
@@ -675,13 +667,12 @@ function Footer({ request = false }: { request?: boolean }) {
         <div className="footer-bottom">
           <div className="footer-text">
             <p>
-              © 2025 Department of Health — Treatment and Rehabilitation Center
-              - Tagaytay City. All administrative actions are logged and subject
-              to audit.
+              © 2025 XYZ Government Agency. All administrative actions are
+              logged and subject to audit.
             </p>
             <p className="font-semi">
-              Kaysuyo, Alfonso, Philippines, 4123 • 0917 126 4687 •
-              tagaytay@ttrc.doh.gov.ph
+              ABC, XYZ, Philippines, 1234 • 099 555 5555 •
+              ABC@ttrc.doh.gov.ph
             </p>
           </div>
 
@@ -1816,11 +1807,13 @@ function EmployeeList({
   setSelected,
   search,
   setSearch,
+  onAdd,
 }: {
   selected: string | null;
   setSelected: (id: string) => void;
   search: string;
   setSearch: (value: string) => void;
+  onAdd: () => void;
 }) {
   const { employees, loading, error } = useEmployees();
   const [department, setDepartment] = useState("All Departments");
@@ -1855,13 +1848,18 @@ function EmployeeList({
 
   return (
     <section className="employee-list employee-record-list card">
-      <div className="list-filters">
+      <div className="list-filters office-filters">
         <SearchInput
           value={search}
           onValueChange={setSearch}
           placeholder="Search by name, ID, or department..."
         />
-        <DepartmentFilter value={department} onChange={setDepartment} />
+        <div className="office-actions">
+          <DepartmentFilter value={department} onChange={setDepartment} />
+          <button type="button" className="office-expand-all office-add-btn" onClick={onAdd}>
+            + Add Employee
+          </button>
+        </div>
       </div>
       <div className="employee-rows" ref={rowsRef}>
         {loading && <p className="empty">Loading employees…</p>}
@@ -1999,7 +1997,7 @@ function RecordsTabPage({
     <div className="page-wrap">
       <div className="page-heading compact">
         <div>
-          <h1>Records Management</h1>
+          <h1>Employee Records Management</h1>
         </div>
       </div>
       <div className="tablist" role="tablist">
@@ -2036,6 +2034,7 @@ function EmployeeRecordsPage({
   const { employees } = useEmployees();
   const [selected, setSelected] = useState<string | null>(initialSelected);
   const [search, setSearch] = useState("");
+  const [adding, setAdding] = useState(false);
   const employee = employees.find((item) => item.id === selected);
 
   return (
@@ -2060,7 +2059,9 @@ function EmployeeRecordsPage({
       {/*     </div> */}
       {/*   )} */}
       {/* </div> */}
-      {employee ? (
+      {adding ? (
+        <AddEmployee onClose={() => setAdding(false)} />
+      ) : employee ? (
         <EmployeeDetails employee={employee} onBack={() => setSelected(null)} />
       ) : (
         <div className="records-grid">
@@ -2069,6 +2070,7 @@ function EmployeeRecordsPage({
             setSelected={setSelected}
             search={search}
             setSearch={setSearch}
+            onAdd={() => setAdding(true)}
           />
         </div>
       )}
@@ -2640,11 +2642,6 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="page-wrap add-employee-page">
-      <div className="page-heading compact">
-        <div>
-          <h1>Add Employee/Records</h1>
-        </div>
-      </div>
       <div className="form-layout">
         <form className="employee-form card" onSubmit={submit}>
           <FormSection
@@ -6029,10 +6026,6 @@ export default function App() {
                           key={detailEmployee ?? "employees"}
                           initialSelected={detailEmployee}
                         />
-                      )}
-
-                      {page === "add" && (
-                        <AddEmployee onClose={() => navigate("dashboard")} />
                       )}
                       {page === "schedule" && <SchedulePage />}
                       {page === "history" && (
