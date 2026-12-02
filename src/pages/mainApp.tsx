@@ -1280,14 +1280,11 @@ function OfficeList({
   return (
     <section className="employee-list office-list card">
       <div className="list-filters office-filters">
-        <label>
-          <Icon file="69229.svg" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name or code..."
-          />
-        </label>
+        <SearchInput
+          value={search}
+          onValueChange={setSearch}
+          placeholder="Search by name or code..."
+        />
         <div className="office-actions">
           <button
             type="button"
@@ -1908,9 +1905,6 @@ function EmployeeDetails({
   ];
   return (
     <aside className="detail-card employee-detail-card card">
-      <button className="back-button" onClick={onBack} type="button">
-        <Icon file="employee-details/chevron-left.svg" /> Back to list
-      </button>
       <div className="detail-person">
         <span className="avatar large">
           <Icon file="add-employee/user-round-muted.svg" />
@@ -1923,6 +1917,11 @@ function EmployeeDetails({
           <span>
             {employee.position} · {employee.office_name}
           </span>
+        </div>
+        <div className="detail-actions">
+          <button className="back-button" onClick={onBack} type="button">
+            <Icon file="employee-details/chevron-left.svg" /> Back to list
+          </button>
         </div>
       </div>
       <div className="detail-info">
@@ -2313,21 +2312,14 @@ function PositionsRecordsPage() {
   return (
     <div className="records-page">
       <section className="card data-card sched-pane">
-        <div className="data-title-row">
-          <PanelTitle
-            title="Positions"
-            subtitle="Create and manage positions that can be assigned to employees."
+        <div className="list-filters office-filters">
+          <SearchInput
+            value={search}
+            onValueChange={setSearch}
+            placeholder="Search positions..."
           />
           <div className="office-actions">
-            <label className="table-search">
-              <Icon file="bfdda.svg" />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search positions..."
-              />
-            </label>
-            <select
+            <Dropdown
               aria-label="Filter by office"
               value={officeFilter}
               onChange={(event) => setOfficeFilter(event.target.value)}
@@ -2338,7 +2330,7 @@ function PositionsRecordsPage() {
                   {item.name}
                 </option>
               ))}
-            </select>
+            </Dropdown>
             <button
               type="button"
               className="office-expand-all office-add-btn"
@@ -4159,39 +4151,31 @@ function ShiftTypes() {
             <path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" />
           </svg>
         </div>
-        <h2 id="shift-delete-title">
-          {shiftToDelete?.is_active ? "Deactivate" : "Activate"} shift type?
-        </h2>
+        <h2 id="shift-delete-title">Delete shift type?</h2>
         <p id="shift-delete-description">
-          {shiftToDelete?.is_active ? "Deactivate" : "Reactivate"}{" "}
-          <strong>{shiftToDelete?.name}</strong>? It will remain in existing
-          schedules.
+          Delete <strong>{shiftToDelete?.name}</strong>? This cannot be undone.
         </p>
         <div className="shift-delete-actions">
-          <button
-            type="button"
-            autoFocus
-            onClick={() => deleteDialogRef.current?.close()}
-          >
+          <button type="button" autoFocus onClick={() => deleteDialogRef.current?.close()}>
             Cancel
           </button>
-          <button
-            type="button"
-            className="shift-delete-confirm"
-            onClick={async () => {
-              if (shiftToDelete) {
-                const { error } = await supabase
-                  .from("shift_types")
-                  .update({ is_active: !shiftToDelete.is_active })
-                  .eq("id", shiftToDelete.id);
-                if (error) toast.error(error.message);
-                else await refresh();
-              }
-              deleteDialogRef.current?.close();
-            }}
-          >
-            {shiftToDelete?.is_active ? "Deactivate" : "Activate"}
-          </button>
+              <button
+                type="button"
+                className="shift-delete-confirm"
+                onClick={async () => {
+                  if (shiftToDelete) {
+                    const { error } = await supabase
+                      .from("shift_types")
+                      .delete()
+                      .eq("id", shiftToDelete.id);
+                    if (error) toast.error(error.message);
+                    else await refresh();
+                  }
+                  deleteDialogRef.current?.close();
+                }}
+              >
+                Delete
+              </button>
         </div>
       </dialog>
 
@@ -4439,23 +4423,6 @@ function AssignShifts() {
       clearDialogRef.current.showModal();
   }, [clearListRequested]);
   const [selectedDate, setSelectedDate] = useState(() => new Date());
-  const [visibleMonth, setVisibleMonth] = useState(() => {
-    const today = new Date();
-    return new Date(today.getFullYear(), today.getMonth(), 1);
-  });
-  const year = visibleMonth.getFullYear();
-  const month = visibleMonth.getMonth();
-  const offset = new Date(year, month, 1).getDay();
-  const numberOfDays = new Date(year, month + 1, 0).getDate();
-  const calendarDates = Array.from(
-    { length: Math.ceil((offset + numberOfDays) / 7) * 7 },
-    (_, index) => new Date(year, month, index - offset + 1),
-  );
-  const formattedDate = selectedDate.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
   const scheduleDate = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, "0")}-${String(selectedDate.getDate()).padStart(2, "0")}`;
   const selectedShift = shift_types.find((shift) => shift.id === shiftTypeId);
   const intervalFor = (
@@ -4532,14 +4499,19 @@ function AssignShifts() {
                 ))}
             </Dropdown>
           </label>
-          <label className="sched-field">
-            <span>Date*</span>
-            <input
-              value={formattedDate}
-              readOnly
-              aria-label="Selected schedule date"
+          <div className="sched-field">
+            <DatePicker
+              name="assign-date"
+              label="Date*"
+              defaultValue={scheduleDate}
+              onValueChange={(value) => {
+                if (value) {
+                  const [year, month, day] = value.split("-").map(Number);
+                  setSelectedDate(new Date(year, month - 1, day));
+                }
+              }}
             />
-          </label>
+          </div>
         </div>
         <div className="time-summary">
           <div>
@@ -4636,134 +4608,21 @@ function AssignShifts() {
             ＋ Add To Schedule List
           </button>
         </div>
-        <div className="calendar-box">
-          <h3>
-            <Icon file="sidebar/calendar-days.svg" /> Select Date
-          </h3>
-          <div className="assign-calendar">
-            <div className="assign-calendar-header">
-              <button
-                type="button"
-                aria-label="Previous month"
-                onClick={() => setVisibleMonth(new Date(year, month - 1, 1))}
-              >
-                ‹
-              </button>
-              <strong aria-live="polite">
-                {visibleMonth.toLocaleDateString("en-US", {
-                  month: "long",
-                  year: "numeric",
-                })}
-              </strong>
-              <button
-                type="button"
-                aria-label="Next month"
-                onClick={() => setVisibleMonth(new Date(year, month + 1, 1))}
-              >
-                ›
-              </button>
-            </div>
-            <div
-              className="assign-calendar-grid"
-              role="group"
-              aria-label="Select a date"
-            >
-              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-                <span className="assign-calendar-weekday" key={day}>
-                  {day}
-                </span>
-              ))}
-              {calendarDates.map((date) => {
-                const selected =
-                  date.getFullYear() === selectedDate.getFullYear() &&
-                  date.getMonth() === selectedDate.getMonth() &&
-                  date.getDate() === selectedDate.getDate();
-                return (
-                  <button
-                    type="button"
-                    key={`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`}
-                    className={`${date.getMonth() !== month ? "outside " : ""}${selected ? "selected" : ""}`}
-                    aria-label={date.toLocaleDateString("en-US", {
-                      weekday: "long",
-                      month: "long",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setSelectedDate(date);
-                      setVisibleMonth(
-                        new Date(date.getFullYear(), date.getMonth(), 1),
-                      );
-                    }}
-                  >
-                    {date.getDate()}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          <div className="shift-legend">
-            <strong>Available Shifts</strong>
-            {shift_types
-              .filter((s) => s.is_active)
-              .map((shift) => (
-                <div className="legend-row" key={shift.id}>
-                  <i style={{ backgroundColor: shift.color_code }} />
-                  <span>
-                    <b>{shift.name}</b>
-                    <small>
-                      {formatShiftTime(shift.start_time)} –{" "}
-                      {formatShiftTime(shift.end_time)}
-                    </small>
-                  </span>
-                </div>
-              ))}
-          </div>
-        </div>
-      </section>
-      <aside className="assign-side">
-        <section
-          className={`card conflict${visibleConflict ? " has-conflict" : ""}`}
-        >
-          <h3>
-            <Icon file="sidebar/shield-user.svg" /> Schedule Conflict Check
-          </h3>
-          <div
-            className={`success-banner${visibleConflict ? " conflict-banner" : ""}`}
-          >
-            <b>
-              {visibleConflict ? "!" : employeeId && selectedShift ? "✓" : "i"}
-            </b>
-            <span>
-              <strong>
-                {visibleConflict
-                  ? "Schedule conflict detected"
-                  : employeeId && selectedShift
-                    ? "No overlapping shift found"
-                    : "Conflict check"}
-              </strong>
-              <small>
-                {visibleConflict
-                  ? `${shift_types.find((shift) => shift.id === visibleConflict.shift_type)?.name ?? "Existing shift"} overlaps the selected shift on ${new Date(`${visibleConflict.schedule_date}T00:00:00`).toLocaleDateString()}.`
-                  : employeeId && selectedShift
-                    ? "The selected shift does not overlap this employee’s current assignments."
-                    : "Choose an employee and shift to check for overlapping assignments."}
-              </small>
-            </span>
-          </div>
-          <ul>
-            <li>
-              Checks assignments on the selected date and adjacent dates,
-              including overnight shifts.
-            </li>
-            <li>Overlapping assignments are blocked before they are added.</li>
-          </ul>
-        </section>
         <section className="card schedule-list">
-          <h3>
-            <Icon file="sidebar/calendar-days.svg" /> Assigned Schedule List{" "}
-            <b>{assignments.length}</b>
+          <h3 className="data-title-row">
+            <span className="office-actions">
+              <Icon file="sidebar/calendar-days.svg" /> Assigned Schedule List{" "}
+              <b>{assignments.length}</b>
+            </span>
+            <button
+              ref={clearTriggerRef}
+              onClick={() => setClearListRequested(true)}
+              disabled={assignments.length === 0}
+              type="button"
+              className="office-expand-all"
+            >
+              Clear List
+            </button>
           </h3>
           <div className="assigned-head">
             <span>Employee</span>
@@ -4798,10 +4657,15 @@ function AssignShifts() {
                         `${item.schedule_date}T00:00:00`,
                       ).toLocaleDateString()}
                     </span>
-                    <span className="shift-pill">
-                      <strong>{shift?.name ?? "Unknown shift"}</strong>
+                    <span className="flex flex-col items-start gap-1.5">
+                      <i className="dv-pill"
+                        style={{backgroundColor: shift?.color_code, color: "#111827",}}>
+                        {shift?.name ?? "Unknown shift"}
+                      </i>
                       <small>
-                        {shift ? `${shift.start_time} – ${shift.end_time}` : ""}
+                        {shift
+                          ? `${formatShiftTime(shift.start_time)} – ${formatShiftTime(shift.end_time)}`
+                          : ""}
                       </small>
                     </span>
                     <button
@@ -4927,25 +4791,80 @@ function AssignShifts() {
               <button
                 type="button"
                 className="shift-delete-confirm"
-                onClick={() => clearDialogRef.current?.close()}
+                onClick={async () => {
+                  for (const item of assignments) {
+                    const { error } = await supabase
+                      .from("shift_assignments")
+                      .delete()
+                      .eq("id", item.id);
+                    if (error) {
+                      toast.error(error.message);
+                      clearDialogRef.current?.close();
+                      return;
+                    }
+                  }
+                  await refresh();
+                  clearDialogRef.current?.close();
+                }}
               >
-                Close
+                Clear
               </button>
             </div>
           </dialog>
-          <div className="list-actions">
-            <button
-              ref={clearTriggerRef}
-              onClick={() => setClearListRequested(true)}
-              disabled={assignments.length === 0}
-              type="button"
-            >
-              Clear List
-            </button>
-            <button className="primary" type="button">
-              ✓ &nbsp; Assign Schedule
-            </button>
+        </section>
+      </section>
+      <aside className="assign-side">
+        <section className={`card conflict${visibleConflict ? " has-conflict" : ""}`}>
+          <h3>
+            <Icon file="sidebar/shield-user.svg" /> Schedule Conflict Check
+          </h3>
+          <div
+            className={`success-banner${visibleConflict ? " conflict-banner" : ""}`}
+          >
+            <b>
+              {visibleConflict ? "!" : employeeId && selectedShift ? "✓" : "i"}
+            </b>
+            <span>
+              <strong>
+                {visibleConflict
+                  ? "Schedule conflict detected"
+                  : employeeId && selectedShift
+                    ? "No overlapping shift found"
+                    : "Conflict check"}
+              </strong>
+              <small>
+                {visibleConflict
+                  ? `${shift_types.find((shift) => shift.id === visibleConflict.shift_type)?.name ?? "Existing shift"} overlaps the selected shift on ${new Date(`${visibleConflict.schedule_date}T00:00:00`).toLocaleDateString()}.`
+                  : employeeId && selectedShift
+                    ? "The selected shift does not overlap this employee’s current assignments."
+                    : "Choose an employee and shift to check for overlapping assignments."}
+              </small>
+            </span>
           </div>
+          <ul>
+            <li>
+              Checks assignments on the selected date and adjacent dates,
+              including overnight shifts.
+            </li>
+            <li>Overlapping assignments are blocked before they are added.</li>
+          </ul>
+        </section>
+        <section className="shift-legend">
+          <strong>Available Shifts</strong>
+          {shift_types
+            .filter((s) => s.is_active)
+            .map((shift) => (
+              <div className="legend-row" key={shift.id}>
+                <i style={{ backgroundColor: shift.color_code }} />
+                <span>
+                  <b>{shift.name}</b>
+                  <small>
+                    {formatShiftTime(shift.start_time)} –{" "}
+                    {formatShiftTime(shift.end_time)}
+                  </small>
+                </span>
+              </div>
+            ))}
         </section>
       </aside>
     </div>
