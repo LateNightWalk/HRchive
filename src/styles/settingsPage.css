@@ -1,0 +1,57 @@
+.settings-page .settings-grid { margin-inline: 0; gap: 16px; }
+.settings-page .settings-card { min-width: 0; padding: 20px; }
+.settings-page .settings-card h2 {
+  gap: 8px;
+  margin: 0 0 16px;
+  font: 600 18px/1.3 "Inter:Semi Bold";
+}
+.settings-page .settings-card h2 .icon { width: 24px; height: 24px; flex: none; }
+.settings-page .settings-row { align-items: flex-start; padding: 10px 0; font: 400 13px/1.5 "Inter:Regular"; }
+.settings-page .settings-row > span:first-child { flex: 0 0 30%; }
+.settings-page .settings-row > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.settings-page .settings-card .settings-lead { color: #678599; font: 400 12px/1.5 "Inter:Regular"; }
+.settings-page .settings-form label > span { font: 400 13px/1.5 "Inter:Regular"; }
+.settings-page .settings-form input { height: 36px; font: 400 13px "Inter:Regular"; }
+.settings-page .settings-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  box-sizing: border-box; height: 34px; min-height: 34px; padding: 0 14px;
+  border: 1px solid #c2d1c8; border-radius: 5px;
+  font: 500 12px/1 "Inter:Medium";
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+.settings-page .settings-btn.primary { background: #0f5b3c; border-color: #0f5b3c; color: #fff; }
+@media (hover: hover) {
+  .settings-page .settings-btn:not(:disabled):hover { background: #edf7f3; border-color: #94bfa9; box-shadow: 0 2px 6px rgb(15 91 60 / 9%); }
+  .settings-page .settings-btn.primary:not(:disabled):hover { background: #0b4932; border-color: #0b4932; }
+}
+.settings-page .settings-btn:not(:disabled):active { background: #e0eee6; border-color: #72a78c; box-shadow: inset 0 1px 3px rgb(15 91 60 / 12%); }
+.settings-page .settings-btn.primary:not(:disabled):active { background: #083d2a; border-color: #083d2a; }
+.settings-page .settings-btn:focus-visible { outline: 2px solid #168051; outline-offset: 3px; }
+.settings-page .settings-btn:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+.change-password-page .password-card {
+  width: 100%; max-width: 560px; margin-inline: 0; padding: 20px;
+}
+.change-password-page .password-card .field-grid { gap: 16px; }
+.change-password-page .password-card .field-grid label > span { font: 400 13px/1.5 "Inter:Regular"; }
+.change-password-page .password-card .field-grid input {
+  height: 36px; padding: 0 10px;
+  color: #111827; border-color: #e6e6e6; border-radius: 5px;
+  font: 400 13px "Inter:Regular"; letter-spacing: normal;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.change-password-page .password-card .field-grid input:hover { border-color: #94bfa9; }
+.change-password-page .password-card .field-grid input:focus-visible {
+  outline: none; border-color: #79ab91; box-shadow: 0 0 0 2px rgb(15 91 60 / 10%);
+}
+.change-password-page .password-show { font: 400 13px/1.5 "Inter:Regular"; }
+.change-password-page .password-show input { width: 16px; height: 16px; flex: none; }
+.change-password-page .password-show input:focus-visible { outline: 2px solid #168051; outline-offset: 3px; }
+.change-password-page .password-card .form-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.change-password-page .password-card .form-actions .settings-btn:not(.primary) { background: #fff; color: #0f5b3c; border-color: #c2d1c8; }
+@media (hover: hover) {
+  .change-password-page .password-card .form-actions .settings-btn:not(.primary):hover { background: #edf7f3; border-color: #94bfa9; }
+}
+.change-password-page .password-card .form-actions .settings-btn:not(.primary):active { background: #e0eee6; border-color: #72a78c; }
+@media (prefers-reduced-motion: reduce) { .change-password-page .password-card .field-grid input { transition: none; } }
+@media (max-width: 900px) { .settings-page .settings-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .settings-page .settings-btn { transition: none; } }

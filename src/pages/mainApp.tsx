@@ -20,6 +20,14 @@ import {
 import SearchInput from "../components/SearchInput";
 import Dropdown from "../components/Dropdown";
 import DatePicker from "../components/DatePicker";
+import DashboardOverview from "../components/DashboardOverview";
+import AttachedDocuments from "../components/AttachedDocuments";
+import SuffixInput from "../components/SuffixInput";
+import useFormFeedback from "../components/useFormFeedback";
+import TimePicker from "../components/TimePicker";
+import NumberField from "../components/NumberField";
+import "../styles/settingsPage.css";
+import "../styles/employeeRecordsEffects.css";
 import {
   useEmployees,
   type Employee,
@@ -48,6 +56,9 @@ import {
 
 const A = "/assets";
 
+const formatStatusLabel = (value: string) =>
+  value.trim().replace(/[_-]+/g, " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
+
 type Page =
   | "dashboard"
   | "employees"
@@ -64,7 +75,7 @@ type ScheduleTab =
 
 type RecordsTab = "employees" | "offices" | "positions";
 
-type Tone = "mint" | "blue" | "purple" | "yellow" | "red" | "gray";
+type Tone = "mint" | "blue" | "purple" | "yellow" | "red" | "gray" | "green" | "orange" | "cyan" | "magenta";
 
 type ShiftName = "Morning" | "Afternoon" | "Night";
 
@@ -227,9 +238,9 @@ const scheduleTabs: { id: ScheduleTab; label: string; icon: string }[] = [
 ];
 
 const recordsTabs: { id: RecordsTab; label: string; icon: string }[] = [
-  { id: "employees", label: "Employees", icon: "11617.svg" },
-  { id: "offices", label: "Offices", icon: "team-svgrepo-com.svg" },
-  { id: "positions", label: "Positions", icon: "ac5b0.svg" },
+  { id: "employees", label: "Employees", icon: "employee-records/person.svg" },
+  { id: "offices", label: "Offices", icon: "employee-records/building-tab.svg" },
+  { id: "positions", label: "Positions", icon: "employee-records/briefcase-tab.svg" },
 ];
 
 const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -242,9 +253,13 @@ const dayShifts: [string, Tone][] = [
   ["Leave", "red"],
 ];
 
-const tones: Tone[] = ["mint", "blue", "purple", "yellow", "red", "gray"];
+const tones: Tone[] = ["green", "red", "blue", "yellow", "orange", "cyan", "magenta"];
 
 const toneColors: Record<Tone, string> = {
+  green: "#22c55e",
+  orange: "#f97316",
+  cyan: "#06b6d4",
+  magenta: "#d946ef",
   mint: "#22c55e",
   blue: "#3b82f6",
   purple: "#a855f7",
@@ -730,101 +745,47 @@ function ProfileList({
   // Tanstack variables
   const features = tableFeatures({});
 
-  const handleApprove = async (row: Profile) => {
-    if (row.status.toLowerCase() === "approved") {
-      if (
-        !window.confirm(
-          `Deactivate account with email, ${row.email} of employee, ${row.full_name}\?`,
-        )
-      )
-        return;
+  type AccountAction = "Activate" | "Deactivate" | "Approve" | "Reject" | "Remove";
+  const [confirmation, setConfirmation] = useState<{ row: Profile; action: AccountAction } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const confirmationRef = useRef<HTMLDialogElement>(null);
+  const actionTriggerRef = useRef<HTMLElement | null>(null);
+  const { refresh } = useProfiles();
 
-      const request = (async () => {
-        const { error } = await supabase
-          .from("profiles")
-          .update({ status: "rejected" })
-          .eq("id", row.id);
+  useEffect(() => {
+    if (confirmation && !confirmationRef.current?.open) confirmationRef.current?.showModal();
+  }, [confirmation]);
 
-        if (error) throw error;
-      })();
+  const requestConfirmation = (row: Profile, action: AccountAction) => {
+    actionTriggerRef.current = document.activeElement as HTMLElement;
+    setActionError(null);
+    setConfirmation({ row, action });
+  };
+  const handleApprove = (row: Profile) => requestConfirmation(row, row.status.toLowerCase() === "approved" ? "Deactivate" : row.status.toLowerCase() === "rejected" ? "Activate" : "Approve");
+  const handleReject = (row: Profile) => requestConfirmation(row, "Reject");
+  const handleRemove = (row: Profile) => requestConfirmation(row, "Remove");
 
-      toast.promise(request, {
-        loading: "Loading...",
-        success: "Deactivated Successfully",
-        error: (err) => `Deactivation failed: ${err.message}`,
-      });
-      return;
+  const confirmAction = async () => {
+    if (!confirmation || saving) return;
+    setSaving(true);
+    setActionError(null);
+    const { row, action } = confirmation;
+    try {
+      const query = supabase.from("profiles");
+      const { data, error } = action === "Remove"
+        ? await query.delete().eq("id", row.id).select("id")
+        : await query.update({ status: action === "Activate" || action === "Approve" ? "approved" : "rejected" }).eq("id", row.id).select("id");
+      if (error) throw error;
+      if (!data?.length) throw new Error("The account was not updated. Refresh the page and check your access.");
+      toast.success(`${action === "Remove" ? "Account removed" : action === "Deactivate" ? "Account deactivated" : action === "Reject" ? "Request rejected" : action === "Approve" ? "Account approved" : "Account activated"} successfully.`);
+      await refresh();
+      confirmationRef.current?.close();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : (err as { message?: string })?.message ?? "Unable to update the account. Please try again.");
+    } finally {
+      setSaving(false);
     }
-
-    if (
-      !window.confirm(
-        `Approve request with email, ${row.email}, of employee, ${row.full_name}\?`,
-      )
-    )
-      return;
-
-    const request = (async () => {
-      const { error } = await supabase
-        .from("profiles")
-        .update({ status: "approved" })
-        .eq("id", row.id);
-
-      if (error) throw error;
-    })();
-
-    toast.promise(request, {
-      loading: "Loading...",
-      success: "Approved Successfully",
-      error: (err) => `Approval failed: ${err.message}`,
-    });
-  };
-
-  const handleReject = async (row: Profile) => {
-    if (
-      !window.confirm(
-        `Reject request with email, ${row.email}, of employee, ${row.full_name}\?`,
-      )
-    )
-      return;
-
-    const request = (async () => {
-      const { error } = await supabase
-        .from("profiles")
-        .update({ status: "rejected" })
-        .eq("id", row.id);
-
-      if (error) throw error;
-    })();
-
-    toast.promise(request, {
-      loading: "Loading...",
-      success: "Rejected Successfully",
-      error: (err) => `Rejection failed: ${err.message}`,
-    });
-  };
-
-  const handleRemove = async (row: Profile) => {
-    if (
-      !window.confirm(
-        `Remove account with email, ${row.email}, of employee, ${row.full_name}\?`,
-      )
-    )
-      return;
-
-    const request = (async () => {
-      const { error } = await supabase
-        .from("profiles")
-        .delete()
-        .eq("id", row.id);
-
-      if (error) throw error;
-    })();
-
-    toast.promise(request, {
-      loading: "Loading...",
-      success: "Removed Successfully",
-      error: (err) => `Removal failed: ${err.message}`,
-    });
   };
 
   const columns: Array<ColumnDef<typeof features, Profile>> = [
@@ -928,10 +889,36 @@ function ProfileList({
 
   return (
     <section className="card data-card sched-pane admin-card">
+      <dialog
+        ref={confirmationRef}
+        className="shift-delete-dialog admin-confirm-dialog"
+        aria-labelledby="admin-confirm-title"
+        aria-describedby="admin-confirm-description"
+        onCancel={(event) => { if (saving) event.preventDefault(); }}
+        onClose={() => { setConfirmation(null); setActionError(null); actionTriggerRef.current?.focus(); }}
+      >
+        <div className="admin-confirm-icon" aria-hidden="true"><Icon file="admin/shield-user.svg" /></div>
+        <h2 id="admin-confirm-title">{confirmation?.action} account?</h2>
+        <div id="admin-confirm-description" className="admin-confirm-description">
+          <p>
+          {confirmation?.action} the portal account of <strong>{confirmation?.row.full_name}</strong>?
+          </p>
+          <p className="admin-confirm-email">Account email: <strong>{confirmation?.row.email}</strong></p>
+          <p className="admin-confirm-notice">
+          {confirmation?.action === "Remove" ? <><span>This will remove the account profile.</span><span>This action cannot be undone.</span></> : confirmation?.action === "Deactivate" || confirmation?.action === "Reject" ? "The account will no longer have approved portal access." : "The account will be granted approved portal access."}
+          </p>
+        </div>
+        {actionError && <p className="admin-confirm-error" role="alert">{actionError}</p>}
+        <div className="shift-delete-actions">
+          <button type="button" autoFocus disabled={saving} onClick={() => confirmationRef.current?.close()}>Cancel</button>
+          <button type="button" disabled={saving} className={`admin-confirm-submit ${confirmation?.action === "Remove" ? "is-danger" : confirmation?.action === "Deactivate" || confirmation?.action === "Reject" ? "is-warning" : ""}`} onClick={confirmAction}>{saving ? "Saving…" : confirmation?.action}</button>
+        </div>
+      </dialog>
       <div className="data-title-row">
         <PanelTitle
           title="User Profiles"
           subtitle="View and manage portal accounts and their access."
+          icon="admin/shield-user.svg"
         />
         <SearchInput
           className="table-search"
@@ -1177,7 +1164,7 @@ function OfficeTreeNode({
   }, [manualOpen]);
 
   return (
-    <div className="office-node">
+    <div className={`office-node${hasChildren && open ? " is-expanded" : ""}`}>
       <div
         className={`employee-row office-node-row ${selected === node.id ? "selected" : ""}`}
       >
@@ -1190,7 +1177,7 @@ function OfficeTreeNode({
             title={open ? "Collapse sub-offices" : "Expand sub-offices"}
             onClick={() => onToggle(code)}
           >
-            ›
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
           </button>
         ) : (
           <span className="office-toggle-spacer" />
@@ -1222,7 +1209,8 @@ function OfficeTreeNode({
           title="View details"
           onClick={() => onSelect(node.id)}
         >
-          Details ›
+          <span>Details</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
         </button>
       </div>
 
@@ -1280,14 +1268,11 @@ function OfficeList({
   return (
     <section className="employee-list office-list card">
       <div className="list-filters office-filters">
-        <label>
-          <Icon file="69229.svg" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name or code..."
-          />
-        </label>
+        <SearchInput
+          value={search}
+          onValueChange={setSearch}
+          placeholder="Search by name or code..."
+        />
         <div className="office-actions">
           <button
             type="button"
@@ -1350,7 +1335,17 @@ function OfficeDetails({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const officeDeleteDialogRef = useRef<HTMLDialogElement>(null);
+  const officeDeleteTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const [officeDeleteError, setOfficeDeleteError] = useState<string | null>(null);
   const formId = "office-edit-form";
+  const formatOfficeDate = (value: string) => {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleString("en-PH", {
+      timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric",
+      hour: "numeric", minute: "2-digit",
+    });
+  };
 
   const live = offices ?? [];
   const officeList = live.length ? live : MOCK_OFFICES;
@@ -1375,55 +1370,54 @@ function OfficeDetails({
   );
 
   const info = [
-    ["656b4.svg", "Parent Office", office.parent_office_name ?? "-"],
-    ["40bd9.svg", "Head", office.head_employee ?? "-"],
-    ["40bd9.svg", "Address", office.address ?? "-"],
-    ["8f4bb.svg", "Created at", office.created_at],
-    ["8bd69.svg", "Last updated at", office.updated_at],
-    ["5c01a.svg", "Status", office.is_active ? "Active" : "Inactive"],
+    ["employee-records/building.svg", "Parent Office", office.parent_office_name ?? "-"],
+    ["employee-records/person.svg", "Head", office.head_employee ?? "-"],
+    ["employee-records/map-pin.svg", "Address", office.address ?? "-"],
+    ["employee-records/calendar.svg", "Created at", formatOfficeDate(office.created_at)],
+    ["employee-records/clock.svg", "Last updated at", formatOfficeDate(office.updated_at)],
+    ["employee-records/status.svg", "Status", office.is_active ? "Active" : "Inactive"],
   ];
-  const docs = [
-    ["Resume.pdf", "Apr 12, 2025"],
-    ["Contract.pdf", "Apr 10, 2025"],
-    ["Certificate.pdf", "Mar 28, 2025"],
-  ];
+
 
   const subOffices = officeList.filter(
     (item) => String(item.parent_office_code ?? "") === String(office.code),
   );
 
   async function remove() {
+    if (deleting) return;
     if (subOffices.length > 0) {
-      setError(
+      setOfficeDeleteError(
         `Can't delete ${office.name}: it has ${subOffices.length} sub-office(s). Delete or move them first.`,
       );
       return;
     }
-    if (!window.confirm(`Delete ${office.name}? This cannot be undone.`))
-      return;
-
-    setError(null);
+    setOfficeDeleteError(null);
     setDeleting(true);
+    try {
     const { data, error: deleteError } = await supabase
       .from("offices")
       .delete()
       .eq("id", office.id)
       .select("id");
-    setDeleting(false);
-
     if (deleteError) {
       console.error(deleteError.code, deleteError.message);
-      setError(deleteError.message);
+      setOfficeDeleteError(deleteError.code === "23503" ? "This office is linked to other records. Reassign those records before deleting this office." : "Unable to delete this office. Please try again or contact your system administrator.");
       return;
     }
     if (!data?.length) {
-      setError(
+      setOfficeDeleteError(
         "Nothing was deleted. You may not have permission, or the record no longer exists.",
       );
       return;
     }
     await refresh();
+    officeDeleteDialogRef.current?.close();
     onBack();
+    } catch {
+      setOfficeDeleteError("Unable to delete this office. Check your connection and try again.");
+    } finally {
+      setDeleting(false);
+    }
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -1451,7 +1445,7 @@ function OfficeDetails({
 
     if (updateError) {
       console.error(updateError.code, updateError.message);
-      setError(updateError.message);
+      setError("Unable to save the office details. Please try again. If the problem continues, contact your system administrator.");
       return;
     }
     if (!data?.length) {
@@ -1466,7 +1460,23 @@ function OfficeDetails({
   }
 
   return (
-    <aside className="detail-card card">
+    <aside className="detail-card office-detail-card card">
+      <dialog ref={officeDeleteDialogRef} className="shift-delete-dialog admin-confirm-dialog" aria-labelledby="office-delete-title" aria-describedby="office-delete-description"
+        onCancel={(event) => { if (deleting) event.preventDefault(); }}
+        onClose={() => { setOfficeDeleteError(null); officeDeleteTriggerRef.current?.focus(); }}>
+        <div className="admin-confirm-icon" aria-hidden="true"><Icon file="employee-records/trash.svg" /></div>
+        <h2 id="office-delete-title">Delete office?</h2>
+        <div id="office-delete-description" className="admin-confirm-description">
+          <p>Delete <strong>{office.name}</strong>?</p>
+          <p>Office code: <strong>{office.code}</strong></p>
+          <p className="admin-confirm-notice"><span>This will permanently delete the office record.</span><span>This action cannot be undone.</span></p>
+        </div>
+        {officeDeleteError && <p className="admin-confirm-error" role="alert">{officeDeleteError}</p>}
+        <div className="shift-delete-actions">
+          <button type="button" autoFocus disabled={deleting} onClick={() => officeDeleteDialogRef.current?.close()}>Cancel</button>
+          <button type="button" className="admin-confirm-submit is-danger" disabled={deleting} onClick={remove}>{deleting ? "Deleting…" : "Delete"}</button>
+        </div>
+      </dialog>
       <form id={formId} hidden onSubmit={save} />
       <div className="detail-person">
         <div>
@@ -1474,7 +1484,7 @@ function OfficeDetails({
           <strong>
             {office.name} <em>{office.is_active ? "Active" : "Inactive"}</em>
           </strong>
-          <span>Last updated at · {office.updated_at}</span>
+          <span>Last updated · {formatOfficeDate(office.updated_at)}</span>
         </div>
         <div className="detail-actions">
           {editing ? (
@@ -1506,7 +1516,7 @@ function OfficeDetails({
               </button>
               <button
                 className="back-button"
-                onClick={() => setEditing(true)}
+                onClick={() => { setError(null); setEditing(true); }}
                 type="button"
               >
                 Edit
@@ -1514,7 +1524,7 @@ function OfficeDetails({
               <button
                 className="back-button danger"
                 disabled={deleting}
-                onClick={remove}
+                onClick={(event) => { officeDeleteTriggerRef.current = event.currentTarget; setOfficeDeleteError(null); officeDeleteDialogRef.current?.showModal(); }}
                 type="button"
               >
                 {deleting ? "Deleting..." : "Delete"}
@@ -1523,12 +1533,12 @@ function OfficeDetails({
           )}
         </div>
       </div>
-      <div className="detail-info">
+      <div className={`detail-info${editing ? " office-edit-fields" : ""}`}>
         {editing ? (
           <>
             <div>
-              <Icon file="8f4bb.svg" />
-              <b>Name</b>
+              <Icon file="employee-records/building.svg" />
+              <b>Office Name</b>
               <input
                 aria-label="Office name"
                 defaultValue={office.name}
@@ -1539,9 +1549,9 @@ function OfficeDetails({
               />
             </div>
             <div>
-              <Icon file="656b4.svg" />
+              <Icon file="employee-records/building.svg" />
               <b>Parent Office</b>
-              <select
+              <Dropdown menuMinWidth={280}
                 aria-label="Parent office"
                 defaultValue={
                   office.parent_office_code
@@ -1551,40 +1561,40 @@ function OfficeDetails({
                 form={formId}
                 name="parent_office_code"
               >
-                <option value="">None (top-level office)</option>
+                <option value="">No parent office</option>
                 {parentOptions.map((item) => (
                   <option key={item.id} value={String(item.code)}>
                     {item.name}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
-              <Icon file="40bd9.svg" />
-              <b>Head</b>
+              <Icon file="employee-records/person.svg" />
+              <b>Office Head</b>
               <input
                 aria-label="Office head"
                 defaultValue={office.head_employee ?? ""}
                 form={formId}
                 name="head_employee"
-                placeholder="Enter office head"
+                placeholder="Enter the office head’s name"
               />
             </div>
             <div>
-              <Icon file="40bd9.svg" />
+              <Icon file="employee-records/map-pin.svg" />
               <b>Address</b>
               <input
                 aria-label="Address"
                 defaultValue={office.address ?? ""}
                 form={formId}
                 name="address"
-                placeholder="Enter address"
+                placeholder="Enter the office address"
               />
             </div>
             <div>
-              <Icon file="5c01a.svg" />
+              <Icon file="employee-records/status.svg" />
               <b>Status</b>
-              <select
+              <Dropdown menuMinWidth={280}
                 aria-label="Status"
                 defaultValue={office.is_active ? "true" : "false"}
                 form={formId}
@@ -1592,7 +1602,7 @@ function OfficeDetails({
               >
                 <option value="true">Active</option>
                 <option value="false">Inactive</option>
-              </select>
+              </Dropdown>
             </div>
             {info.slice(3, 5).map(([icon, label, value]) => (
               <div key={label}>
@@ -1624,33 +1634,13 @@ function OfficeDetails({
           </>
         )}
       </div>
-      <div className="linked-title">
-        Attached Documents <b>3</b>
-      </div>
-      <div className="documents">
-        {docs.map(([name, date]) => (
-          <div key={name}>
-            <span className="doc-icon">
-              <Icon file="e1322.svg" />
-            </span>
-            <span>
-              <strong>{name}</strong>
-              <small>Uploaded on {date}</small>
-            </span>
-            <button>
-              <Icon file="ed1dd.svg" /> View
-            </button>
-            <button>
-              <Icon file="d40ea.svg" /> Remove
-            </button>
-          </div>
-        ))}
-      </div>
+      <AttachedDocuments key={office.id} owner={office.name} />
     </aside>
   );
 }
 
 function AddOffice({ onClose }: { onClose: () => void }) {
+  const feedback = useFormFeedback("Office", onClose);
   const { offices, refresh } = useOffices();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1660,6 +1650,8 @@ function AddOffice({ onClose }: { onClose: () => void }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving || feedback.saved) return;
+    if (!event.currentTarget.reportValidity()) return;
     const form = new FormData(event.currentTarget);
     const code = text(form.get("code"))?.toUpperCase();
     const name = text(form.get("name"));
@@ -1700,31 +1692,32 @@ function AddOffice({ onClose }: { onClose: () => void }) {
       return;
     }
 
+    feedback.markSaved();
     await refresh();
-    onClose();
   }
 
   return (
-    <form className="employee-form card office-add-form" onSubmit={submit}>
-      <FormSection title="Add Office" icon="team-svgrepo-com.svg">
+    <form ref={feedback.formRef} className="employee-form card office-add-form add-office-form" onSubmit={submit}>
+      {feedback.dialogs}
+      <FormSection title="Add Office" icon="employee-records/building-heading.svg">
         <Field name="code" label="Office Code*" placeholder="e.g. HR" />
         <label>
           <span>Parent Office</span>
-          <select name="parent_office_code" defaultValue="">
+          <Dropdown menuMinWidth={280} name="parent_office_code" defaultValue="">
             <option value="">None (top-level office)</option>
             {officeList.map((item) => (
               <option key={item.id} value={String(item.code)}>
                 {item.name}
               </option>
             ))}
-          </select>
+          </Dropdown>
         </label>
         <label>
           <span>Status*</span>
-          <select name="is_active" defaultValue="true" required>
+          <Dropdown menuMinWidth={280} name="is_active" defaultValue="true" required>
             <option value="true">Active</option>
             <option value="false">Inactive</option>
-          </select>
+          </Dropdown>
         </label>
         <Field
           name="name"
@@ -1746,11 +1739,11 @@ function AddOffice({ onClose }: { onClose: () => void }) {
         />
       </FormSection>
       <div className="form-actions">
-        <button disabled={saving} onClick={onClose} type="button">
+        <button disabled={saving || feedback.saved} onClick={feedback.cancel} type="button">
           Cancel
         </button>
-        <button className="primary" disabled={saving} type="submit">
-          <Icon file="229e1.svg" /> {saving ? "Saving..." : "Save Office"}
+        <button className="primary" disabled={saving || feedback.saved} type="submit">
+          <Icon file="employee-records/save.svg" /> {saving ? "Saving..." : "Save Office"}
         </button>
       </div>
       {error && (
@@ -1866,7 +1859,7 @@ function EmployeeList({
             type="button"
           >
             <span className="avatar">
-              <Icon file="employee-records/user-round.svg" />
+              <Icon file="employee-records/person.svg" />
             </span>
             <span className="employee-copy">
               <small>{employee.agency_employee_no}</small>
@@ -1875,8 +1868,11 @@ function EmployeeList({
                 {employee.office_name} · {employee.position}
               </span>
             </span>
-            <span className="status">{employee.status}</span>
-            <b className="chevron">›</b>
+            <span className="status">{formatStatusLabel(employee.status)}</span>
+            <span className="office-view-btn">
+              <span>Details</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+            </span>
           </button>
         ))}
         {filtered.length === 0 && (
@@ -1895,21 +1891,17 @@ function EmployeeDetails({
   onBack: () => void;
 }) {
   const info = [
-    ["employee-details/phone.svg", "Contact No.", employee.mobile ?? "-"],
-    ["employee-details/mail.svg", "Email", employee.email ?? "-"],
-    ["employee-details/building-2.svg", "Department", employee.office_name],
-    ["employee-details/briefcase-business.svg", "Position", employee.position],
-    ["employee-details/badge-check.svg", "Status", employee.status],
+    ["employee-records/phone.svg", "Contact No.", employee.mobile ?? "-"],
+    ["employee-records/mail.svg", "Email", employee.email ?? "-"],
+    ["employee-records/building.svg", "Department", employee.office_name],
+    ["employee-records/briefcase.svg", "Position", employee.position],
+    ["employee-records/status.svg", "Status", formatStatusLabel(employee.status)],
   ];
-  const docs = [
-    ["Resume.pdf", "Apr 12, 2025"],
-    ["Contract.pdf", "Apr 10, 2025"],
-    ["Certificate.pdf", "Mar 28, 2025"],
-  ];
+
   return (
     <aside className="detail-card employee-detail-card card">
       <button className="back-button" onClick={onBack} type="button">
-        <Icon file="employee-details/chevron-left.svg" /> Back to list
+        <Icon file="employee-records/back.svg" /> Back to list
       </button>
       <div className="detail-person">
         <span className="avatar large">
@@ -1918,7 +1910,7 @@ function EmployeeDetails({
         <div>
           <small>{employee.agency_employee_no}</small>
           <strong>
-            {employee.name} <em>{employee.status}</em>
+            {employee.name} <em>{formatStatusLabel(employee.status)}</em>
           </strong>
           <span>
             {employee.position} · {employee.office_name}
@@ -1934,28 +1926,7 @@ function EmployeeDetails({
           </div>
         ))}
       </div>
-      <div className="linked-title">
-        Attached Documents <b>3</b>
-      </div>
-      <div className="documents">
-        {docs.map(([name, date]) => (
-          <div key={name}>
-            <span className="doc-icon">
-              <Icon file="add-employee/file-text.svg" />
-            </span>
-            <span>
-              <strong>{name}</strong>
-              <small>Uploaded on {date}</small>
-            </span>
-            <button>
-              <Icon file="employee-details/eye.svg" /> View
-            </button>
-            <button>
-              <Icon file="employee-details/trash-2.svg" /> Remove
-            </button>
-          </div>
-        ))}
-      </div>
+      <AttachedDocuments key={employee.id} owner={employee.name} />
     </aside>
   );
 }
@@ -1982,10 +1953,11 @@ function RecordsTabPage({
   const [tab, setTab] = useState<RecordsTab>("employees");
   const current = recordsTabs.find((item) => item.id === tab);
   return (
-    <div className="page-wrap">
+    <div className="page-wrap employee-records-page">
       <div className="page-heading compact">
         <div>
           <h1>Employee Records Management</h1>
+          <p>View and manage employees, offices, and positions.</p>
         </div>
       </div>
       <div className="tablist" role="tablist">
@@ -2119,6 +2091,7 @@ function PositionForm({
   position: Position | null;
   onClose: () => void;
 }) {
+  const feedback = useFormFeedback("Position", onClose);
   const { refresh } = usePositions();
   const { offices } = useOffices();
   const officeList = offices ?? [];
@@ -2127,6 +2100,8 @@ function PositionForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving || feedback.saved) return;
+    if (!event.currentTarget.reportValidity()) return;
     const form = new FormData(event.currentTarget);
     const title = text(form.get("title"));
     const grade = num(form.get("salary_grade"));
@@ -2175,15 +2150,16 @@ function PositionForm({
       setError("Nothing was saved. You may not have permission.");
       return;
     }
+    feedback.markSaved();
     await refresh();
-    onClose();
   }
 
   return (
-    <form className="employee-form card office-add-form" onSubmit={submit}>
+    <form ref={feedback.formRef} className="employee-form card office-add-form" onSubmit={submit}>
+      {feedback.dialogs}
       <FormSection
         title={position ? "Edit Position" : "Add Position"}
-        icon="ac5b0.svg"
+        icon="employee-records/briefcase-heading.svg"
       >
         <Field
           name="title"
@@ -2207,32 +2183,32 @@ function PositionForm({
         />
         <label>
           <span>Status*</span>
-          <select
+          <Dropdown menuMinWidth={280}
             name="is_active"
             defaultValue={position?.is_active === false ? "false" : "true"}
           >
             <option value="true">Active</option>
             <option value="false">Inactive</option>
-          </select>
+          </Dropdown>
         </label>
         <label className="wide">
           <span>Office</span>
-          <select name="office_id" defaultValue={position?.office_id ?? ""}>
+          <Dropdown menuMinWidth={280} name="office_id" defaultValue={position?.office_id ?? ""}>
             <option value="">None (not tied to an office)</option>
             {officeList.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
               </option>
             ))}
-          </select>
+          </Dropdown>
         </label>
       </FormSection>
       <div className="form-actions">
-        <button disabled={saving} onClick={onClose} type="button">
+        <button disabled={saving || feedback.saved} onClick={feedback.cancel} type="button">
           Cancel
         </button>
-        <button className="primary" disabled={saving} type="submit">
-          <Icon file="229e1.svg" /> {saving ? "Saving..." : "Save Position"}
+        <button className="primary" disabled={saving || feedback.saved} type="submit">
+          <Icon file="employee-records/save.svg" /> {saving ? "Saving..." : "Save Position"}
         </button>
       </div>
       {error && (
@@ -2312,23 +2288,17 @@ function PositionsRecordsPage() {
 
   return (
     <div className="records-page">
-      <section className="card data-card sched-pane">
-        <div className="data-title-row">
-          <PanelTitle
-            title="Positions"
-            subtitle="Create and manage positions that can be assigned to employees."
+      <section className="card data-card sched-pane positions-card">
+        <div className="list-filters office-filters">
+          <SearchInput
+            value={search}
+            onValueChange={setSearch}
+            placeholder="Search positions..."
           />
           <div className="office-actions">
-            <label className="table-search">
-              <Icon file="bfdda.svg" />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search positions..."
-              />
-            </label>
-            <select
+            <Dropdown
               aria-label="Filter by office"
+              menuMinWidth={280}
               value={officeFilter}
               onChange={(event) => setOfficeFilter(event.target.value)}
             >
@@ -2338,7 +2308,7 @@ function PositionsRecordsPage() {
                   {item.name}
                 </option>
               ))}
-            </select>
+            </Dropdown>
             <button
               type="button"
               className="office-expand-all office-add-btn"
@@ -2441,7 +2411,7 @@ function Field({
       />
     );
   }
-  if (name === "weight_kg" || name === "height_m") {
+  if (name === "weight_kg" || name === "height_m" || name === "salary_grade") {
     const adjustWeight = (increase: boolean) => {
       const input = numberRef.current;
       if (!input) return;
@@ -2461,6 +2431,14 @@ function Field({
             name={name}
             type={type}
             placeholder={placeholder}
+            defaultValue={defaultValue}
+            min={name === "salary_grade" ? 1 : 0.01}
+            max={name === "salary_grade" ? 33 : name === "height_m" ? 3 : undefined}
+            step={name === "salary_grade" ? 1 : 0.01}
+            onChange={(event) => event.currentTarget.setCustomValidity("")}
+            onInvalid={(event) => {
+              if (name === "height_m") event.currentTarget.setCustomValidity("Enter height in meters between 0.01 and 3, for example 1.67 for 167 cm.");
+            }}
             required={label.includes("*")}
           />
           <div className="weight-stepper">
@@ -2468,7 +2446,7 @@ function Field({
               <button
                 key={String(increase)}
                 type="button"
-                aria-label={`${increase ? "Increase" : "Decrease"} ${name === "height_m" ? "height" : "weight"}`}
+                aria-label={`${increase ? "Increase" : "Decrease"} ${name === "salary_grade" ? "salary grade" : name === "height_m" ? "height" : "weight"}`}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => adjustWeight(increase)}
               >
@@ -2575,6 +2553,15 @@ function FormSection({
 function AddEmployee({ onClose }: { onClose: () => void }) {
   const { refresh } = useEmployees();
   const enums = useEnums();
+  const cancelDialogRef = useRef<HTMLDialogElement>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const successDialogRef = useRef<HTMLDialogElement>(null);
+  const employeeFormRef = useRef<HTMLFormElement>(null);
+  const employeePageRef = useRef<HTMLDivElement>(null);
+  const initialEmployeeValues = useRef<string | null>(null);
+  const formSnapshot = (form: HTMLFormElement) => JSON.stringify(
+    Array.from(new FormData(form).entries()).map(([key, value]) => [key, typeof value === "string" ? value.trim() : value.name]),
+  );
   const [saved, setSaved] = useState(false);
   const docs = [
     "Resume",
@@ -2586,15 +2573,35 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (employeeFormRef.current) initialEmployeeValues.current = formSnapshot(employeeFormRef.current);
+  }, []);
+
+  const cancelEmployeeForm = () => {
+    const form = employeeFormRef.current;
+    const hasChanges = form && formSnapshot(form) !== initialEmployeeValues.current;
+    const hasFiles = Array.from(employeePageRef.current?.querySelectorAll<HTMLInputElement>('input[type="file"]') ?? [])
+      .some((input) => Boolean(input.files?.length));
+    if (hasChanges || hasFiles) cancelDialogRef.current?.showModal();
+    else onClose();
+  };
+
+  useEffect(() => {
+    if (saved && !successDialogRef.current?.open) successDialogRef.current?.showModal();
+  }, [saved]);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading || saved) return;
     const formE1 = event.currentTarget;
+    if (!formE1.reportValidity()) return;
     const form = new FormData(formE1);
 
     setError(null);
     setSaved(false);
     setLoading(true);
 
+    try {
     const { error: insertError } = await supabase.from("employees").insert({
       agency_employee_no: text(form.get("agency_employee_no")),
       surname: text(form.get("surname")),
@@ -2615,26 +2622,55 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
       employee_status: text(form.get("employee_status")),
     });
 
-    setLoading(false);
-
     if (insertError) {
       console.error(insertError.code, insertError.message);
-      setError(insertError.message);
+      setError(insertError.code === "22003" ? "A number exceeds the supported limit. Check your height in meters and weight in kilograms before saving." : insertError.message);
       return;
     }
 
-    formE1.reset();
     setSaved(true);
     await refresh();
+    } catch {
+      setError("Unable to complete the request. Check your connection before trying again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
-    <div className="page-wrap add-employee-page">
+    <div className="page-wrap add-employee-page" ref={employeePageRef}>
+      <dialog ref={successDialogRef} className="shift-delete-dialog admin-confirm-dialog"
+        aria-labelledby="employee-success-title" aria-describedby="employee-success-description"
+        onClose={onClose}>
+        <div className="admin-confirm-icon" aria-hidden="true"><Icon file="document-management/check.svg" /></div>
+        <h2 id="employee-success-title">Save complete</h2>
+        <div id="employee-success-description" className="admin-confirm-description">
+          <p>The employee record has been saved successfully.</p>
+          <p>You can now view it in Employee Records.</p>
+        </div>
+        <div className="shift-delete-actions">
+          <button type="button" autoFocus className="admin-confirm-submit employee-success-back" onClick={() => successDialogRef.current?.close()}>Back to Employee Records</button>
+        </div>
+      </dialog>
+      <dialog ref={cancelDialogRef} className="shift-delete-dialog admin-confirm-dialog"
+        aria-labelledby="employee-cancel-title" aria-describedby="employee-cancel-description"
+        onClose={() => cancelButtonRef.current?.focus()}>
+        <div className="admin-confirm-icon" aria-hidden="true"><Icon file="employee-records/back.svg" /></div>
+        <h2 id="employee-cancel-title">Discard unsaved changes?</h2>
+        <div id="employee-cancel-description" className="admin-confirm-description">
+          <p>Are you sure you want to close this form without saving?</p>
+          <p className="admin-confirm-notice">Any unsaved information will be lost.</p>
+        </div>
+        <div className="shift-delete-actions">
+          <button type="button" autoFocus onClick={() => cancelDialogRef.current?.close()}>Keep Editing</button>
+          <button type="button" className="admin-confirm-submit is-danger" onClick={() => { cancelDialogRef.current?.close(); onClose(); }}>Discard Changes</button>
+        </div>
+      </dialog>
       <div className="form-layout">
-        <form className="employee-form card" onSubmit={submit}>
+        <form ref={employeeFormRef} className="employee-form card" onSubmit={submit}>
           <FormSection
             title="Basic Information"
-            icon="employee-records/user-round.svg"
+            icon="employee-records/person.svg"
           >
             <Field
               name="agency_employee_no"
@@ -2656,11 +2692,7 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
               label="Middle Name"
               placeholder="Enter middle name"
             />
-            <Field
-              name="name_extension"
-              label="Suffix"
-              placeholder="Select suffix"
-            />
+            <SuffixInput />
             <Field
               name="birth_date"
               label="Date of Birth*"
@@ -2730,11 +2762,11 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
             />
           </FormSection>
           <div className="form-actions">
-            <button type="button" onClick={onClose}>
-              Close
+            <button ref={cancelButtonRef} type="button" disabled={loading} onClick={cancelEmployeeForm}>
+              Cancel
             </button>
-            <button className="primary" type="submit">
-              <Icon file="add-employee/save.svg" /> Save Employee
+            <button className="primary" type="submit" disabled={loading || saved}>
+              <Icon file="employee-records/save.svg" /> {loading ? "Saving…" : "Save Employee"}
             </button>
           </div>
           {error && (
@@ -2742,16 +2774,11 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
               {error}
             </div>
           )}
-          {saved && (
-            <div className="toast" role="status">
-              Employee record saved successfully.
-            </div>
-          )}
         </form>
         <div className="form-side">
           <section className="profile-upload card">
             <h2>
-              <Icon file="employee-records/user-round.svg" /> Profile Image
+              <Icon file="employee-records/person.svg" /> Profile Image
             </h2>
             <label>
               <span className="profile-placeholder">
@@ -2763,19 +2790,19 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
                 accept="image/png,image/jpeg"
               />
               <b>
-                <Icon file="add-employee/upload.svg" /> Upload Image
+                <Icon file="employee-records/upload.svg" /> Upload Image
               </b>
             </label>
             <small>Supported formats: JPG, PNG (Max 2MB)</small>
           </section>
           <section className="required-docs card">
             <h2>
-              <Icon file="add-employee/file-text.svg" /> Required Documents
+              <Icon file="employee-records/file.svg" /> Required Documents
             </h2>
             {docs.map((doc) => (
               <div key={doc}>
                 <span className="doc-icon">
-                  <Icon file="add-employee/file-text.svg" />
+                  <Icon file="employee-records/file.svg" />
                 </span>
                 <span>
                   <strong>{doc}</strong>
@@ -2783,7 +2810,7 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
                 </span>
                 <label>
                   <input type="file" aria-label={`Upload ${doc}`} />
-                  <Icon file="add-employee/upload.svg" /> Upload
+                  <Icon file="employee-records/upload.svg" /> Upload
                 </label>
               </div>
             ))}
@@ -2820,6 +2847,7 @@ function DocumentsPage() {
       <div className="page-heading compact">
         <div>
           <h1>Document Management</h1>
+          <p>View and organize employee documents.</p>
         </div>
       </div>
       <StatCards stats={documentStats} interactive />
@@ -2926,7 +2954,7 @@ function DocumentsPage() {
                   <td>{row.uploaded}</td>
                   <td>
                     <span className={`docm-status ${row.status.toLowerCase()}`}>
-                      ● {row.status}
+                      {row.status}
                     </span>
                   </td>
                   <td>
@@ -2986,6 +3014,7 @@ function HistoryPage({ onView }: { onView: (id: string) => void }) {
       <div className="page-heading compact">
         <div>
           <h1>View History</h1>
+          <p>Review employee record and document activity.</p>
         </div>
       </div>
       <div className="history-grid">
@@ -3160,7 +3189,7 @@ function ShiftTimeline({
           </div>
         ))
       ) : (
-        <p>No assignments for this date.</p>
+        <p className="shift-timeline-empty">No shift assignments for the selected date.</p>
       )}
     </div>
   );
@@ -3698,21 +3727,23 @@ function ScheduleCalendar() {
                         type="button"
                         className="date-picker-nav"
                         aria-label="Previous year"
+                        disabled={monthPickerYear <= 1}
                         onClick={() =>
                           setMonthPickerYear((year) => Math.max(1, year - 1))
                         }
                       >
-                        ‹
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
                       </button>
                       <button
                         type="button"
                         className="date-picker-nav"
                         aria-label="Next year"
+                        disabled={monthPickerYear >= 9999}
                         onClick={() =>
                           setMonthPickerYear((year) => Math.min(9999, year + 1))
                         }
                       >
-                        ›
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
                       </button>
                     </div>
                     <div className="date-picker-choices">
@@ -3934,9 +3965,14 @@ function ScheduleCalendar() {
 
 function ShiftTypes() {
   const { shift_types: shifts, loading, error, refresh } = useShiftTypes();
-  const [tone, setTone] = useState<Tone>("mint");
+  const [tone, setTone] = useState<Tone>("green");
   const [search, setSearch] = useState("");
   const [saved, setSaved] = useState(false);
+  const [savingShift, setSavingShift] = useState(false);
+  const [formVersion, setFormVersion] = useState(0);
+  const cancelShiftRef = useRef<HTMLDialogElement>(null);
+  const successShiftRef = useRef<HTMLDialogElement>(null);
+  const initialShiftValues = useRef("");
   const [editingShift, setEditingShift] = useState<
     (typeof shifts)[number] | null
   >(null);
@@ -3948,6 +3984,26 @@ function ShiftTypes() {
   } | null>(null);
   const deleteDialogRef = useRef<HTMLDialogElement>(null);
   const deleteTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const shiftSnapshot = (form: HTMLFormElement) => JSON.stringify(Array.from(new FormData(form).entries()));
+  useEffect(() => {
+    if (formRef.current) initialShiftValues.current = shiftSnapshot(formRef.current);
+  }, [editingShift, formVersion]);
+  useEffect(() => {
+    if (saved && !successShiftRef.current?.open) successShiftRef.current?.showModal();
+  }, [saved]);
+  const resetShiftForm = () => {
+    setSaved(false);
+    setEditingShift(null);
+    setTone("green");
+    setFormVersion((version) => version + 1);
+  };
+  const cancelShiftForm = () => {
+    const originalTone = editingShift?.color_code ?? toneColors.green;
+    const changed = (formRef.current && shiftSnapshot(formRef.current) !== initialShiftValues.current)
+      || toneColors[tone].toLowerCase() !== originalTone.toLowerCase();
+    if (changed) cancelShiftRef.current?.showModal();
+    else resetShiftForm();
+  };
 
   useEffect(() => {
     const dialog = deleteDialogRef.current;
@@ -3961,7 +4017,7 @@ function ShiftTypes() {
         (key) =>
           toneColors[key].toLowerCase() ===
           editingShift.color_code.toLowerCase(),
-      ) ?? "mint",
+      ) ?? "green",
     );
   }, [editingShift]);
 
@@ -3971,7 +4027,9 @@ function ShiftTypes() {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (savingShift || saved) return;
     const form = event.currentTarget;
+    if (!form.reportValidity()) return;
     const data = new FormData(form);
     const text = (key: string) => String(data.get(key) ?? "");
     const payload = {
@@ -3990,26 +4048,45 @@ function ShiftTypes() {
         ? Number(text("early_out_threshold_minutes"))
         : null,
     };
-    const { error } = editingShift
+    setSavingShift(true);
+    try {
+    const { data: savedRows, error } = editingShift
       ? await supabase
           .from("shift_types")
           .update(payload)
-          .eq("id", editingShift.id)
-      : await supabase.from("shift_types").insert(payload);
+          .eq("id", editingShift.id).select("id")
+      : await supabase.from("shift_types").insert(payload).select("id");
     if (error) {
       toast.error(`Could not save shift: ${error.message}`);
       return;
     }
-    await refresh();
-    form.reset();
-    setEditingShift(null);
-    setTone("mint");
+    if (!savedRows?.length) { toast.error("The shift type was not saved. Check your access and try again."); return; }
     setSaved(true);
-    window.setTimeout(() => setSaved(false), 3000);
+    await refresh();
+    } catch {
+      toast.error("Unable to save the shift type. Check your connection and try again.");
+    } finally {
+      setSavingShift(false);
+    }
   };
 
   return (
     <div className="shift-layout">
+      <dialog ref={cancelShiftRef} className="shift-delete-dialog admin-confirm-dialog" aria-labelledby="shift-cancel-title" aria-describedby="shift-cancel-description">
+        <div className="admin-confirm-icon" aria-hidden="true"><Icon file="employee-records/back.svg" /></div>
+        <h2 id="shift-cancel-title">Discard unsaved changes?</h2>
+        <div id="shift-cancel-description" className="admin-confirm-description"><p>Are you sure you want to cancel without saving?</p><p className="admin-confirm-notice">Any unsaved shift information will be lost.</p></div>
+        <div className="shift-delete-actions">
+          <button type="button" autoFocus onClick={() => cancelShiftRef.current?.close()}>Keep Editing</button>
+          <button type="button" className="admin-confirm-submit is-danger" onClick={() => { cancelShiftRef.current?.close(); resetShiftForm(); }}>Discard Changes</button>
+        </div>
+      </dialog>
+      <dialog ref={successShiftRef} className="shift-delete-dialog admin-confirm-dialog" aria-labelledby="shift-success-title" aria-describedby="shift-success-description" onClose={resetShiftForm}>
+        <div className="admin-confirm-icon" aria-hidden="true"><Icon file="document-management/check.svg" /></div>
+        <h2 id="shift-success-title">Save complete</h2>
+        <div id="shift-success-description" className="admin-confirm-description"><p>The shift type has been saved successfully.</p><p>You can now view it in the shift types list.</p></div>
+        <div className="shift-delete-actions"><button type="button" autoFocus className="admin-confirm-submit employee-success-back" onClick={() => successShiftRef.current?.close()}>Back to Shift Types</button></div>
+      </dialog>
       <section className="shift-list card">
         <div className="title-row">
           <div>
@@ -4063,7 +4140,8 @@ function ShiftTypes() {
                     <td>
                       <i
                         className="color-block"
-                        style={{ backgroundColor: shift.color_code }}
+                        style={{ backgroundColor: editingShift?.id === shift.id ? toneColors[tone] : shift.color_code }}
+                        title={editingShift?.id === shift.id && toneColors[tone].toLowerCase() !== shift.color_code.toLowerCase() ? "Color preview — save to apply" : "Shift color"}
                       />
                     </td>
                     <td>
@@ -4196,7 +4274,7 @@ function ShiftTypes() {
       </dialog>
 
       <form
-        key={editingShift?.id ?? "new-shift"}
+        key={`${editingShift?.id ?? "new-shift"}-${formVersion}`}
         ref={formRef}
         className="shift-form card"
         onSubmit={submit}
@@ -4226,73 +4304,21 @@ function ShiftTypes() {
               required
             />
           </label>
-          <label>
-            <span>Start Time*</span>
-            <input
-              type="time"
-              name="start"
-              defaultValue={editingShift?.start_time.slice(0, 5) ?? ""}
-              required
-            />
-          </label>
-          <label>
-            <span>End Time*</span>
-            <input
-              type="time"
-              name="end"
-              defaultValue={editingShift?.end_time.slice(0, 5) ?? ""}
-              required
-            />
-          </label>
-          <label>
-            <span>Unpaid Break (minutes)</span>
-            <input
-              type="number"
-              name="unpaid_break_minutes"
-              min="0"
-              step="1"
-              defaultValue={editingShift?.unpaid_break_minutes ?? 0}
-            />
-          </label>
-          <label>
-            <span>Paid Break (minutes)</span>
-            <input
-              type="number"
-              name="paid_break_minutes"
-              min="0"
-              step="1"
-              defaultValue={editingShift?.paid_break_minutes ?? 0}
-            />
-          </label>
-          <label>
-            <span>Grace Period (minutes)</span>
-            <input
-              type="number"
-              name="grace_period_in_minutes"
-              min="0"
-              step="1"
-              placeholder="Optional"
-              defaultValue={editingShift?.grace_period_in_minutes ?? ""}
-            />
-          </label>
-          <label>
-            <span>Early Out Threshold (minutes)</span>
-            <input
-              type="number"
-              name="early_out_threshold_minutes"
-              min="0"
-              step="1"
-              placeholder="Optional"
-              defaultValue={editingShift?.early_out_threshold_minutes ?? ""}
-            />
-          </label>
+          <TimePicker name="start" label="Start Time*" defaultValue={editingShift?.start_time.slice(0, 5) ?? ""} />
+          <TimePicker name="end" label="End Time*" defaultValue={editingShift?.end_time.slice(0, 5) ?? ""} />
+          <NumberField label="Unpaid Break (minutes)" name="unpaid_break_minutes" defaultValue={editingShift?.unpaid_break_minutes ?? 0} />
+          <NumberField label="Paid Break (minutes)" name="paid_break_minutes" defaultValue={editingShift?.paid_break_minutes ?? 0} />
+          <NumberField label="Grace Period (minutes)" name="grace_period_in_minutes" defaultValue={editingShift?.grace_period_in_minutes ?? ""} placeholder="Optional" />
+          <NumberField label="Early Out Threshold (minutes)" name="early_out_threshold_minutes" defaultValue={editingShift?.early_out_threshold_minutes ?? ""} placeholder="Optional" />
           <div className="swatch-field">
             <span>Shift Color*</span>
             <div className="swatches">
               {tones.map((item) => (
                 <button
-                  aria-label={`${item} color`}
+                  aria-label={`${item[0].toUpperCase() + item.slice(1)} color`}
+                  title={item[0].toUpperCase() + item.slice(1)}
                   aria-pressed={tone === item}
+                  style={{ backgroundColor: toneColors[item] }}
                   className={`swatch tone-${item} ${
                     tone === item ? "selected" : ""
                   }`}
@@ -4334,24 +4360,17 @@ function ShiftTypes() {
         </div>
         <div className="form-actions">
           <button
-            onClick={() => {
-              setTone("mint");
-              setEditingShift(null);
-            }}
-            type="reset"
+            onClick={cancelShiftForm}
+            disabled={savingShift || saved}
+            type="button"
           >
             Cancel
           </button>
-          <button className="primary" type="submit">
+          <button className="primary" type="submit" disabled={savingShift || saved}>
             <Icon file="add-employee/save.svg" />{" "}
-            {editingShift ? "Update Shift Type" : "Save Shift Type"}
+            {savingShift ? "Saving…" : editingShift ? "Update Shift Type" : "Save Shift Type"}
           </button>
         </div>
-        {saved && (
-          <div className="toast" role="status">
-            Shift type saved successfully.
-          </div>
-        )}
       </form>
     </div>
   );
@@ -5635,6 +5654,7 @@ function SchedulePage() {
       <div className="page-heading compact">
         <div>
           <h1>Schedule Management</h1>
+          <p>View duty schedules and manage shift assignments.</p>
         </div>
       </div>
       <div className="tablist schedule-tabs" role="tablist">
@@ -5684,7 +5704,7 @@ function AdminPage({
   const profile = profiles.find((item) => item.id === selected);
 
   return (
-    <div className="page-wrap">
+    <div className="page-wrap admin-page">
       <div className="page-heading">
         <div>
           <h1>Admin Page</h1>
@@ -5726,8 +5746,8 @@ function SettingsPage({
     ["Employee No.", me?.agency_employee_no ?? "-"],
     ["Name", me?.full_name ?? "HR Staff"],
     ["Office", me?.office ?? "-"],
-    ["Role", role],
-    ["Status", me?.status ?? "Active"],
+    ["Role", formatStatusLabel(role)],
+    ["Status", formatStatusLabel(me?.status ?? "Active")],
   ];
 
   //for backend:
@@ -5758,7 +5778,7 @@ function SettingsPage({
   };
 
   return (
-    <div className="page-wrap">
+    <div className="page-wrap settings-page">
       <div className="page-heading compact">
         <div>
           <h1>Settings</h1>
@@ -5769,7 +5789,7 @@ function SettingsPage({
       <div className="settings-grid">
         <section className="card settings-card">
           <h2>
-            <Icon file="11617.svg" /> My Account
+            <Icon file="settings/user-round.svg" /> My Account
           </h2>
           {accountRows.map(([label, value]) => (
             <div className="settings-row" key={label}>
@@ -5777,14 +5797,14 @@ function SettingsPage({
               <span>{value}</span>
             </div>
           ))}
-          <button type="button" onClick={() => onNavigate("password")}>
+          <button className="settings-btn primary" type="button" onClick={() => onNavigate("password")}>
             Change Password
           </button>
         </section>
 
         <section className="card settings-card">
           <h2>
-            <Icon file="employee-details/mail.svg" /> Default Email Address
+            <Icon file="settings/mail.svg" /> Default Email Address
           </h2>
           <p className="settings-lead">
             The email address you use to log in and receive account messages.
@@ -5819,12 +5839,12 @@ function SettingsPage({
         {isAdmin && (
           <section className="card settings-card">
             <h2>
-              <Icon file="a3beb.svg" /> Administration
+              <Icon file="settings/shield-user.svg" /> Administration
             </h2>
             <p className="settings-lead">
               Manage user profiles and access roles.
             </p>
-            <button type="button" onClick={() => onNavigate("admin")}>
+            <button className="settings-btn primary" type="button" onClick={() => onNavigate("admin")}>
               Manage Users
             </button>
           </section>
@@ -5897,7 +5917,7 @@ function ChangePasswordPage({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <div className="page-wrap">
+    <div className="page-wrap settings-page change-password-page">
       <div className="page-heading compact">
         <div>
           <h1>Change Password</h1>
@@ -5955,10 +5975,10 @@ function ChangePasswordPage({ onBack }: { onBack: () => void }) {
         )}
 
         <div className="form-actions">
-          <button type="button" onClick={onBack}>
+          <button className="settings-btn" type="button" onClick={onBack}>
             Back to Settings
           </button>
-          <button className="primary" disabled={loading} type="submit">
+          <button className="settings-btn primary" disabled={loading} type="submit">
             {loading ? "Updating..." : "Update Password"}
           </button>
         </div>
@@ -6008,7 +6028,7 @@ export default function App() {
                       isAdmin={isAdmin}
                     />
                     <main>
-                      {page === "dashboard" && <DashboardPage />}
+                      {page === "dashboard" && <DashboardOverview isAdmin={isAdmin} onNavigate={navigate} summary={<StatCards interactive />} />}
                       {page === "employees" && (
                         <RecordsTabPage
                           key={detailEmployee ?? "employees"}

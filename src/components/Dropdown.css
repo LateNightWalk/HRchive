@@ -95,6 +95,18 @@
   cursor: pointer;
 }
 .doh-dropdown-menu [role="option"] svg { flex: none; }
+.doh-dropdown-menu.is-roomy { padding: 6px; }
+.doh-dropdown-menu.is-roomy [role="option"] {
+  min-height: 36px;
+  padding: 9px 12px;
+  gap: 12px;
+  align-items: flex-start;
+  overflow-wrap: normal;
+  word-break: normal;
+  line-height: 1.5;
+}
+.doh-dropdown-menu.is-roomy [role="option"] > span { flex: 1; min-width: 0; }
+.doh-dropdown-menu.is-roomy [role="option"] svg { margin-top: 2px; }
 .doh-dropdown-menu [aria-selected="true"] {
   background: #edf7f3;
   color: #0f5b3c;

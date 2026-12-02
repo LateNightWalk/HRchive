@@ -1,0 +1,19 @@
+.shift-form .field-grid .number-field input {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  padding-right: 32px;
+}
+.shift-form .field-grid .number-field-control {
+  grid-template-rows: minmax(34px, auto) 36px;
+  align-content: start;
+}
+.shift-form .number-field-control > span {
+  display: flex;
+  align-items: flex-end;
+  line-height: 1.4;
+}
+.number-field input::-webkit-inner-spin-button,
+.number-field input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}

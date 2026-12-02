@@ -314,13 +314,25 @@ input::placeholder {
   max-width: 1095px;
   margin: 0 auto;
 }
+.portal-body main > :is(.page-wrap, .records-page) {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
 .page-heading {
   min-height: 77px;
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  margin: 0;
+  padding: 0 0 20px;
 }
 .page-heading.compact {
-  min-height: 56px;
+  min-height: 77px;
+}
+.page-heading > div {
+  min-width: 0;
 }
 .page-heading h1 {
   margin: 0;
@@ -796,7 +808,7 @@ input::placeholder {
 .back-button:hover {
   background: #e8f5f0;
 }
-.employee-detail-card .back-button {
+:is(.employee-detail-card, .office-detail-card) .back-button {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -808,27 +820,27 @@ input::placeholder {
     box-shadow 200ms ease;
 }
 @media (hover: hover) {
-  .employee-detail-card .back-button:hover {
+  :is(.employee-detail-card, .office-detail-card) .back-button:hover {
     border-color: #94bfa9;
     background-color: #edf7f3;
     box-shadow: 0 2px 6px rgb(15 91 60 / 9%);
   }
 }
-.employee-detail-card .back-button:active {
+:is(.employee-detail-card, .office-detail-card) .back-button:active {
   border-color: #72a78c;
   background-color: #e2f1e9;
   box-shadow: inset 0 1px 3px rgb(15 91 60 / 10%);
 }
-.employee-detail-card .back-button:focus-visible {
+:is(.employee-detail-card, .office-detail-card) .back-button:focus-visible {
   outline: 2px solid #168051;
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .employee-detail-card .back-button {
+  :is(.employee-detail-card, .office-detail-card) .back-button {
     transition: none;
   }
 }
-.employee-detail-card .back-button .icon {
+:is(.employee-detail-card, .office-detail-card) .back-button .icon {
   width: 12px;
   height: 12px;
 }
@@ -866,6 +878,100 @@ input::placeholder {
 .detail-person span {
   font: 300 9px "Inter:Light";
 }
+.employee-detail-card {
+  position: relative;
+}
+.employee-detail-card > .back-button {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  width: 152px;
+  min-height: 31px;
+  justify-content: center;
+  margin: 0;
+  z-index: 1;
+}
+.employee-detail-card > .detail-person {
+  grid-row: 1 / 3;
+  min-height: 128px;
+  padding: 24px 160px 24px 24px;
+  gap: 16px;
+}
+.office-detail-card > .detail-person {
+  grid-row: 1 / 3;
+  min-height: 128px;
+  padding: 24px;
+  gap: 16px;
+  justify-content: space-between;
+}
+.office-detail-card {
+  scrollbar-gutter: stable;
+}
+@supports not (scrollbar-gutter: stable) {
+  .office-detail-card { overflow-y: scroll; }
+}
+.office-detail-card .detail-person > .detail-actions {
+  flex: none;
+  display: grid;
+  gap: 8px;
+}
+.office-detail-card .detail-actions .back-button:nth-last-child(-n + 2) {
+  width: 72px;
+  min-height: 31px;
+  padding-inline: 10px;
+  justify-content: center;
+}
+.office-detail-card .detail-actions .back-button:nth-last-child(3) {
+  grid-column: 1 / -1;
+  width: 100%;
+  justify-content: center;
+}
+@media (max-width: 600px) {
+  .office-detail-card > .detail-person { padding: 20px 16px; flex-wrap: wrap; }
+  .office-detail-card .detail-person > .detail-actions { margin-left: auto; }
+}
+.employee-detail-card .detail-person .avatar.large {
+  width: 64px;
+  height: 64px;
+}
+.employee-detail-card .detail-person .avatar.large .icon {
+  width: 42px;
+  height: 42px;
+  padding: 2px;
+}
+:is(.employee-detail-card, .office-detail-card) .detail-person > div {
+  min-width: 0;
+  gap: 4px;
+}
+:is(.employee-detail-card, .office-detail-card) .detail-person small {
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+:is(.employee-detail-card, .office-detail-card) .detail-person strong {
+  font-size: 22px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+:is(.employee-detail-card, .office-detail-card) .detail-person strong em {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 6px;
+  padding: 3px 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+:is(.employee-detail-card, .office-detail-card) .detail-person > div > span {
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .employee-detail-card > .back-button { top: 12px; right: 16px; }
+  .employee-detail-card > .detail-person { padding: 56px 16px 20px; gap: 12px; }
+  :is(.employee-detail-card, .office-detail-card) .detail-person strong { font-size: 20px; }
+}
 .detail-info {
   grid-column: 1;
   grid-row: 3 / 5;
@@ -892,11 +998,70 @@ input::placeholder {
 .detail-info span {
   font: 300 12px "Inter:Light";
 }
+:is(.employee-detail-card, .office-detail-card) .detail-info {
+  gap: 10px;
+  padding: 24px;
+}
+:is(.employee-detail-card, .office-detail-card) .detail-info > div {
+  grid-template-columns: 22px 116px minmax(0, 1fr);
+  min-height: 34px;
+  gap: 10px;
+}
+:is(.employee-detail-card, .office-detail-card) .detail-info .icon {
+  width: 16px;
+  height: 16px;
+  max-width: 16px;
+  max-height: 16px;
+}
+:is(.employee-detail-card, .office-detail-card) .detail-info b {
+  font: 500 13px/1.5 "Inter:Medium";
+}
+:is(.employee-detail-card, .office-detail-card) .detail-info span {
+  font: 400 13px/1.5 "Inter:Regular";
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  :is(.employee-detail-card, .office-detail-card) .detail-info { padding: 20px 16px; }
+  :is(.employee-detail-card, .office-detail-card) .detail-info > div { grid-template-columns: 22px 108px minmax(0, 1fr); gap: 8px; }
+}
 .linked-title {
   grid-column: 2;
   grid-row: 3;
   padding: 15px 28px 9px;
   font: 500 12px "Inter:Medium";
+}
+.office-detail-card .office-edit-fields :is(input, .doh-dropdown-trigger) {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 1px solid #dce6e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #23485c;
+  font: 400 13px/1.4 "Inter:Regular";
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.office-detail-card .office-edit-fields input::placeholder {
+  color: #8495a1;
+  font-size: 12px;
+}
+.office-detail-card .office-edit-fields :is(input, .doh-dropdown-trigger):hover {
+  border-color: #94bfa9;
+}
+.office-detail-card .office-edit-fields :is(input, .doh-dropdown-trigger):focus-visible {
+  outline: 2px solid #168051;
+  outline-offset: 2px;
+}
+.office-detail-card .office-edit-fields .edit-error {
+  margin: 4px 0 0;
+  padding: 12px;
+  border: 1px solid #efc8c3;
+  border-radius: 6px;
+  background: #fff7f6;
+  color: #a13830;
+  font: 400 12px/1.5 "Inter:Regular";
+  overflow-wrap: anywhere;
 }
 .linked-title b {
   margin-left: 5px;
@@ -956,60 +1121,60 @@ input::placeholder {
   width: 12px;
   height: 12px;
 }
-.employee-detail-card .documents button {
+:is(.employee-detail-card, .office-detail-card) .documents button {
   border-radius: 3px;
   transition:
     background-color 180ms ease,
     box-shadow 180ms ease;
 }
-.employee-detail-card .documents > div {
+:is(.employee-detail-card, .office-detail-card) .documents > div {
   transition:
     border-color 200ms ease,
     background-color 200ms ease,
     box-shadow 200ms ease;
 }
 @media (hover: hover) {
-  .employee-detail-card .documents > div:hover {
+  :is(.employee-detail-card, .office-detail-card) .documents > div:hover {
     border-color: #a5c6b5;
     background-color: #edf7f3;
     box-shadow: 0 1px 4px rgb(15 91 60 / 5%);
   }
 }
-.employee-detail-card .documents > div:focus-within {
+:is(.employee-detail-card, .office-detail-card) .documents > div:focus-within {
   border-color: #b7d0c2;
   background-color: #edf7f3;
 }
-.employee-detail-card .documents > div:active {
+:is(.employee-detail-card, .office-detail-card) .documents > div:active {
   border-color: #83b29a;
   background-color: #e0eee6;
   box-shadow: inset 0 1px 3px rgb(15 91 60 / 8%);
 }
-.employee-detail-card .documents button .icon {
+:is(.employee-detail-card, .office-detail-card) .documents button .icon {
   transition: transform 180ms ease;
 }
 @media (hover: hover) {
-  .employee-detail-card .documents button:hover {
+  :is(.employee-detail-card, .office-detail-card) .documents button:hover {
     background-color: #edf7f3;
     box-shadow: 0 0 0 3px #edf7f3;
   }
-  .employee-detail-card .documents button:hover .icon {
+  :is(.employee-detail-card, .office-detail-card) .documents button:hover .icon {
     transform: translateY(-1px);
   }
 }
-.employee-detail-card .documents button:active .icon {
+:is(.employee-detail-card, .office-detail-card) .documents button:active .icon {
   transform: translateY(0);
 }
-.employee-detail-card .documents button:focus-visible {
+:is(.employee-detail-card, .office-detail-card) .documents button:focus-visible {
   outline: 2px solid #168051;
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .employee-detail-card .documents > div,
-  .employee-detail-card .documents button,
-  .employee-detail-card .documents button .icon {
+  :is(.employee-detail-card, .office-detail-card) .documents > div,
+  :is(.employee-detail-card, .office-detail-card) .documents button,
+  :is(.employee-detail-card, .office-detail-card) .documents button .icon {
     transition: none;
   }
-  .employee-detail-card .documents button:hover .icon {
+  :is(.employee-detail-card, .office-detail-card) .documents button:hover .icon {
     transform: none;
   }
 }
@@ -1027,29 +1192,29 @@ input::placeholder {
   width: 16px;
   height: 16px;
 }
-.employee-detail-card .documents .doc-icon {
+:is(.employee-detail-card, .office-detail-card) .documents .doc-icon {
   transition:
     background-color 180ms ease,
     box-shadow 180ms ease;
 }
-.employee-detail-card .documents .doc-icon .icon {
+:is(.employee-detail-card, .office-detail-card) .documents .doc-icon .icon {
   transition: transform 180ms ease;
 }
 @media (hover: hover) {
-  .employee-detail-card .documents .doc-icon:hover {
+  :is(.employee-detail-card, .office-detail-card) .documents .doc-icon:hover {
     background-color: #dcefe5;
     box-shadow: inset 0 0 0 1px rgb(15 91 60 / 10%);
   }
-  .employee-detail-card .documents .doc-icon:hover .icon {
+  :is(.employee-detail-card, .office-detail-card) .documents .doc-icon:hover .icon {
     transform: translateY(-1px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .employee-detail-card .documents .doc-icon,
-  .employee-detail-card .documents .doc-icon .icon {
+  :is(.employee-detail-card, .office-detail-card) .documents .doc-icon,
+  :is(.employee-detail-card, .office-detail-card) .documents .doc-icon .icon {
     transition: none;
   }
-  .employee-detail-card .documents .doc-icon:hover .icon {
+  :is(.employee-detail-card, .office-detail-card) .documents .doc-icon:hover .icon {
     transform: none;
   }
 }
@@ -1366,9 +1531,9 @@ input::placeholder {
   cursor: pointer;
 }
 
-.add-employee-page .field-grid input,
-.add-employee-page .field-grid textarea,
-.add-employee-page .doh-dropdown-trigger,
+:is(.add-employee-page, .office-add-form) .field-grid input,
+:is(.add-employee-page, .office-add-form) .field-grid textarea,
+:is(.add-employee-page, .office-add-form) .doh-dropdown-trigger,
 .add-employee-page .form-actions button,
 .add-employee-page .profile-upload > label,
 .add-employee-page .profile-upload label b,
@@ -1433,8 +1598,8 @@ input::placeholder {
     transform: none;
   }
 }
-.add-employee-page .field-grid input:focus,
-.add-employee-page .field-grid textarea:focus {
+:is(.add-employee-page, .office-add-form) .field-grid input:focus,
+:is(.add-employee-page, .office-add-form) .field-grid textarea:focus {
   border-color: #8b949e;
   outline: none;
   box-shadow: 0 0 0 2px rgb(107 114 128 / 9%);
@@ -1454,6 +1619,16 @@ input::placeholder {
 .weight-input-wrapper {
   position: relative;
   min-width: 0;
+}
+.office-add-form input[name="salary_grade"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  padding-right: 32px;
+}
+.office-add-form input[name="salary_grade"]::-webkit-inner-spin-button,
+.office-add-form input[name="salary_grade"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 .weight-stepper {
   position: absolute;
@@ -1515,12 +1690,12 @@ input::placeholder {
   outline-offset: 3px;
 }
 @media (hover: hover) {
-  .add-employee-page .field-grid input:hover:not(:focus):not(:disabled),
-  .add-employee-page .field-grid textarea:hover:not(:focus):not(:disabled) {
+  :is(.add-employee-page, .office-add-form) .field-grid input:hover:not(:focus):not(:disabled),
+  :is(.add-employee-page, .office-add-form) .field-grid textarea:hover:not(:focus):not(:disabled) {
     border-color: #b8bec5;
     box-shadow: 0 1px 4px rgb(17 24 39 / 5%);
   }
-  .add-employee-page
+  :is(.add-employee-page, .office-add-form)
     .doh-dropdown
     .doh-dropdown-trigger:hover:not(:disabled):not(:focus-visible):not(
       [aria-expanded="true"]
@@ -1558,9 +1733,9 @@ input::placeholder {
   background-color: #e0eee6;
 }
 @media (prefers-reduced-motion: reduce) {
-  .add-employee-page .field-grid input,
-  .add-employee-page .field-grid textarea,
-  .add-employee-page .doh-dropdown-trigger,
+  :is(.add-employee-page, .office-add-form) .field-grid input,
+  :is(.add-employee-page, .office-add-form) .field-grid textarea,
+  :is(.add-employee-page, .office-add-form) .doh-dropdown-trigger,
   .add-employee-page .form-actions button,
   .add-employee-page .profile-upload > label,
   .add-employee-page .profile-upload label b,
@@ -1813,6 +1988,184 @@ input::placeholder {
 .tablist .icon {
   width: 17px;
   height: 17px;
+  object-fit: contain;
+}
+.employee-records-page > .tablist .icon {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.employee-records-page > .tablist {
+  margin-inline: 0;
+}
+.employee-records-page > .tablist button {
+  cursor: pointer;
+  transition: border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
+}
+@media (hover: hover) {
+  .employee-records-page > .tablist button:hover {
+    border-color: #94bfa9;
+    background-color: #edf7f3;
+    box-shadow: 0 2px 6px rgb(15 91 60 / 9%);
+  }
+  .employee-records-page > .tablist button.active:hover {
+    border-color: #0f6949;
+    background-color: #e2f1e9;
+  }
+}
+.employee-records-page > .tablist button:active {
+  border-color: #72a78c;
+  background-color: #e0eee6;
+  box-shadow: inset 0 1px 3px rgb(15 91 60 / 8%);
+}
+.employee-records-page > .tablist button:focus-visible {
+  outline: 2px solid #168051;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .employee-records-page > .tablist button { transition: none; }
+}
+.employee-records-page :is(.records-page, .page-wrap) {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+.employee-records-page :is(.records-grid, .form-layout) {
+  margin-inline: 0;
+}
+@media (min-width: 1051px) {
+  .employee-records-page .add-employee-page .form-layout {
+    grid-template-columns: minmax(0, calc((100% - 24px) / 3 * 2 + 12px)) minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+.employee-records-page .detail-card {
+  width: 100%;
+  min-width: 0;
+  margin-inline: 0;
+}
+.employee-records-page .positions-card {
+  padding: 10px;
+  min-height: var(--pane-h);
+}
+.employee-records-page .list-filters {
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.employee-records-page .list-filters .search-field {
+  min-width: 0;
+  height: 31px;
+  padding: 0 10px;
+}
+.employee-records-page .list-filters .search-field input {
+  font-size: 12px;
+}
+.employee-records-page .office-actions {
+  align-items: center;
+}
+.employee-records-page .office-actions :is(.office-expand-all, .doh-dropdown-trigger) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 31px;
+  min-height: 31px;
+  padding: 0 10px;
+  border-width: 1px;
+  font: 500 11px/1 "Inter:Medium";
+}
+.employee-records-page .office-actions .doh-dropdown-trigger {
+  justify-content: space-between;
+  padding-inline: 12px;
+}
+.employee-records-page .office-actions .office-add-btn {
+  width: 110px;
+  flex: 0 0 110px;
+  font-family: "Inter:Semi Bold";
+  font-weight: 600;
+}
+.employee-records-page .office-node-row {
+  min-height: 75px;
+  padding: 8px 9px 8px 18px;
+  border-color: #dce6e1;
+  box-shadow: 0 1px 2px rgb(15 91 60 / 4%), 0 3px 8px rgb(15 91 60 / 3%);
+}
+.employee-records-page .office-view-btn {
+  min-height: 32px;
+  padding: 0 8px;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+@media (hover: hover) {
+  .employee-records-page .office-view-btn:hover {
+    background: #e2f1e9;
+    border-color: #b8d6c8;
+    box-shadow: 0 2px 6px rgb(15 91 60 / 9%);
+  }
+}
+.employee-records-page .office-view-btn:active {
+  background: #d5e9de;
+  border-color: #72a78c;
+  box-shadow: inset 0 1px 3px rgb(15 91 60 / 12%);
+}
+.employee-records-page .office-view-btn:focus-visible {
+  outline: 2px solid #168051;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .employee-records-page .office-view-btn { transition: none; }
+}
+.employee-records-page .positions-card .table-wrap {
+  height: auto;
+  flex: 1;
+}
+.employee-records-page .positions-card :is(th, td) {
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 8px 10px;
+}
+.employee-records-page .positions-card td { height: 75px; }
+.employee-records-page .pos-actions button {
+  min-height: 31px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+@media (max-width: 900px) {
+  .employee-records-page .list-filters { grid-template-columns: minmax(0, 1fr); }
+  .employee-records-page .office-actions { flex-wrap: wrap; }
+}
+.employee-records-page :is(.panel-title, .form-section h2) > .icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex: none;
+}
+.employee-records-page .panel-title {
+  align-items: flex-start;
+  gap: 8px;
+}
+.employee-records-page :is(.back-button, .documents button, .form-actions button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.employee-records-page .form-actions button {
+  justify-content: center;
+  text-align: center;
+}
+.employee-records-page :is(.back-button, .documents button, .form-actions button) .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
   object-fit: contain;
 }
 .schedule-tabs {
@@ -2595,6 +2948,10 @@ input::placeholder {
   display: flex;
   gap: 14px;
 }
+.shift-form .swatches {
+  flex-wrap: wrap;
+  gap: 12px;
+}
 .swatch {
   width: 30px;
   height: 30px;
@@ -3074,6 +3431,41 @@ input::placeholder {
   gap: 16px;
 }
 .data-card,
+.pagination button {
+  cursor: pointer;
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+@media (hover: hover) {
+  .pagination button:not(:disabled):hover {
+    background-color: #edf7f3;
+    border-color: #94bfa9;
+    box-shadow: 0 2px 6px rgb(15 91 60 / 9%);
+  }
+  .pagination button.current:not(:disabled):hover {
+    background-color: #0b4932;
+    border-color: #0b4932;
+  }
+}
+.pagination button:not(:disabled):active {
+  background-color: #e0eee6;
+  border-color: #72a78c;
+  box-shadow: inset 0 1px 3px rgb(15 91 60 / 12%);
+}
+.pagination button.current:not(:disabled):active {
+  background-color: #083d2a;
+  border-color: #083d2a;
+}
+.pagination button:focus-visible {
+  outline: 2px solid #168051;
+  outline-offset: 3px;
+}
+.pagination button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pagination button { transition: none; }
+}
 .details {
   min-height: 581px;
 }
@@ -3438,6 +3830,16 @@ deprecated but we can remove, please remove if you can thanks :) */
   color: #fff;
   background: #dc2626;
 }
+.assign-layout .success-banner > b {
+  flex: 0 0 23px;
+  width: 23px;
+  height: 23px;
+  aspect-ratio: 1;
+  line-height: 1;
+}
+.assign-layout .success-banner > span {
+  min-width: 0;
+}
 .conflict.has-conflict h3 .icon {
   color: #dc2626;
 }
@@ -3694,8 +4096,123 @@ deprecated but we can remove, please remove if you can thanks :) */
   font: 10px "Inter:Semi Bold";
 }
 
-.admin-card {
-  margin: 0 8px;
+.page-wrap.admin-page {
+  max-width: none;
+}
+.admin-page .admin-card {
+  margin: 0;
+}
+.admin-card .data-title-row {
+  gap: 16px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.admin-card .panel-title {
+  gap: 8px;
+  align-items: flex-start;
+}
+.admin-card .panel-title > .icon {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  margin-top: -2px;
+  object-fit: contain;
+}
+.admin-card .panel-title h2 {
+  font-size: 18px;
+  line-height: 1.3;
+}
+.admin-card .panel-title p {
+  font-size: 11px;
+  line-height: 1.5;
+}
+.admin-card .table-search {
+  width: 240px;
+  max-width: 100%;
+  height: 36px;
+}
+.admin-card .table-search input {
+  font-size: 12px;
+}
+.admin-card .admin-table {
+  height: auto;
+  max-height: max(380px, calc(100dvh - 430px));
+}
+.admin-card .admin-table table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+.admin-card .admin-table :is(th, td):nth-child(1) { width: 19%; }
+.admin-card .admin-table :is(th, td):nth-child(2) { width: 12%; }
+.admin-card .admin-table :is(th, td):nth-child(3) { width: 23%; }
+.admin-card .admin-table :is(th, td):nth-child(4) { width: 10%; }
+.admin-card .admin-table :is(th, td):nth-child(5) { width: 9%; }
+.admin-card .admin-table :is(th, td):nth-child(6) { width: 10%; }
+.admin-card .admin-table :is(th, td):nth-child(7) { width: 17%; }
+.admin-card .admin-table :is(th, td) {
+  padding: 10px 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.admin-card .admin-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.admin-card .person-line {
+  gap: 8px;
+  font-size: 12.5px;
+  white-space: normal;
+}
+.admin-card .person-line > span {
+  min-width: 0;
+}
+.admin-card .person-line small {
+  font-size: 11px;
+}
+.admin-card .person-line > .icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.admin-card :is(.role-tag, .request-status) {
+  padding: 4px 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: normal;
+  max-width: 100%;
+}
+.admin-card .admin-btn {
+  min-height: 32px;
+  padding: 6px 4px;
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.admin-card .admin-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.admin-card .admin-actions .admin-btn {
+  width: 100%;
+}
+.admin-card .admin-actions .admin-btn:nth-last-child(2) {
+  grid-column: 1;
+}
+.admin-card .admin-actions .admin-btn-danger {
+  grid-column: 2;
+}
+.admin-card .admin-actions .admin-btn:first-child:nth-last-child(3) {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.admin-card .admin-actions .admin-btn:nth-last-child(2),
+.admin-card .admin-actions .admin-btn-danger {
+  grid-row: 1;
 }
 .admin-table table {
   min-width: 900px;
@@ -3820,22 +4337,22 @@ deprecated but we can remove, please remove if you can thanks :) */
   font-size: 12.5px;
   line-height: 1.5;
 }
-.docm-wrap tbody tr {
+:is(.docm-wrap, .admin-table) tbody tr {
   transition: background-color 200ms ease;
 }
 @media (hover: hover) {
-  .docm-wrap tbody tr:hover {
+  :is(.docm-wrap, .admin-table) tbody tr:hover {
     background-color: #edf7f3;
   }
 }
-.docm-wrap tbody tr:focus-within {
+:is(.docm-wrap, .admin-table) tbody tr:focus-within {
   background-color: #edf7f3;
 }
-.docm-wrap tbody tr:active {
+:is(.docm-wrap, .admin-table) tbody tr:active {
   background-color: #e0eee6;
 }
 @media (prefers-reduced-motion: reduce) {
-  .docm-wrap tbody tr {
+  :is(.docm-wrap, .admin-table) tbody tr {
     transition: none;
   }
 }
@@ -3949,8 +4466,16 @@ deprecated but we can remove, please remove if you can thanks :) */
   background: #efddff;
 }
 .docm-status.active {
-  color: #0b8c4a;
-  background: #dbf7e5;
+  color: #0f5b3c;
+  background: #baffce;
+}
+.docm-status {
+  min-width: 70px;
+  padding: 4px 11px;
+  border-radius: 12px;
+  font: 300 10px/1.4 "Inter:Light";
+  text-align: center;
+  white-space: nowrap;
 }
 .docm-status.archived {
   color: #536176;
@@ -4121,6 +4646,41 @@ deprecated but we can remove, please remove if you can thanks :) */
   background: #ffe4e2;
   border-color: #e19a95;
 }
+.admin-card .admin-btn {
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+@media (hover: hover) {
+  .admin-card .admin-btn:hover {
+    box-shadow: 0 2px 6px rgb(15 91 60 / 9%);
+  }
+}
+.admin-card .admin-btn:active {
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 12%);
+}
+.admin-card .admin-btn-approve:active {
+  background-color: #083d2a;
+  border-color: #083d2a;
+}
+.admin-card .admin-btn-warn:active {
+  background-color: #ffe6a0;
+  border-color: #bc982d;
+}
+.admin-card .admin-btn-danger:active {
+  background-color: #ffd3cf;
+  border-color: #cc766b;
+}
+.admin-card .admin-btn:focus-visible {
+  outline: 2px solid #168051;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-card .admin-btn {
+    transition: none;
+  }
+}
 
 @media (max-width: 1050px) {
   .portal-body {
@@ -4219,28 +4779,42 @@ deprecated but we can remove, please remove if you can thanks :) */
   display: grid;
   place-items: center;
   color: #0f5b3c;
-  background: #e8f5f0;
-  border: 1px solid #0f5b3c;
+  background: #f6faf8;
+  border: 1px solid #c8ddd2;
   border-radius: 6px;
   font-size: 22px;
   font-weight: 700;
   line-height: 1;
-  transition:
-    transform 0.18s ease,
-    background 0.18s ease;
+  padding: 0;
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
 }
 .office-toggle.open {
-  transform: rotate(90deg);
+  background: #e8f5f0;
+  border-color: #94bfa9;
 }
-.office-toggle:not(.open):hover {
-  transform: scale(1.1);
-  background: #0f5b3c;
-  color: #fff;
+.office-toggle svg {
+  display: block;
+  transition: transform 200ms ease;
 }
-.office-toggle.open:hover {
-  transform: rotate(90deg) scale(1.1);
-  background: #0f5b3c;
-  color: #fff;
+.office-toggle.open svg { transform: rotate(90deg); }
+@media (hover: hover) {
+  .office-toggle:hover {
+    background: #e2f1e9;
+    border-color: #94bfa9;
+    box-shadow: 0 2px 6px rgb(15 91 60 / 9%);
+  }
+}
+.office-toggle:active {
+  background: #e0eee6;
+  border-color: #72a78c;
+  box-shadow: inset 0 1px 3px rgb(15 91 60 / 12%);
+}
+.office-toggle:focus-visible {
+  outline: 2px solid #168051;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .office-toggle, .office-toggle svg { transition: none; }
 }
 .office-toggle-spacer {
   width: 32px;
@@ -4263,6 +4837,51 @@ deprecated but we can remove, please remove if you can thanks :) */
   display: grid;
   gap: 5px;
   border-left: 1px dashed #cfe3dc;
+}
+.employee-records-page .office-node.is-expanded > .office-node-row {
+  background: #f0f8f4;
+  border-color: #b8d6c8;
+}
+.employee-records-page .office-children {
+  margin: 10px 0 12px 16px;
+  padding: 0 0 0 18px;
+  gap: 10px;
+  border-left: 2px solid #d6e7de;
+  animation: office-children-reveal 180ms ease;
+}
+.employee-records-page .office-children > .office-node {
+  position: relative;
+  min-width: 0;
+}
+.employee-records-page .office-children > .office-node::before {
+  content: "";
+  position: absolute;
+  top: 32px;
+  left: -18px;
+  width: 16px;
+  border-top: 2px solid #d6e7de;
+  pointer-events: none;
+}
+.employee-records-page .office-children .office-node-row {
+  min-height: 64px;
+  padding: 10px 12px;
+  gap: 10px;
+  box-shadow: 0 1px 2px rgb(15 91 60 / 3%);
+}
+.employee-records-page .office-children .employee-copy > span {
+  margin-top: 3px;
+  color: #678599;
+}
+@keyframes office-children-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .employee-records-page .office-children { animation: none; }
+}
+@media (max-width: 600px) {
+  .employee-records-page .office-children { margin-left: 8px; padding-left: 12px; }
+  .employee-records-page .office-children > .office-node::before { left: -12px; width: 10px; }
 }
 .office-view-btn {
   flex: none;
@@ -4298,6 +4917,19 @@ deprecated but we can remove, please remove if you can thanks :) */
 .office-add-form { 
   max-width: 720px; 
   margin: 0 8px; 
+}
+.dv-block .shift-timeline-empty {
+  margin: 10px 0 0;
+  color: #678599;
+  font: 400 12px/1.5 "Inter:Regular";
+}
+.employee-records-page .office-add-form {
+  width: calc((100% - 24px) / 3 * 2 + 12px);
+  max-width: none;
+  margin-inline: 0;
+}
+@media (max-width: 900px) {
+  .employee-records-page .office-add-form { width: 100%; }
 }
 .office-expand-all.office-add-btn { 
   color: #fff; 
@@ -5224,13 +5856,31 @@ deprecated but we can remove, please remove if you can thanks :) */
 }
 .calendar-month-year {
   flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: 28px;
   padding: 0 6px;
+  border-radius: 4px;
+  background: #f4faf7;
   color: #0f5b3c;
-  font-size: 12px;
+  font: 400 12px/1.4 "Inter:Regular";
 }
 .calendar-month-panel .calendar-month-selected {
-  background: #0f5b3c;
-  color: #fff;
+  background: #e2f1e9;
+  color: #0f5b3c;
+  font-weight: 600;
+}
+.calendar-month-panel .date-picker-choices {
+  gap: 6px;
+  padding: 4px 0;
+}
+.calendar-month-panel .date-picker-choices button {
+  height: 36px;
+  border-radius: 4px;
+}
+.calendar-month-panel button:not(:disabled):active {
+  background: #d5e9de;
+  box-shadow: inset 0 1px 3px rgb(15 91 60 / 8%);
 }
 .calendar-month-panel .date-picker-footer {
   justify-content: flex-end;
@@ -5322,6 +5972,37 @@ deprecated but we can remove, please remove if you can thanks :) */
 .shift-delete-dialog::backdrop {
   background: rgb(12 32 24 / 45%);
 }
+.admin-confirm-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #e8f5f0;
+}
+.admin-confirm-icon .icon { width: 26px; height: 26px; }
+.admin-confirm-dialog {
+  width: fit-content;
+  min-width: min(400px, calc(100vw - 32px));
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 24px 28px;
+}
+.admin-confirm-dialog h2 { margin: 0 0 12px; line-height: 1.3; }
+.admin-confirm-description { display: grid; gap: 0; }
+.admin-confirm-dialog .admin-confirm-description p { margin: 0; line-height: 1.4; }
+.admin-confirm-dialog .admin-confirm-description .admin-confirm-email { overflow-wrap: anywhere; }
+.admin-confirm-dialog .admin-confirm-description .admin-confirm-notice { display: grid; gap: 0; margin-top: 10px; line-height: 1.4; }
+.admin-confirm-dialog .shift-delete-actions { margin-top: 24px; }
+.admin-confirm-dialog .admin-confirm-error { color: #b54036; }
+.admin-confirm-dialog .admin-confirm-submit { background: #0f5b3c; border-color: #0f5b3c; color: #fff; }
+.admin-confirm-dialog .admin-confirm-submit:hover { background: #0b4932; }
+.admin-confirm-dialog .admin-confirm-submit.is-danger { background: #b54036; border-color: #b54036; }
+.admin-confirm-dialog .admin-confirm-submit.is-danger:hover { background: #94352d; }
+.admin-confirm-dialog .admin-confirm-submit.is-warning { background: #fff0c2; border-color: #d4b55a; color: #795c00; }
+.admin-confirm-dialog .admin-confirm-submit.is-warning:hover { background: #ffe6a0; }
+.admin-confirm-dialog button:active { box-shadow: inset 0 1px 3px rgb(0 0 0 / 12%); }
+.admin-confirm-dialog button:disabled { opacity: .6; cursor: wait; }
 .shift-delete-icon {
   display: grid;
   place-items: center;

@@ -1,0 +1,22 @@
+.dash-overview { padding-bottom: 32px; }
+.dash-overview .page-heading { align-items: flex-start; }
+.dash-today { color: #526778; font-size: 14px; }
+.dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 24px; }
+.dash-panel { min-width: 0; background: white; border: 1px solid #d8e5e1; border-radius: 12px; padding: 22px; box-shadow: 0 2px 5px #133c2c05; }
+.dash-panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.dash-panel h2 { margin: 0 0 6px; color: #173e35; font-size: 18px; }
+.dash-panel-heading p, .dash-attention p { margin: 0; color: #607282; font-size: 14px; line-height: 1.5; }
+.dash-link { border: none; background: transparent; color: #00654e; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 5px; white-space: nowrap; }
+.dash-attention { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid #edf1ef; }
+.dash-attention > div { flex: 1; }
+.dash-attention b, .dash-list-row b, .dash-note b { font-size: 14px; font-weight: 600; }
+.dash-count { min-width: 42px; height: 42px; display: grid; place-items: center; background: #fff6df; color: #946200; border-radius: 10px; font-size: 19px; font-weight: 600; }
+.dash-list-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border: 0; border-top: 1px solid #edf1ef; background: transparent; text-align: left; font: inherit; color: #233d36; cursor: pointer; }
+.dash-list-row small { display: block; margin-top: 5px; color: #607282; font-size: 14px; }
+.dash-date { font-size: 14px; color: #526778; white-space: nowrap; }
+.dash-empty { margin: 0; padding: 22px 16px; background: #f6faf8; border: 1px dashed #d4e3dd; border-radius: 8px; color: #607282; font-size: 14px; line-height: 1.7; }
+.dash-note { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; color: #526778; font-size: 14px; }
+.dash-list-row:hover { background: #eef8f4; }
+.dash-overview button:focus-visible { outline: 2px solid #008365; outline-offset: 3px; }
+@media (max-width: 1000px) { .dash-grid { grid-template-columns: 1fr; } .dash-overview .page-heading { align-items: flex-start; flex-direction: column; } }
+@media (max-width: 600px) { .dash-panel { padding: 16px; } .dash-note { flex-direction: column; gap: 4px; } }

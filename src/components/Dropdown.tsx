@@ -9,10 +9,12 @@ type DropdownProps = {
   children: ReactNode;
   id?: string;
   name?: string;
+  form?: string;
   value?: string;
   defaultValue?: string;
   required?: boolean;
   disabled?: boolean;
+  menuMinWidth?: number;
   onChange?: ChangeEventHandler<HTMLSelectElement>;
   "aria-label"?: string;
   "aria-labelledby"?: string;
@@ -36,7 +38,7 @@ function readOptions(children: ReactNode): Option[] {
   });
 }
 
-export default function Dropdown({ children, id, name, value, defaultValue, required, disabled, onChange, ...aria }: DropdownProps) {
+export default function Dropdown({ children, id, name, form, value, defaultValue, required, disabled, menuMinWidth = 0, onChange, ...aria }: DropdownProps) {
   const generatedId = useId();
   const triggerId = id ?? `${generatedId}-trigger`;
   const listId = `${generatedId}-list`;
@@ -88,7 +90,7 @@ export default function Dropdown({ children, id, name, value, defaultValue, requ
       const above = Math.max(0, rect.top - viewportTop - 14);
       const desiredHeight = Math.min((menuRef.current?.scrollHeight ?? 272) + 2, 280);
       const upward = below < desiredHeight && above > below;
-      const width = Math.min(rect.width, viewportWidth - 16);
+      const width = Math.min(Math.max(rect.width, menuMinWidth), viewportWidth - 16);
       setPosition({
         top: upward ? rect.top - 6 : rect.bottom + 6,
         left: Math.max(viewportLeft + 8, Math.min(rect.left, viewportLeft + viewportWidth - width - 8)),
@@ -111,7 +113,7 @@ export default function Dropdown({ children, id, name, value, defaultValue, requ
       window.visualViewport?.removeEventListener("resize", reposition);
       window.visualViewport?.removeEventListener("scroll", reposition);
     };
-  }, [open, options.length]);
+  }, [open, options.length, menuMinWidth]);
 
   useEffect(() => {
     if (!open) return;
@@ -150,6 +152,7 @@ export default function Dropdown({ children, id, name, value, defaultValue, requ
         className="doh-dropdown-native"
         ref={nativeRef}
         name={name}
+        form={form}
         value={selectedValue}
         required={required}
         disabled={disabled}
@@ -227,7 +230,7 @@ export default function Dropdown({ children, id, name, value, defaultValue, requ
       {invalid && <span className="doh-dropdown-error" id={`${generatedId}-error`} role="alert">Please select an option.</span>}
       {open && createPortal(
         <ul
-          className={`doh-dropdown-menu${position?.upward ? " opens-upward" : ""}`}
+          className={`doh-dropdown-menu${position?.upward ? " opens-upward" : ""}${menuMinWidth ? " is-roomy" : ""}`}
           ref={menuRef}
           id={listId}
           role="listbox"

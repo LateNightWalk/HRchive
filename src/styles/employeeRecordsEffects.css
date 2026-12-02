@@ -1,0 +1,67 @@
+.employee-records-page button {
+  cursor: pointer;
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.employee-records-page button:focus-visible {
+  outline: 2px solid #168051;
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .employee-records-page button:not(:disabled):not(.office-node-main):hover {
+    box-shadow: 0 2px 6px rgb(15 91 60 / 9%);
+  }
+
+  .employee-records-page :is(.office-expand-all, .back-button, .form-actions button, .pos-actions button, .documents button):not(.primary):not(.office-add-btn):not(.danger):not(:disabled):hover {
+    background-color: #edf7f3;
+    border-color: #94bfa9;
+  }
+
+  .employee-records-page :is(.primary, .office-add-btn):not(:disabled):hover {
+    background-color: #0b4932;
+    border-color: #0b4932;
+  }
+
+  .employee-records-page button.danger:not(:disabled):hover {
+    background-color: #ffe4e2;
+    border-color: #e19a95;
+  }
+
+  .employee-records-page .office-node-main:hover {
+    background-color: #edf7f3;
+  }
+}
+
+.employee-records-page button:not(:disabled):active {
+  box-shadow: inset 0 1px 3px rgb(15 91 60 / 12%);
+}
+
+.employee-records-page :is(.office-expand-all, .back-button, .form-actions button, .pos-actions button, .documents button, .doh-dropdown-trigger, .office-toggle, .office-node-main, .weight-stepper button, .search-field-clear, .date-picker-trigger):not(.primary):not(.office-add-btn):not(.danger):not(:disabled):active {
+  background-color: #e0eee6;
+  border-color: #72a78c;
+}
+
+.employee-records-page :is(.primary, .office-add-btn):not(:disabled):active {
+  background-color: #083d2a;
+  border-color: #083d2a;
+}
+
+.employee-records-page button.danger:not(:disabled):active {
+  background-color: #ffd3cf;
+  border-color: #cc766b;
+}
+
+.employee-records-page button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+  box-shadow: none;
+}
+.employee-records-page .admin-confirm-dialog .employee-success-back:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(15 91 60 / 12%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .employee-records-page button { transition: none; }
+}
