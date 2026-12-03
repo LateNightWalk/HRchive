@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabaseClient";
+import { AuditLogProvider, useAuditLog } from "../backend/AuditLogContext";
 import {
   ChangeEvent,
   FormEvent,
@@ -115,65 +116,6 @@ const bool = (v: FormDataEntryValue | null): boolean => v === "on";
 const formatStatusLabel = (value: string) =>
   value.trim().replace(/[_-]+/g, " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 
-const recentActivity = [
-  [
-    "Document Uploaded",
-    "Juan Dela Cruz (EMP-2025-1049)",
-    "Profile updated (contact number)",
-    "May 23, 2025",
-    "10:42 AM",
-    "file",
-  ],
-  [
-    "New Document Uploaded",
-    "Ramon Reyes (EMP-2025-1051)",
-    "Certificate of Employment.pdf",
-    "May 22, 2025",
-    "03:15 PM",
-    "file",
-  ],
-  [
-    "Information Updated",
-    "Maria Santos (EMP-2025-1050)",
-    "Position changed to Administrative Aide",
-    "May 20, 2025",
-    "09:04 AM",
-    "edit",
-  ],
-  [
-    "Document Deleted",
-    "Carlo Villanueva (EMP-2025-1053)",
-    "Old Medical Certificate.pdf",
-    "May 18, 2025",
-    "04:00 PM",
-    "trash",
-  ],
-  [
-    "Record Updated",
-    "Angela Ramos (EMP-2025-1054)",
-    "Office changed to HR",
-    "May 16, 2025",
-    "01:05 PM",
-    "file",
-  ],
-  [
-    "New Document Uploaded",
-    "Liza Fernandez (EMP-2025-1052)",
-    "PRC License.pdf",
-    "May 14, 2025",
-    "10:04 AM",
-    "file",
-  ],
-  [
-    "Document Uploaded",
-    "Mark Tamorio (EMP-2025-1055)",
-    "Training Certificate.pdf",
-    "May 14, 2025",
-    "04:04 AM",
-    "file",
-  ],
-];
-
 const navItems: { page: Page; label: string; icon: string }[] = [
   { page: "dashboard", label: "Dashboard", icon: "sidebar/house.svg" },
   { page: "admin", label: "Admin", icon: "sidebar/shield-user.svg" },
@@ -208,13 +150,6 @@ const scheduleStats: Stat[] = [
     "schedule-management/user-round-minus-warning.svg",
     "warning",
   ],
-];
-
-const historyStats: Stat[] = [
-  ["Total Changes", "42", "sidebar/history.svg", ""],
-  ["Changed Employees", "28", "sidebar/users-round.svg", ""],
-  ["Changed This Month", "12", "sidebar/calendar-days.svg", ""],
-  ["Latest Change", "Apr. 27, 2025", "schedule-management/clock.svg", ""],
 ];
 
 const scheduleTabs: { id: ScheduleTab; label: string; icon: string }[] = [
@@ -3552,126 +3487,107 @@ function DocumentsPage() {
   );
 }
 
-function HistoryPage({ onView }: { onView: (id: string) => void }) {
-  const { employees } = useEmployees();
+const formatAuditValue = (value: unknown) => {
+  if (value === null) return "NULL";
+  if (value === undefined) return "—";
+  if (typeof value === "object") return JSON.stringify(value, null, 2);
+  if (typeof value === "string") return value;
+  return String(value);
+};
+
+const auditLocalDate = (value: string) => {
+  const date = new Date(value);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+};
+
+function HistoryPage() {
+  const { entries, loading, loadingMore, hasMore, error, refresh, loadOlderEntries } = useAuditLog();
+  const { profiles } = useProfiles();
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
+  const [action, setAction] = useState("ALL");
   const [activityDate, setActivityDate] = useState("");
-  const selectedActivityDate = activityDate
-    ? (() => {
-        const [year, month, day] = activityDate.split("-").map(Number);
-        return new Date(year, month - 1, day).toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        });
-      })()
-    : "";
-  const visibleActivity = selectedActivityDate
-    ? recentActivity.filter((item) => item[3] === selectedActivityDate)
-    : recentActivity;
-  const filtered = employees.filter((employee) =>
-    `${employee.name} ${employee.agency_employee_no}`
-      .toLowerCase()
-      .includes(query.toLowerCase()),
-  );
+  const profileById = useMemo(() => new Map(profiles.map((profile) => [profile.id.toLowerCase(), profile])), [profiles]);
+  const getActorDetails = (changedBy: string | null) => {
+    if (!changedBy) return { name: "Unknown actor", email: null, employeeNumber: null };
+    const profile = profileById.get(changedBy.toLowerCase());
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(changedBy);
+    return {
+      name: profile?.full_name?.trim() || profile?.email || (isUuid ? "User profile unavailable" : changedBy),
+      email: profile?.email || null,
+      employeeNumber: profile?.agency_employee_no || null,
+    };
+  };
+
+  useEffect(() => {
+    if (selectedId === null && entries.length > 0) setSelectedId(entries[0].id);
+  }, [entries, selectedId]);
+
+  const filteredEntries = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return entries.filter((entry) => {
+      if (action !== "ALL" && entry.action !== action) return false;
+      if (activityDate && auditLocalDate(entry.changed_at) !== activityDate) return false;
+      if (!needle) return true;
+      const actor = getActorDetails(entry.changed_by);
+      return [entry.table_name, entry.record_id, entry.action, actor.name, actor.email, actor.employeeNumber,
+        JSON.stringify(entry.old_data), JSON.stringify(entry.new_data)]
+        .some((value) => value?.toLowerCase().includes(needle));
+    });
+  }, [entries, action, activityDate, query, profileById]);
+  const selected = filteredEntries.find((entry) => entry.id === selectedId) ?? filteredEntries[0] ?? null;
+  const selectedActor = selected ? getActorDetails(selected.changed_by) : null;
+  const selectedFields = selected
+    ? [...new Set([...Object.keys(selected.old_data ?? {}), ...Object.keys(selected.new_data ?? {})])]
+    : [];
+
   return (
     <div className="page-wrap">
-      <div className="page-heading compact">
-        <div>
-          <h1>View History</h1>
-        </div>
-      </div>
-      <div className="history-grid">
-        <div className="history-wrap">
-          <div className="history-filters card">
-            <SearchInput
-              value={query}
-              onValueChange={setQuery}
-              placeholder="Search by name, ID, or document..."
-            />
-            <Dropdown aria-label="Activity type">
-              <option>All Activities</option>
-              <option>Document Uploaded</option>
-              <option>Information Updated</option>
-            </Dropdown>
-            <div className="history-date-filter">
-              <DatePicker
-                name="history-date"
-                label="Filter timeline by date"
-                placeholder="View Calendar"
-                onValueChange={setActivityDate}
-              />
+      <div className="page-heading compact"><div><h1>Activity History</h1></div></div>
+      <div className="audit-history">
+        <section className="audit-browser card">
+          <div className="audit-filters">
+            <SearchInput value={query} onValueChange={setQuery} placeholder="Search table, record, actor, or values..." />
+            <div className="audit-filter-options">
+              <select aria-label="Filter by action" value={action} onChange={(event) => setAction(event.target.value)}>
+                <option value="ALL">All actions</option><option value="INSERT">Insert</option><option value="UPDATE">Update</option><option value="DELETE">Delete</option>
+              </select>
+              <input aria-label="Filter by date" type="date" value={activityDate} onChange={(event) => setActivityDate(event.target.value)} />
             </div>
           </div>
-          <section className="activity-log card">
-            <header>
-              <h2>
-                <Icon file="sidebar/users-round.svg" /> Employee Activity Log
-              </h2>
-              <span className="history-recent">Recent</span>
-            </header>
-            <div className="activity-list">
-              {filtered.map((employee) => (
-                <div
-                  className="activity-employee"
-                  key={employee.agency_employee_no}
-                >
-                  <span className="avatar">
-                    <Icon file="employee-records/user-round.svg" />
-                  </span>
-                  <span>
-                    <small>{employee.agency_employee_no}</small>
-                    <strong>{employee.name}</strong>
-                    <span>
-                      {employee.office_name} · {employee.position}
-                    </span>
-                    {/* <em>Last activity: {employee.activity}</em> */}
-                  </span>
-                  <button onClick={() => onView(employee.id)}>
-                    View Details ›
-                  </button>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-        <section className="timeline card">
-          <h2>Recent Activity Timeline</h2>
-          <div>
-            {visibleActivity.length === 0 && (
-              <p className="history-date-empty">
-                No sample activities for this date. Use Clear in the calendar to
-                show all activities.
-              </p>
-            )}
-            {visibleActivity.map(
-              ([title, person, detail, date, time, type]) => (
-                <article key={`${title}-${person}`}>
-                  <span className="timeline-icon">
-                    <Icon
-                      file={
-                        type === "edit"
-                          ? "c1761.svg"
-                          : type === "trash"
-                            ? "employee-details/trash-2.svg"
-                            : "add-employee/file-text.svg"
-                      }
-                    />
-                  </span>
-                  <p>
-                    <strong>{title}</strong>
-                    <b>{person}</b>
-                    <span>{detail}</span>
-                  </p>
-                  <time>
-                    {date}
-                    <br />
-                    {time}
-                  </time>
-                </article>
-              ),
-            )}
+          <header className="audit-list-heading"><h2>Change log</h2><span>{filteredEntries.length} entries</span></header>
+          <div className="audit-entry-list">
+            {loading && <p className="audit-state">Loading activity…</p>}
+            {!loading && error && <div className="audit-state audit-error"><p>Could not load audit history: {error}</p><button type="button" onClick={() => void refresh()}>Retry</button></div>}
+            {!loading && !error && entries.length === 0 && <p className="audit-state">No rows were returned from public.audit_log. If rows exist, confirm the signed-in role has SELECT access to this table.</p>}
+            {!loading && !error && entries.length > 0 && filteredEntries.length === 0 && <p className="audit-state">No entries match these filters.</p>}
+            {filteredEntries.map((entry) => {
+              const actor = getActorDetails(entry.changed_by);
+              return (
+                <button type="button" key={entry.id} className={`audit-entry ${selected?.id === entry.id ? "selected" : ""}`} onClick={() => setSelectedId(entry.id)}>
+                  <span className={`audit-action ${entry.action.toLowerCase()}`}>{entry.action}</span>
+                  <span className="audit-entry-main"><strong>{entry.table_name}</strong><span className="audit-actor-details"><b>{actor.name}</b>{actor.email && <small>{actor.email}</small>}{actor.employeeNumber && <small>Agency No. {actor.employeeNumber}</small>}<small>Record {entry.record_id || "—"}</small></span></span>
+                  <time>{new Date(entry.changed_at).toLocaleString()}</time>
+                </button>
+              );
+            })}
+            {!loading && !error && hasMore && <button className="audit-load-more" type="button" disabled={loadingMore} onClick={() => void loadOlderEntries()}>{loadingMore ? "Loading…" : "Load older entries"}</button>}
           </div>
+        </section>
+        <section className="audit-detail card">
+          {!selected ? <div className="audit-state">Select a change log entry to inspect its row data.</div> : <>
+            <header className="audit-detail-heading"><div><span className={`audit-action ${selected.action.toLowerCase()}`}>{selected.action}</span><h2>{selected.table_name}</h2></div><time>{new Date(selected.changed_at).toLocaleString()}</time></header>
+            <dl className="audit-meta"><div><dt>Record ID</dt><dd>{selected.record_id || "—"}</dd></div><div><dt>Changed by</dt><dd className="audit-actor-details"><b>{selectedActor?.name}</b>{selectedActor?.email && <small>{selectedActor.email}</small>}{selectedActor?.employeeNumber && <small>Agency No. {selectedActor.employeeNumber}</small>}</dd></div><div><dt>Log entry</dt><dd>#{selected.id}</dd></div></dl>
+            <div className="audit-comparison"><div className="audit-comparison-head"><span>Property</span><span>Before</span><span>After</span></div>
+              {selectedFields.length === 0 ? <p className="audit-state">This entry has no row snapshot data.</p> : selectedFields.map((field) => {
+                const before = selected.old_data?.[field]; const after = selected.new_data?.[field];
+                const changed = JSON.stringify(before) !== JSON.stringify(after);
+                return <div className={`audit-comparison-row ${changed ? "changed" : ""}`} key={field}>
+                  <code>{field}</code><pre>{formatAuditValue(before)}</pre><pre>{formatAuditValue(after)}</pre>
+                </div>;
+              })}
+            </div>
+          </>}
         </section>
       </div>
     </div>
@@ -6597,14 +6513,7 @@ export default function App() {
                         />
                       )}
                       {page === "schedule" && <SchedulePage key={scheduleTab} initialTab={scheduleTab} />}
-                      {page === "history" && (
-                        <HistoryPage
-                          onView={(id) => {
-                            setDetailEmployee(id);
-                            navigate("employees");
-                          }}
-                        />
-                      )}
+                      {page === "history" && <AuditLogProvider><HistoryPage /></AuditLogProvider>}
                       {page === "documents" && <DocumentsPage />}
                       {page === "settings" && (
                         <SettingsPage isAdmin={isAdmin} onNavigate={navigate} />
