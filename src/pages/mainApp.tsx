@@ -17,6 +17,9 @@ import {
   columnResizingFeature,
   type ColumnDef,
 } from "@tanstack/react-table";
+import DashboardOverview from "../components/DashboardOverview";
+import DashboardMetrics from "../components/DashboardMetrics";
+import { matchesEmployeeFilter, employeeFilterLabels, type EmployeeFilter } from "../components/employeeFilters";
 import SearchInput from "../components/SearchInput";
 import Dropdown from "../components/Dropdown";
 import DatePicker from "../components/DatePicker";
@@ -688,6 +691,7 @@ function StatCards({
         return (
           <Card
             className={`stat-card${interactive ? " stat-card-button" : ""}`}
+            data-stat={label}
             key={label}
             {...(interactive ? { type: "button" as const } : {})}
           >
@@ -716,7 +720,7 @@ function ProfileList({
   search: string;
   setSearch: (value: string) => void;
 }) {
-  const { profiles, loading, error } = useProfiles();
+  const { profiles, loading, error, refresh } = useProfiles();
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return profiles;
@@ -746,6 +750,7 @@ function ProfileList({
           .eq("id", row.id);
 
         if (error) throw error;
+      await refresh();
       })();
 
       toast.promise(request, {
@@ -770,6 +775,7 @@ function ProfileList({
         .eq("id", row.id);
 
       if (error) throw error;
+      await refresh();
     })();
 
     toast.promise(request, {
@@ -794,6 +800,7 @@ function ProfileList({
         .eq("id", row.id);
 
       if (error) throw error;
+      await refresh();
     })();
 
     toast.promise(request, {
@@ -818,6 +825,7 @@ function ProfileList({
         .eq("id", row.id);
 
       if (error) throw error;
+      await refresh();
     })();
 
     toast.promise(request, {
@@ -1796,14 +1804,17 @@ function EmployeeList({
   search,
   setSearch,
   onAdd,
+  initialFilter = "all",
 }: {
   selected: string | null;
   setSelected: (id: string) => void;
   search: string;
   setSearch: (value: string) => void;
   onAdd: () => void;
+  initialFilter?: EmployeeFilter;
 }) {
   const { employees, loading, error } = useEmployees();
+  const [recordFilter, setRecordFilter] = useState<EmployeeFilter>(initialFilter);
   const [department, setDepartment] = useState("All Departments");
   const rowsRef = useRef<HTMLDivElement>(null);
 
@@ -1826,16 +1837,18 @@ function EmployeeList({
     const query = search.trim().toLowerCase();
     return employees.filter(
       (employee) =>
+        matchesEmployeeFilter(employee, recordFilter) &&
         (department === "All Departments" ||
           employee.office_name === department) &&
         `${employee.agency_employee_no} ${employee.name} ${employee.office_name}`
           .toLowerCase()
           .includes(query),
     );
-  }, [search, employees, department]);
+  }, [search, employees, department, recordFilter]);
 
   return (
     <section className="employee-list employee-record-list card">
+      {recordFilter !== "all" && <div className="dash-metric-notice"><span>{employeeFilterLabels[recordFilter]} · {filtered.length} records</span><button type="button" className="dash-link" onClick={() => setRecordFilter("all")}>Show all employees</button></div>}
       <div className="list-filters office-filters">
         <SearchInput
           value={search}
@@ -1960,26 +1973,16 @@ function EmployeeDetails({
   );
 }
 
-function DashboardPage() {
-  return (
-    <div className="records-page">
-      <div className="page-heading">
-        <div>
-          <h1>Dashboard</h1>
-          <p>Overview of employee records and documents.</p>
-        </div>
-      </div>
-      <StatCards interactive />
-    </div>
-  );
-}
-
 function RecordsTabPage({
   initialSelected = null,
+  initialTab = "employees",
+  initialFilter = "all",
 }: {
   initialSelected?: string | null;
+  initialTab?: RecordsTab;
+  initialFilter?: EmployeeFilter;
 }) {
-  const [tab, setTab] = useState<RecordsTab>("employees");
+  const [tab, setTab] = useState<RecordsTab>(initialTab);
   const current = recordsTabs.find((item) => item.id === tab);
   return (
     <div className="page-wrap">
@@ -2006,6 +2009,7 @@ function RecordsTabPage({
         <EmployeeRecordsPage
           key={initialSelected ?? "employees"}
           initialSelected={initialSelected}
+          initialFilter={initialFilter}
         />
       )}
       {tab === "offices" && <OfficesRecordsPage />}
@@ -2016,8 +2020,10 @@ function RecordsTabPage({
 
 function EmployeeRecordsPage({
   initialSelected = null,
+  initialFilter = "all",
 }: {
   initialSelected?: string | null;
+  initialFilter?: EmployeeFilter;
 }) {
   const { employees } = useEmployees();
   const [selected, setSelected] = useState<string | null>(initialSelected);
@@ -2059,6 +2065,7 @@ function EmployeeRecordsPage({
             search={search}
             setSearch={setSearch}
             onAdd={() => setAdding(true)}
+            initialFilter={initialFilter}
           />
         </div>
       )}
@@ -5628,8 +5635,8 @@ function ScheduleReport() {
   );
 }
 
-function SchedulePage() {
-  const [tab, setTab] = useState<ScheduleTab>("calendar");
+function SchedulePage({ initialTab = "calendar" }: { initialTab?: ScheduleTab }) {
+  const [tab, setTab] = useState<ScheduleTab>(initialTab);
   return (
     <div className="page-wrap schedule-management-page">
       <div className="page-heading compact">
@@ -5680,7 +5687,7 @@ function AdminPage({
 }) {
   const { profiles } = useProfiles();
   const [selected, setSelected] = useState<string | null>(initialSelected);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => profiles.find((item) => item.id === initialSelected)?.email ?? "");
   const profile = profiles.find((item) => item.id === selected);
 
   return (
@@ -5982,10 +5989,16 @@ function ChangePasswordPage({ onBack }: { onBack: () => void }) {
 // }
 
 export default function App() {
+  const [recordsTab, setRecordsTab] = useState<RecordsTab>("employees");
+  const [employeeFilter, setEmployeeFilter] = useState<EmployeeFilter>("all");
+  const [scheduleTab, setScheduleTab] = useState<ScheduleTab>("calendar");
   const [detailEmployee, setDetailEmployee] = useState<string | null>(null);
   const [page, setPage] = useState<Page>("dashboard");
   const isAdmin = useIsAdmin();
   const navigate = (next: Page) => {
+    setScheduleTab("calendar");
+    setRecordsTab("employees");
+    setEmployeeFilter("all");
     setPage(next);
     if (next !== "employees") setDetailEmployee(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -6008,14 +6021,16 @@ export default function App() {
                       isAdmin={isAdmin}
                     />
                     <main>
-                      {page === "dashboard" && <DashboardPage />}
+                      {page === "dashboard" && <DashboardOverview isAdmin={isAdmin} onNavigate={navigate} onViewAssignments={() => { navigate("schedule"); setScheduleTab("assign"); }} onOpenRecord={(destination, id) => { if (destination === "admin" && !isAdmin) return; navigate(destination); setDetailEmployee(id); }} summary={<DashboardMetrics onOpen={(tab, filter) => { navigate("employees"); setDetailEmployee(null); setRecordsTab(tab); setEmployeeFilter(filter); }} />} />}
                       {page === "employees" && (
                         <RecordsTabPage
+                          initialTab={recordsTab}
+                          initialFilter={employeeFilter}
                           key={detailEmployee ?? "employees"}
                           initialSelected={detailEmployee}
                         />
                       )}
-                      {page === "schedule" && <SchedulePage />}
+                      {page === "schedule" && <SchedulePage key={scheduleTab} initialTab={scheduleTab} />}
                       {page === "history" && (
                         <HistoryPage
                           onView={(id) => {
