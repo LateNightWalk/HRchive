@@ -1734,8 +1734,40 @@ function OfficeDetails({
           </>
         )}
       </div>
-      <AttachedDocuments key={office.id} owner={office.name} />
+      <OfficePositions officeId={office.id} />
     </aside>
+  );
+}
+
+function OfficePositions({ officeId }: { officeId: string }) {
+  const { positions, loading, error } = usePositions();
+  const officePositions = positions.filter((position) => position.office_id === officeId);
+
+  return (
+    <>
+      <div className="linked-title">
+        Positions under this office <b>{officePositions.length}</b>
+      </div>
+      <div className="documents office-positions">
+        {loading && <p className="empty">Loading positions…</p>}
+        {error && <p className="empty" role="alert">{error}</p>}
+        {!loading && !error && officePositions.map((position) => (
+          <div key={position.id}>
+            <span className="doc-icon"><Icon file="employee-details/briefcase-business.svg" /></span>
+            <span>
+              <strong>{position.title}</strong>
+              <small>Item No. {position.item_number ?? "—"} · Salary Grade {position.salary_grade ?? "—"}</small>
+            </span>
+            <span className={`status ${position.is_active ? "" : "inactive"}`}>
+              {position.is_active ? "Active" : "Inactive"}
+            </span>
+          </div>
+        ))}
+        {!loading && !error && officePositions.length === 0 && (
+          <p className="empty">No positions are assigned to this office.</p>
+        )}
+      </div>
+    </>
   );
 }
 
