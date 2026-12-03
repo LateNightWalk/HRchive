@@ -874,6 +874,29 @@ input::placeholder {
 .detail-info span {
   font: 300 12px "Inter:Light";
 }
+.employee-detail-group {
+  border-bottom: 1px solid #e6e6e6;
+  padding-bottom: 14px;
+}
+.employee-detail-group summary {
+  color: #344f63;
+  cursor: pointer;
+  font: 500 13px "Inter:Medium";
+  list-style-position: inside;
+}
+.employee-detail-group[open] summary {
+  margin-bottom: 16px;
+}
+.employee-detail-fields {
+  display: grid;
+  gap: 15px;
+}
+.employee-detail-fields > div {
+  display: grid;
+  grid-template-columns: 20px minmax(110px, 0.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
 .linked-title {
   grid-column: 2;
   grid-row: 3;

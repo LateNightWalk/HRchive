@@ -2210,41 +2210,49 @@ function EmployeeDetails({
 
   const detailValue = (value: string | number | boolean | null | undefined) =>
     value === null || value === undefined || value === "" ? "—" : String(value);
-  const info = [
-    ["employee-details/badge-check.svg", "Agency Employee No.", employee.agency_employee_no],
-    ["employee-details/badge-check.svg", "Surname", employee.surname],
-    ["employee-details/badge-check.svg", "First Name", employee.first_name],
-    ["employee-details/badge-check.svg", "Middle Name", employee.middle_name],
-    ["employee-details/badge-check.svg", "Name Extension", employee.name_extension],
-    ["employee-details/badge-check.svg", "Birth Date", employee.birth_date],
-    ["employee-details/building-2.svg", "Birth Place", employee.birth_place],
-    ["employee-details/badge-check.svg", "Sex", employee.sex],
-    ["employee-details/badge-check.svg", "Civil Status", employee.civil_status],
-    ["employee-details/badge-check.svg", "Other Civil Status", employee.civil_status_other],
-    ["employee-details/badge-check.svg", "Height (m)", employee.height_m],
-    ["employee-details/badge-check.svg", "Weight (kg)", employee.weight_kg],
-    ["employee-details/badge-check.svg", "Blood Type", employee.blood_type],
-    ["employee-details/badge-check.svg", "GSIS ID No.", employee.gsis_id_no],
-    ["employee-details/badge-check.svg", "Pag-IBIG ID No.", employee.pagibig_id_no],
-    ["employee-details/badge-check.svg", "PhilHealth No.", employee.philhealth_no],
-    ["employee-details/badge-check.svg", "SSS No.", employee.sss_no],
-    ["employee-details/badge-check.svg", "TIN", employee.tin],
-    ["employee-details/badge-check.svg", "UMID No.", employee.umid_no],
-    ["employee-details/badge-check.svg", "PhilSys No.", employee.philsys_no],
-    ["employee-details/badge-check.svg", "Citizenship", employee.citizenship],
-    ["employee-details/badge-check.svg", "Dual Citizen", employee.is_dual_citizen ? "Yes" : "No"],
-    ["employee-details/badge-check.svg", "Citizenship Basis", employee.dual_citizenship_basis],
-    ["employee-details/badge-check.svg", "Citizenship Country", employee.dual_citizenship_country],
-    ["employee-details/phone.svg", "Telephone No.", employee.telephone_no],
-    ["employee-details/phone.svg", "Mobile No.", employee.mobile_no],
-    ["employee-details/mail.svg", "Email", employee.email],
-    ["employee-details/badge-check.svg", "Photo Path", employee.photo_path],
-    ["employee-details/building-2.svg", "Office", employee.office_name],
-    ["employee-details/briefcase-business.svg", "Position", employee.position],
-    ["employee-details/badge-check.svg", "Status", formatStatusLabel(employee.status)],
-    ["employee-details/badge-check.svg", "Date Hired", employee.date_hired],
-    ["employee-details/badge-check.svg", "Date Separated", employee.date_separated],
-  ] as const;
+  type DetailField = readonly [string, string, string | number | boolean | null | undefined];
+  const groups: { title: string; fields: DetailField[] }[] = [
+    { title: "Personal Information", fields: [
+      ["employee-details/badge-check.svg", "Agency Employee No.", employee.agency_employee_no],
+      ["employee-details/badge-check.svg", "Full Name", [employee.first_name, employee.middle_name, employee.surname, employee.name_extension].filter(Boolean).join(" ")],
+      ["employee-details/badge-check.svg", "Birth Date", employee.birth_date],
+      ["employee-details/building-2.svg", "Birth Place", employee.birth_place],
+      ["employee-details/badge-check.svg", "Sex", employee.sex],
+      ["employee-details/badge-check.svg", "Civil Status", employee.civil_status],
+      ["employee-details/badge-check.svg", "Other Civil Status", employee.civil_status_other],
+      ["employee-details/badge-check.svg", "Height (m)", employee.height_m],
+      ["employee-details/badge-check.svg", "Weight (kg)", employee.weight_kg],
+      ["employee-details/badge-check.svg", "Blood Type", employee.blood_type],
+    ] },
+    { title: "Contact Information", fields: [
+      ["employee-details/phone.svg", "Telephone No.", employee.telephone_no],
+      ["employee-details/phone.svg", "Mobile No.", employee.mobile_no],
+      ["employee-details/mail.svg", "Email", employee.email],
+    ] },
+    { title: "Government Identifiers", fields: [
+      ["employee-details/badge-check.svg", "GSIS ID No.", employee.gsis_id_no],
+      ["employee-details/badge-check.svg", "Pag-IBIG ID No.", employee.pagibig_id_no],
+      ["employee-details/badge-check.svg", "PhilHealth No.", employee.philhealth_no],
+      ["employee-details/badge-check.svg", "SSS No.", employee.sss_no],
+      ["employee-details/badge-check.svg", "TIN", employee.tin],
+      ["employee-details/badge-check.svg", "UMID No.", employee.umid_no],
+      ["employee-details/badge-check.svg", "PhilSys No.", employee.philsys_no],
+    ] },
+    { title: "Citizenship", fields: [
+      ["employee-details/badge-check.svg", "Citizenship", employee.citizenship],
+      ["employee-details/badge-check.svg", "Dual Citizen", employee.is_dual_citizen ? "Yes" : "No"],
+      ["employee-details/badge-check.svg", "Citizenship Basis", employee.dual_citizenship_basis],
+      ["employee-details/badge-check.svg", "Citizenship Country", employee.dual_citizenship_country],
+    ] },
+    { title: "Employment and Assignment", fields: [
+      ["employee-details/building-2.svg", "Office", employee.office_name],
+      ["employee-details/briefcase-business.svg", "Position", employee.position],
+      ["employee-details/badge-check.svg", "Status", formatStatusLabel(employee.status)],
+      ["employee-details/badge-check.svg", "Date Hired", employee.date_hired],
+      ["employee-details/badge-check.svg", "Date Separated", employee.date_separated],
+      ["employee-details/badge-check.svg", "Photo Path", employee.photo_path],
+    ] },
+  ];
   return (
     <aside className="detail-card employee-detail-card card">
       <dialog
@@ -2325,12 +2333,19 @@ function EmployeeDetails({
         </div>
       </div>
       <div className="detail-info">
-        {info.map(([icon, label, value]) => (
-          <div key={label}>
-            <Icon file={icon} />
-            <b>{label}</b>
-            <span>{detailValue(value)}</span>
-          </div>
+        {groups.map((group) => (
+          <details className="employee-detail-group" key={group.title}>
+            <summary>{group.title}</summary>
+            <div className="employee-detail-fields">
+              {group.fields.map(([icon, label, value]) => (
+                <div key={label}>
+                  <Icon file={icon} />
+                  <b>{label}</b>
+                  <span>{detailValue(value)}</span>
+                </div>
+              ))}
+            </div>
+          </details>
         ))}
         {error && (
           <p role="alert" className="edit-error">
