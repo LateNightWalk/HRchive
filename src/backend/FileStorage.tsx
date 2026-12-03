@@ -1,7 +1,8 @@
 export type FileScope =
   | "profile_image"
   | "required_document"
-  | "attached_document";
+  | "attached_document"
+  | "document";
 
 export type StoredFile = {
   id: string;
@@ -54,5 +55,5 @@ export const fileStorage = {
 // for backend
 // replace list/add/remove bodies with Supabase Storage calls + your files table
 // keep the signatures: list(scope, owner), add(scope, owner, file), remove(scope, owner, id)
-// fileScope values: profile_image, required_document, attached_document
+// fileScope values: profile_image, required_document, attached_document, document.
 // owner is employee.id / office.id; AddEmployee uses "draft" until the record is saved

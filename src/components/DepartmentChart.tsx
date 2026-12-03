@@ -2,10 +2,18 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { useEmployees } from "../backend/EmployeesContext";
 import { useOffices } from "../backend/OfficesContext";
 
-export default function DepartmentChart() {
+export default function DepartmentChart({
+  onSelectedChange,
+}: {
+  onSelectedChange?: (department: string | null) => void;
+}) {
   const employees = useEmployees();
   const offices = useOffices();
   const [selected, setSelected] = useState<string | null>(null);
+  const selectDepartment = (name: string | null) => {
+    setSelected(name);
+    onSelectedChange?.(name);
+  };
   useEffect(() => {
     const refresh = () => { void offices.refresh(); };
     refresh();
@@ -43,7 +51,7 @@ export default function DepartmentChart() {
     <div className="dept-chart-vertical">
     <ul className="dept-chart-list" aria-label="Employee count by department">
       {rows.map(([name, value]) => <li className={`dept-chart-row${name === "Unassigned" ? " dept-chart-unassigned" : ""}`} key={name} style={{ "--dept-bar-color": name === "Unassigned" ? "#bc7a32" : departmentColors.get(name) } as CSSProperties} aria-label={`${name}: ${value} employees`}>
-        <button type="button" className="dept-chart-select" aria-pressed={selected === name} aria-label={`${name}: ${value} employees. Show breakdown.`} onClick={() => setSelected(selected === name ? null : name)}>
+        <button type="button" className="dept-chart-select" aria-pressed={selected === name} aria-label={`${name}: ${value} employees. Show breakdown.`} onClick={() => selectDepartment(selected === name ? null : name)}>
         <span className="dept-chart-column"><b className="dept-chart-value" style={{ bottom: `${value / maximum * 140 + 8}px` }}>{value}</b><span className="dept-chart-bar" style={{ height: `${value / maximum * 140}px` }} aria-hidden="true" /></span>
         <span className="dept-chart-department">{name}</span>
         </button>
