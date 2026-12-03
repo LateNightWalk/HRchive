@@ -1,5 +1,9 @@
 import { FormEvent, useEffect, useState } from "react";
-import { setRememberWorkstation, supabase } from "../lib/supabaseClient";
+import {
+  isRememberWorkstationEnabled,
+  setRememberWorkstation,
+  supabase,
+} from "../lib/supabaseClient";
 
 const assets = "/assets";
 
@@ -239,6 +243,7 @@ function LoginForm({ onRequest, onForgot,}:
         <label className="checkbox-label">
           <input
             className="form-checkbox workstation-checkbox"
+            defaultChecked={isRememberWorkstationEnabled()}
             name="rememberWorkstation"
             type="checkbox"
           />

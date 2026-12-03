@@ -4,7 +4,10 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
 const supabasePublishableKey = import.meta.env
   .VITE_SUPABASE_PUBLISHABLE_KEY as string;
 
-let rememberWorkstation = false;
+const rememberPreferenceKey = "hrchive-remember-workstation";
+let rememberWorkstation =
+  typeof window !== "undefined" &&
+  window.localStorage.getItem(rememberPreferenceKey) === "true";
 
 const authStorage = {
   getItem(key: string) {
@@ -26,10 +29,21 @@ const authStorage = {
 
 export function setRememberWorkstation(remember: boolean) {
   rememberWorkstation = remember;
+  if (typeof window !== "undefined") {
+    if (remember) {
+      window.localStorage.setItem(rememberPreferenceKey, "true");
+    } else {
+      window.localStorage.removeItem(rememberPreferenceKey);
+    }
+  }
   if (!remember && typeof window !== "undefined") {
     const projectRef = new URL(supabaseUrl).hostname.split(".")[0];
     window.localStorage.removeItem(`sb-${projectRef}-auth-token`);
   }
+}
+
+export function isRememberWorkstationEnabled() {
+  return rememberWorkstation;
 }
 
 export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
