@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { supabase } from "../lib/supabaseClient";
+import { setRememberWorkstation, supabase } from "../lib/supabaseClient";
 
 const assets = "/assets";
 
@@ -170,6 +170,7 @@ function LoginForm({ onRequest, onForgot,}:
     setLoading(true);
 
     const form = new FormData(event.currentTarget);
+    setRememberWorkstation(form.get("rememberWorkstation") === "on");
     const { data, error } = await supabase.auth.signInWithPassword({
       email: String(form.get("email")).trim(),
       password: String(form.get("password")),
@@ -238,6 +239,7 @@ function LoginForm({ onRequest, onForgot,}:
         <label className="checkbox-label">
           <input
             className="form-checkbox workstation-checkbox"
+            name="rememberWorkstation"
             type="checkbox"
           />
           Remember this workstation
