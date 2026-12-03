@@ -6540,50 +6540,6 @@ button:active .icon[src$="/add-employee/save.svg"] {
   }
 }
 
-.audit-history {
-  grid-template-columns: minmax(0, 1fr) 396px;
-  gap: 25px;
-  margin: 0 8px;
-}
-
-.audit-filters {
-  grid-template-columns: minmax(0, 2.1fr) minmax(0, 2.4fr);
-  align-items: center;
-  min-height: 54px;
-  padding: 11px;
-  gap: 14px;
-}
-
-.audit-filter-options {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-}
-
-.audit-entry-list {
-  height: 578px;
-  max-height: none;
-  overflow-y: auto;
-}
-
-.audit-detail {
-  min-height: 647px;
-}
-
-@media (max-width: 1000px) {
-  .audit-history {
-    grid-template-columns: minmax(0, 1fr);
-    margin: 0;
-  }
-
-  .audit-entry-list {
-    height: auto;
-    max-height: 42vh;
-  }
-
-  .audit-detail {
-    min-height: 0;
-  }
-}
-
 .report-print { display: none; }
 
 @media print {
