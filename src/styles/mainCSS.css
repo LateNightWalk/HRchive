@@ -5309,6 +5309,11 @@ button:active .icon[src$="/add-employee/save.svg"] {
   width: 21px;
   height: 21px;
 }
+.shift-delete-icon.admin-confirm-icon {
+  border-color: #c9e2d5;
+  background: #edf7f3;
+  color: #0f5b3c;
+}
 .shift-delete-dialog h2 {
   margin: 18px 0 8px;
   color: #0f5b3c;
@@ -6421,4 +6426,87 @@ button:active .icon[src$="/add-employee/save.svg"] {
   .report-legend-button:active {
     transform: none;
   }
+}
+.report-print { display: none; }
+
+@media print {
+  @page { margin: 12mm; }
+
+  .topbar,
+  .header,
+  .sidebar,
+  .footer,
+  .toaster,
+  .toast,
+  .page-heading,
+  .tablist,
+  .report-header,
+  .report-notice,
+  .report-generated,
+  .stats,
+  .report-charts,
+  .report-detail {
+    display: none !important;
+  }
+
+  .app,
+  .portal-body,
+  .portal-body main,
+  .page-wrap,
+  .report-page {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+    background: #fff !important;
+  }
+
+  .report-print {
+    display: block !important;
+    color: #111827;
+  }
+  .report-print h1 {
+    margin: 0 0 4px;
+    font: 700 18px/1.3 Inter, Arial, sans-serif;
+  }
+  .report-print p {
+    margin: 0 0 16px;
+    color: #4b5563;
+    font-size: 11px;
+  }
+  .report-print-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 16px;
+  }
+  .report-print-stats > div {
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background: #f6faf8;
+  }
+  .report-print-stats span {
+    display: block;
+    margin-bottom: 4px;
+    color: #4b5563;
+    font-size: 9px;
+  }
+  .report-print-stats strong {
+    font-size: 15px;
+    color: #0f5b3c;
+  }
+  .report-print table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10px;
+  }
+  .report-print th,
+  .report-print td {
+    padding: 6px 8px;
+    border: 1px solid #cbd5e1;
+    text-align: left;
+  }
+  .report-print th { background: #edf7f3; font-weight: 600; }
+  .report-print tr:nth-child(even) td { background: #f8faf9; }
 }

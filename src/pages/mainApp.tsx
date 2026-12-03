@@ -13,9 +13,9 @@ import { useEnums } from "../backend/EnumsContext";
 import {
   useTable,
   tableFeatures,
-  rowSelectionFeature,
-  columnSizingFeature,
-  columnResizingFeature,
+  // rowSelectionFeature,
+  // columnSizingFeature,
+  // columnResizingFeature,
   type ColumnDef,
 } from "@tanstack/react-table";
 import DashboardOverview from "../components/DashboardOverview";
@@ -74,27 +74,27 @@ type RecordsTab = "employees" | "offices" | "positions";
 
 type Tone = "mint" | "blue" | "purple" | "yellow" | "red" | "gray";
 
-type ShiftName = "Morning" | "Afternoon" | "Night";
+// type ShiftName = "Morning" | "Afternoon" | "Night";
 
 type Stat = [label: string, value: string, icon: string, kind: string];
 
-type ShiftType = {
-  id: number;
-  name: string;
-  start: string;
-  end: string;
-  breakTime: string;
-  hours: string;
-  tone: Tone;
-  active: boolean;
-};
+// type ShiftType = {
+//   id: number;
+//   name: string;
+//   start: string;
+//   end: string;
+//   breakTime: string;
+//   hours: string;
+//   tone: Tone;
+//   active: boolean;
+// };
 
-type Assignment = {
-  name: string;
-  id: string;
-  date: string;
-  shift: ShiftName;
-};
+// type Assignment = {
+//   name: string;
+//   id: string;
+//   date: string;
+//   shift: ShiftName;
+// };
 
 const text = (v: FormDataEntryValue | null): string | null => {
   const s = typeof v === "string" ? v.trim() : "";
@@ -110,7 +110,7 @@ const num = (v: FormDataEntryValue | null): number | null => {
 
 const date = text;
 
-const bool = (v: FormDataEntryValue | null): boolean => v === "on";
+// const bool = (v: FormDataEntryValue | null): boolean => v === "on";
 
 const formatStatusLabel = (value: string) =>
   String(value ?? "").trim().replace(/[_-]+/g, " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -193,29 +193,29 @@ const recordStats: Stat[] = [
   ["Missing Documents", "9", "dashboard/file-warning.svg", ""],
 ];
 
-const scheduleStats: Stat[] = [
-  ["Total Employees", "123", "sidebar/users-round.svg", ""],
-  ["Scheduled This Week", "123", "sidebar/calendar-days.svg", ""],
-  [
-    "Unfilled Shifts",
-    "123",
-    "schedule-management/calendar-clock.svg",
-    "warning",
-  ],
-  [
-    "Employees on Leave",
-    "9",
-    "schedule-management/user-round-minus-warning.svg",
-    "warning",
-  ],
-];
+// const scheduleStats: Stat[] = [
+//   ["Total Employees", "123", "sidebar/users-round.svg", ""],
+//   ["Scheduled This Week", "123", "sidebar/calendar-days.svg", ""],
+//   [
+//     "Unfilled Shifts",
+//     "123",
+//     "schedule-management/calendar-clock.svg",
+//     "warning",
+//   ],
+//   [
+//     "Employees on Leave",
+//     "9",
+//     "schedule-management/user-round-minus-warning.svg",
+//     "warning",
+//   ],
+// ];
 
-const historyStats: Stat[] = [
-  ["Total Changes", "42", "sidebar/history.svg", ""],
-  ["Changed Employees", "28", "sidebar/users-round.svg", ""],
-  ["Changed This Month", "12", "sidebar/calendar-days.svg", ""],
-  ["Latest Change", "Apr. 27, 2025", "schedule-management/clock.svg", ""],
-];
+// const historyStats: Stat[] = [
+//   ["Total Changes", "42", "sidebar/history.svg", ""],
+//   ["Changed Employees", "28", "sidebar/users-round.svg", ""],
+//   ["Changed This Month", "12", "sidebar/calendar-days.svg", ""],
+//   ["Latest Change", "Apr. 27, 2025", "schedule-management/clock.svg", ""],
+// ];
 
 const scheduleTabs: { id: ScheduleTab; label: string; icon: string }[] = [
   {
@@ -245,13 +245,13 @@ const recordsTabs: { id: RecordsTab; label: string; icon: string }[] = [
 
 const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-const dayShifts: [string, Tone][] = [
-  ["Morning", "mint"],
-  ["Afternoon", "blue"],
-  ["Night", "purple"],
-  ["Rest Day", "yellow"],
-  ["Leave", "red"],
-];
+// const dayShifts: [string, Tone][] = [
+//   ["Morning", "mint"],
+//   ["Afternoon", "blue"],
+//   ["Night", "purple"],
+//   ["Rest Day", "yellow"],
+//   ["Leave", "red"],
+// ];
 
 const tones: Tone[] = ["mint", "blue", "purple", "yellow", "red", "gray"];
 
@@ -273,117 +273,117 @@ const formatShiftTime = (value: string) => {
   });
 };
 
-const initialShifts: ShiftType[] = [
-  {
-    id: 1,
-    name: "Morning Shift",
-    start: "6:00 AM",
-    end: "2:00 PM",
-    breakTime: "1 hour",
-    hours: "8 hours",
-    tone: "mint",
-    active: true,
-  },
-  {
-    id: 2,
-    name: "Afternoon Shift",
-    start: "2:00 PM",
-    end: "10:00 PM",
-    breakTime: "1 hour",
-    hours: "8 hours",
-    tone: "blue",
-    active: true,
-  },
-  {
-    id: 3,
-    name: "Night Shift",
-    start: "10:00 PM",
-    end: "6:00 AM",
-    breakTime: "1 hour",
-    hours: "8 hours",
-    tone: "purple",
-    active: true,
-  },
-  {
-    id: 4,
-    name: "Rotating Shift",
-    start: "8:00 AM",
-    end: "4:00 PM",
-    breakTime: "1 hour",
-    hours: "8 hours",
-    tone: "yellow",
-    active: true,
-  },
-  {
-    id: 5,
-    name: "On-Call",
-    start: "12:00 AM",
-    end: "11:59 PM",
-    breakTime: "–",
-    hours: "24 hours",
-    tone: "red",
-    active: true,
-  },
-  {
-    id: 6,
-    name: "Training Shift",
-    start: "9:00 AM",
-    end: "5:00 PM",
-    breakTime: "1 hour",
-    hours: "8 hours",
-    tone: "gray",
-    active: false,
-  },
-];
+// const initialShifts: ShiftType[] = [
+//   {
+//     id: 1,
+//     name: "Morning Shift",
+//     start: "6:00 AM",
+//     end: "2:00 PM",
+//     breakTime: "1 hour",
+//     hours: "8 hours",
+//     tone: "mint",
+//     active: true,
+//   },
+//   {
+//     id: 2,
+//     name: "Afternoon Shift",
+//     start: "2:00 PM",
+//     end: "10:00 PM",
+//     breakTime: "1 hour",
+//     hours: "8 hours",
+//     tone: "blue",
+//     active: true,
+//   },
+//   {
+//     id: 3,
+//     name: "Night Shift",
+//     start: "10:00 PM",
+//     end: "6:00 AM",
+//     breakTime: "1 hour",
+//     hours: "8 hours",
+//     tone: "purple",
+//     active: true,
+//   },
+//   {
+//     id: 4,
+//     name: "Rotating Shift",
+//     start: "8:00 AM",
+//     end: "4:00 PM",
+//     breakTime: "1 hour",
+//     hours: "8 hours",
+//     tone: "yellow",
+//     active: true,
+//   },
+//   {
+//     id: 5,
+//     name: "On-Call",
+//     start: "12:00 AM",
+//     end: "11:59 PM",
+//     breakTime: "–",
+//     hours: "24 hours",
+//     tone: "red",
+//     active: true,
+//   },
+//   {
+//     id: 6,
+//     name: "Training Shift",
+//     start: "9:00 AM",
+//     end: "5:00 PM",
+//     breakTime: "1 hour",
+//     hours: "8 hours",
+//     tone: "gray",
+//     active: false,
+//   },
+// ];
 
-const shiftTimes: Record<string, string> = {
-  Morning: "6:00 AM – 2:00 PM",
-  Afternoon: "2:00 PM – 10:00 PM",
-  Night: "10:00 PM – 6:00 AM",
-};
+// const shiftTimes: Record<string, string> = {
+//   Morning: "6:00 AM – 2:00 PM",
+//   Afternoon: "2:00 PM – 10:00 PM",
+//   Night: "10:00 PM – 6:00 AM",
+// };
 
-const shiftLegend = [
-  ["Morning Shift", "6:00 AM – 2:00 PM", "green"],
-  ["Afternoon Shift", "2:00 PM – 10:00 PM", "blue"],
-  ["Night Shift", "10:00 PM – 6:00 AM", "purple"],
-  ["Rest Day", "", "gray"],
-  ["Leave", "", "red"],
-];
+// const shiftLegend = [
+//   ["Morning Shift", "6:00 AM – 2:00 PM", "green"],
+//   ["Afternoon Shift", "2:00 PM – 10:00 PM", "blue"],
+//   ["Night Shift", "10:00 PM – 6:00 AM", "purple"],
+//   ["Rest Day", "", "gray"],
+//   ["Leave", "", "red"],
+// ];
 
-const initialAssignments: Assignment[] = [
-  {
-    name: "Juan Dela Cruz",
-    id: "EMP-2025-1049",
-    date: "Apr 23, 2025",
-    shift: "Morning",
-  },
-  {
-    name: "Maria Santos",
-    id: "EMP-2025-1050",
-    date: "Apr 23, 2025",
-    shift: "Afternoon",
-  },
-  {
-    name: "Carlos Reyes",
-    id: "EMP-2025-1051",
-    date: "Apr 23, 2025",
-    shift: "Night",
-  },
-];
+// const initialAssignments: Assignment[] = [
+//   {
+//     name: "Juan Dela Cruz",
+//     id: "EMP-2025-1049",
+//     date: "Apr 23, 2025",
+//     shift: "Morning",
+//   },
+//   {
+//     name: "Maria Santos",
+//     id: "EMP-2025-1050",
+//     date: "Apr 23, 2025",
+//     shift: "Afternoon",
+//   },
+//   {
+//     name: "Carlos Reyes",
+//     id: "EMP-2025-1051",
+//     date: "Apr 23, 2025",
+//     shift: "Night",
+//   },
+// ];
 
-const dailyShifts = ["Morning", "Afternoon", "Night"] as const;
+// const dailyShifts = ["Morning", "Afternoon", "Night"] as const;
 
-const shiftTone: Record<ShiftName, Tone> = {
-  Morning: "mint",
-  Afternoon: "blue",
-  Night: "purple",
-};
+// const shiftTone: Record<ShiftName, Tone> = {
+//   Morning: "mint",
+//   Afternoon: "blue",
+//   Night: "purple",
+// };
 
-const shiftIcons: Record<ShiftName, string> = {
-  Morning: "888b0.svg",
-  Afternoon: "5517c.svg",
-  Night: "531b6.svg",
-};
+// const shiftIcons: Record<ShiftName, string> = {
+//   Morning: "888b0.svg",
+//   Afternoon: "5517c.svg",
+//   Night: "531b6.svg",
+// };
 
 const departmentColors = [
   "#22c55e",
@@ -394,12 +394,12 @@ const departmentColors = [
   "#f97316",
 ];
 
-const monthCells = Array.from({ length: 35 }, (_, i) => {
-  const day = i - 1;
-  if (day < 1) return { day, label: day + 31, inactive: true };
-  if (day > 30) return { day, label: day - 30, inactive: true };
-  return { day, label: day, inactive: false };
-});
+// const monthCells = Array.from({ length: 35 }, (_, i) => {
+//   const day = i - 1;
+//   if (day < 1) return { day, label: day + 31, inactive: true };
+//   if (day > 30) return { day, label: day - 30, inactive: true };
+//   return { day, label: day, inactive: false };
+// });
 
 type DocumentTab = "all" | "archive";
 
@@ -626,6 +626,9 @@ function Sidebar({
 
 async function onLogout(event: React.MouseEvent) {
   event.preventDefault();
+  // for backend
+  // signOut clears the session through the custom authStorage in supabaseClient.ts
+  // verify both localStorage and sessionStorage tokens are removed on logout
   const { error } = await supabase.auth.signOut();
   if (error) console.error(error);
 }
@@ -691,9 +694,11 @@ function Footer({ request = false }: { request?: boolean }) {
 function StatCards({
   stats = recordStats,
   interactive = false,
+  onStatClick,
 }: {
   stats?: Stat[];
   interactive?: boolean;
+  onStatClick?: (label: string) => void;
 }) {
   return (
     <div className="stats">
@@ -704,6 +709,7 @@ function StatCards({
             className={`stat-card${interactive ? " stat-card-button" : ""}`}
             data-stat={label}
             key={label}
+            onClick={interactive ? () => onStatClick?.(label) : undefined}
             {...(interactive ? { type: "button" as const } : {})}
           >
             <span className={`stat-icon ${kind}`}>
@@ -732,6 +738,21 @@ function ProfileList({
   setSearch: (value: string) => void;
 }) {
   const { profiles, loading, error, refresh } = useProfiles();
+  const [pendingAction, setPendingAction] = useState<{
+    mode: "approve" | "deactivate" | "reject" | "remove";
+    row: Profile;
+  } | null>(null);
+  const confirmDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (
+      pendingAction &&
+      confirmDialogRef.current &&
+      !confirmDialogRef.current.open
+    )
+      confirmDialogRef.current.showModal();
+  }, [pendingAction]);
+
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return profiles;
@@ -746,47 +767,27 @@ function ProfileList({
   const features = tableFeatures({});
 
   // for backend
-  // handleApprove/handleReject update profiles.status ("approved" | "rejected") by id
-  // handleRemove deletes the profiles row by id. All three call refresh() after saving
-  const handleApprove = async (row: Profile) => {
-    if (row.status.toLowerCase() === "approved") {
-      if (
-        !window.confirm(
-          `Deactivate account with email, ${row.email} of employee, ${row.full_name}\?`,
-        )
-      )
-        return;
-
-      const request = (async () => {
-        const { error } = await supabase
-          .from("profiles")
-          .update({ status: "rejected" })
-          .eq("id", row.id);
-
-        if (error) throw error;
-        await refresh();
-      })();
-
-      toast.promise(request, {
-        loading: "Loading...",
+  // runAction updates profiles.status ("approved" | "rejected") by id, or deletes the row for "remove"
+  // it calls refresh() after saving; the dialog only collects confirmation
+  const runAction = async (
+    mode: "approve" | "deactivate" | "reject" | "remove",
+    row: Profile,
+  ) => {
+    const labels = {
+      approve: { success: "Approved Successfully", error: "Approval failed" },
+      deactivate: {
         success: "Deactivated Successfully",
-        error: (err) => `Deactivation failed: ${err.message}`,
-      });
-      return;
-    }
-
-    if (
-      !window.confirm(
-        `Approve request with email, ${row.email}, of employee, ${row.full_name}\?`,
-      )
-    )
-      return;
-
+        error: "Deactivation failed",
+      },
+      reject: { success: "Rejected Successfully", error: "Rejection failed" },
+      remove: { success: "Removed Successfully", error: "Removal failed" },
+    };
+    const status = mode === "approve" ? "approved" : "rejected";
     const request = (async () => {
-      const { error } = await supabase
-        .from("profiles")
-        .update({ status: "approved" })
-        .eq("id", row.id);
+      const { error } =
+        mode === "remove"
+          ? await supabase.from("profiles").delete().eq("id", row.id)
+          : await supabase.from("profiles").update({ status }).eq("id", row.id);
 
       if (error) throw error;
       await refresh();
@@ -794,60 +795,22 @@ function ProfileList({
 
     toast.promise(request, {
       loading: "Loading...",
-      success: "Approved Successfully",
-      error: (err) => `Approval failed: ${err.message}`,
+      success: labels[mode].success,
+      error: (err) => `${labels[mode].error}: ${err.message}`,
     });
   };
 
-  const handleReject = async (row: Profile) => {
-    if (
-      !window.confirm(
-        `Reject request with email, ${row.email}, of employee, ${row.full_name}\?`,
-      )
-    )
-      return;
-
-    const request = (async () => {
-      const { error } = await supabase
-        .from("profiles")
-        .update({ status: "rejected" })
-        .eq("id", row.id);
-
-      if (error) throw error;
-      await refresh();
-    })();
-
-    toast.promise(request, {
-      loading: "Loading...",
-      success: "Rejected Successfully",
-      error: (err) => `Rejection failed: ${err.message}`,
+  const handleApprove = (row: Profile) =>
+    setPendingAction({
+      mode: row.status.toLowerCase() === "approved" ? "deactivate" : "approve",
+      row,
     });
-  };
 
-  const handleRemove = async (row: Profile) => {
-    if (
-      !window.confirm(
-        `Remove account with email, ${row.email}, of employee, ${row.full_name}\?`,
-      )
-    )
-      return;
+  const handleReject = (row: Profile) =>
+    setPendingAction({ mode: "reject", row });
 
-    const request = (async () => {
-      const { error } = await supabase
-        .from("profiles")
-        .delete()
-        .eq("id", row.id);
-
-      if (error) throw error;
-      await refresh();
-    })();
-
-    toast.promise(request, {
-      loading: "Loading...",
-      success: "Removed Successfully",
-      error: (err) => `Removal failed: ${err.message}`,
-    });
-  };
+  const handleRemove = (row: Profile) =>
+    setPendingAction({ mode: "remove", row });
 
   const columns: Array<ColumnDef<typeof features, Profile>> = [
     {
@@ -1007,6 +970,96 @@ function ProfileList({
         label={`Showing ${filtered.length} of ${profiles.length} profiles`}
         pages={1}
       />
+      <dialog
+        className="shift-delete-dialog"
+        ref={confirmDialogRef}
+        aria-labelledby="admin-confirm-title"
+        aria-describedby="admin-confirm-description"
+        onClose={() => setPendingAction(null)}
+      >
+        <div
+          className={`shift-delete-icon${
+            pendingAction?.mode === "approve" ? " admin-confirm-icon" : ""
+          }`}
+          aria-hidden="true"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            {pendingAction?.mode === "approve" ? (
+              <path d="m5 12 4 4L19 6" />
+            ) : pendingAction?.mode === "deactivate" ? (
+              <path d="M8 12h8M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z" />
+            ) : pendingAction?.mode === "reject" ? (
+              <path d="M18 6 6 18M6 6l12 12" />
+            ) : (
+              <path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" />
+            )}
+          </svg>
+        </div>
+        <h2 id="admin-confirm-title">
+          {pendingAction?.mode === "remove"
+            ? "Remove account?"
+            : pendingAction?.mode === "reject"
+              ? "Reject request?"
+              : pendingAction?.mode === "deactivate"
+                ? "Deactivate account?"
+                : pendingAction?.row.status.toLowerCase() === "rejected"
+                  ? "Activate account?"
+                  : "Approve request?"}
+        </h2>
+        <p id="admin-confirm-description">
+          {!pendingAction
+            ? "Choose an action."
+            : pendingAction.mode === "remove"
+              ? `Remove account with email, ${pendingAction.row.email}, of employee, ${pendingAction.row.full_name}? This cannot be undone.`
+              : pendingAction.mode === "reject"
+                ? `Reject request with email, ${pendingAction.row.email}, of employee, ${pendingAction.row.full_name}?`
+                : pendingAction.mode === "deactivate"
+                  ? `Deactivate account with email, ${pendingAction.row.email}, of employee, ${pendingAction.row.full_name}?`
+                : pendingAction.row.status.toLowerCase() === "rejected"
+                  ? `Activate account with email, ${pendingAction.row.email}, of employee, ${pendingAction.row.full_name}?`
+                  : `Approve request with email, ${pendingAction.row.email}, of employee, ${pendingAction.row.full_name}?`}
+        </p>
+        <div className="shift-delete-actions">
+          <button
+            type="button"
+            autoFocus
+            onClick={() => confirmDialogRef.current?.close()}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className={
+              pendingAction?.mode === "approve"
+                ? "admin-confirm-submit"
+                : "shift-delete-confirm"
+            }
+            onClick={() => {
+              if (!pendingAction) return;
+              const action = pendingAction;
+              confirmDialogRef.current?.close();
+              void runAction(action.mode, action.row);
+            }}
+          >
+            {pendingAction?.mode === "remove"
+              ? "Remove"
+              : pendingAction?.mode === "reject"
+                ? "Reject"
+                : pendingAction?.mode === "deactivate"
+                  ? "Deactivate"
+                  : pendingAction?.row.status.toLowerCase() === "rejected"
+                    ? "Activate"
+                    : "Approve"}
+          </button>
+        </div>
+      </dialog>
     </section>
   );
 }
@@ -1989,6 +2042,9 @@ function AttachedDocuments({ owner }: { owner: string }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [docs, setDocs] = useState<StoredFile[]>([]);
 
+  // for backend
+  // files use scope "attached_document" with owner = employee name or office name
+  // replace fileStorage with Supabase Storage + a files table keyed by scope/owner
   useEffect(() => {
     fileStorage.list("attached_document", owner).then(setDocs);
   }, [owner]);
@@ -2836,6 +2892,7 @@ function Field({
             name={name}
             type={type}
             placeholder={placeholder}
+            defaultValue={defaultValue}
             required={label.includes("*")}
           />
           <div className="weight-stepper">
@@ -2963,6 +3020,9 @@ function AddEmployee({
     null,
   );
 
+  // for backend
+  // loads the full employees row by id to prefill the edit form
+  // employee_directory supplies the id, but the form fields live in employees
   useEffect(() => {
     if (!employee) return;
     supabase
@@ -2976,6 +3036,9 @@ function AddEmployee({
   }, [employee]);
 
   const initial = (key: string) => record?.[key] == null ? "" : String(record[key]);
+  // for backend
+  // profile_image owner = employee.id (or "draft" before saving)
+  // required_document owner = `${employee.id}:${docName}`; replace fileStorage with Storage + files table
   const fileOwner = employee?.id ?? "draft";
   const [photo, setPhoto] = useState<StoredFile | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
@@ -3365,9 +3428,13 @@ function AddEmployee({
             <button type="button" onClick={() => setCancelRequested(true)}>
               Close
             </button>
-            <button className="primary" type="submit">
+            <button className="primary" disabled={loading} type="submit">
               <Icon file="add-employee/save.svg" />{" "}
-              {employee ? "Update Employee" : "Save Employee"}
+              {loading
+                ? "Saving..."
+                : employee
+                  ? "Update Employee"
+                  : "Save Employee"}
             </button>
           </div>
           {error && (
@@ -3438,6 +3505,11 @@ function AddEmployee({
               </b>
             </div>
             <small>Supported formats: JPG, PNG (Max 2MB)</small>
+            {photoError && (
+              <div role="alert" className="text-sm text-red-600">
+                {photoError}
+              </div>
+            )}
           </section>
           <section className="required-docs card">
             <h2>
@@ -3502,6 +3574,7 @@ function DocumentsPage() {
   const [status, setStatus] = useState("All Status");
   const [documents, setDocuments] = useState<DocumentRow[]>(documentRows);
   const [selected, setSelected] = useState<number[]>([]);
+  const [uploadedOnly, setUploadedOnly] = useState(false);
 
   const departments = Array.from(
     new Set(documents.map((doc) => doc.department)),
@@ -3632,11 +3705,36 @@ function DocumentsPage() {
         (department === "All Departments" || row.department === department) &&
         (category === "All Categories" || row.category === category) &&
         (status === "All Status" || row.status === status) &&
+        (!uploadedOnly || Boolean(row.url)) &&
         `${row.name} ${row.employee} ${row.category} ${row.department}`
           .toLowerCase()
           .includes(q),
     );
-  }, [documents, tab, query, department, category, status]);
+  }, [documents, tab, query, department, category, status, uploadedOnly]);
+
+  const selectStat = (label: string) => {
+    setSelected([]);
+    setQuery("");
+    setDepartment("All Departments");
+    setCategory("All Categories");
+    if (label === "Total Documents") {
+      setTab("all");
+      setStatus("All Status");
+      setUploadedOnly(false);
+    } else if (label === "Active Files") {
+      setTab("all");
+      setStatus("Active");
+      setUploadedOnly(false);
+    } else if (label === "Archive Files") {
+      setTab("archive");
+      setStatus("Archived");
+      setUploadedOnly(false);
+    } else if (label === "Recently Uploaded") {
+      setTab("all");
+      setStatus("All Status");
+      setUploadedOnly(true);
+    }
+  };
 
   return (
     <div className="page-wrap document-management-page">
@@ -3677,6 +3775,7 @@ function DocumentsPage() {
           ],
         ]}
         interactive
+        onStatClick={selectStat}
       />
       <div className="schedule-tabs docm-tabs" role="tablist">
         {documentTabs.map((item) => (
@@ -3695,6 +3794,14 @@ function DocumentsPage() {
           </button>
         ))}
       </div>
+      {uploadedOnly && (
+        <div className="dash-metric-notice">
+          <span>Recently uploaded · {rows.length} records</span>
+          <button type="button" className="dash-link" onClick={() => setUploadedOnly(false)}>
+            Show all documents
+          </button>
+        </div>
+      )}
       <section className="card docm-card">
         <div className="docm-filters">
           <SearchInput
@@ -4058,6 +4165,7 @@ function HistoryPage({ onView }: { onView: (id: string) => void }) {
   const { employees } = useEmployees();
   const [query, setQuery] = useState("");
   const [activityDate, setActivityDate] = useState("");
+  const [activityType, setActivityType] = useState("All Activities");
   const selectedActivityDate = activityDate
     ? (() => {
         const [year, month, day] = activityDate.split("-").map(Number);
@@ -4068,9 +4176,24 @@ function HistoryPage({ onView }: { onView: (id: string) => void }) {
         });
       })()
     : "";
-  const visibleActivity = selectedActivityDate
-    ? recentActivity.filter((item) => item[3] === selectedActivityDate)
-    : recentActivity;
+  // for backend
+  // activity types are matched against the title of each recentActivity row (sample data)
+  // replace recentActivity with an activity log table and filter by its activity_type column
+  const visibleActivity = recentActivity.filter((item) => {
+    const matchesDate =
+      !selectedActivityDate || item[3] === selectedActivityDate;
+    const title = item[0];
+    const matchesType =
+      activityType === "All Activities" ||
+      (activityType === "Document Uploaded" &&
+        title.includes("Document Uploaded")) ||
+      (activityType === "Information Updated" &&
+        (title.includes("Information Updated") ||
+          title.includes("Record Updated"))) ||
+      (activityType === "Document Deleted" &&
+        title.includes("Document Deleted"));
+    return matchesDate && matchesType;
+  });
   const filtered = employees.filter((employee) =>
     `${employee.name} ${employee.agency_employee_no}`
       .toLowerCase()
@@ -4091,10 +4214,15 @@ function HistoryPage({ onView }: { onView: (id: string) => void }) {
               onValueChange={setQuery}
               placeholder="Search by name, ID, or document..."
             />
-            <Dropdown aria-label="Activity type">
+            <Dropdown
+              aria-label="Activity type"
+              value={activityType}
+              onChange={(event) => setActivityType(event.target.value)}
+            >
               <option>All Activities</option>
               <option>Document Uploaded</option>
               <option>Information Updated</option>
+              <option>Document Deleted</option>
             </Dropdown>
             <div className="history-date-filter">
               <DatePicker
@@ -4142,8 +4270,8 @@ function HistoryPage({ onView }: { onView: (id: string) => void }) {
           <div>
             {visibleActivity.length === 0 && (
               <p className="history-date-empty">
-                No sample activities for this date. Use Clear in the calendar to
-                show all activities.
+                No activities match the selected filters. Adjust the date or
+                activity type.
               </p>
             )}
             {visibleActivity.map(
@@ -4605,7 +4733,13 @@ function MonthlyView({
   );
 }
 
-function ScheduleCalendar({ initialDate }: { initialDate?: string }) {
+function ScheduleCalendar({
+  initialDate,
+  onAddSchedule,
+}: {
+  initialDate?: string;
+  onAddSchedule: () => void;
+}) {
   const roster = useScheduleRoster();
   const { employees } = useEmployees();
   const [departmentFilter, setDepartmentFilter] = useState("");
@@ -4619,6 +4753,7 @@ function ScheduleCalendar({ initialDate }: { initialDate?: string }) {
       item.shift.is_active,
   );
   const [view, setView] = useState("Daily");
+  // const [published, setPublished] = useState(false);
   const [selectedDate, setSelectedDate] = useState(() => {
     if (initialDate) {
       const [year, month, day] = initialDate.split("-").map(Number);
@@ -4908,11 +5043,36 @@ function ScheduleCalendar({ initialDate }: { initialDate?: string }) {
               {shift.name}
             </span>
           ))}
-          <button type="button">+ Add Schedule</button>
-          <button className="primary" type="button">
-            Publish Schedule
+          <button type="button" onClick={onAddSchedule}>
+            + Add to Schedule
           </button>
         </div>
+          {/* <button
+            className="primary"
+            type="button"
+            onClick={() => {
+              // for backend
+              // publishing needs a publication record (date range, published_by, published_at)
+              // replace this local flag with a Supabase insert/update and refresh()
+              setPublished(true);
+              toast.success("Schedule marked as published for this view.");
+            }}
+          >
+            {published ? "Published ✓" : "Publish Schedule"}
+          </button>
+        </div>
+        {published && (
+          <div className="dash-metric-notice" role="status">
+            <span>Schedule marked as published (local view only).</span>
+            <button
+              type="button"
+              className="dash-link"
+              onClick={() => setPublished(false)}
+            >
+              Undo
+            </button>
+          </div>
+        )} */}
         {view === "Daily" && (
           <DailyView selectedDate={selectedDate} roster={filteredRoster} />
         )}
@@ -5483,31 +5643,31 @@ function PanelTitle({
   );
 }
 
-function ScheduleSelect({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="sched-field">
-      <span>{label}</span>
-      <Dropdown aria-label={label} defaultValue="">
-        <option value="">{children}</option>
-      </Dropdown>
-    </div>
-  );
-}
+// function ScheduleSelect({
+//   label,
+//   children,
+// }: {
+//   label: string;
+//   children: ReactNode;
+// }) {
+//   return (
+//     <div className="sched-field">
+//       <span>{label}</span>
+//       <Dropdown aria-label={label} defaultValue="">
+//         <option value="">{children}</option>
+//       </Dropdown>
+//     </div>
+//   );
+// }
 
-function ShiftPill({ shift }: { shift: string }) {
-  return (
-    <span className={`shift-pill ${shift.toLowerCase()}`}>
-      <strong>{shift}</strong>
-      <small>{shiftTimes[shift]?.replace(/\s+(AM|PM)/g, "\u00a0$1")}</small>
-    </span>
-  );
-}
+// function ShiftPill({ shift }: { shift: string }) {
+//   return (
+//     <span className={`shift-pill ${shift.toLowerCase()}`}>
+//       <strong>{shift}</strong>
+//       <small>{shiftTimes[shift]?.replace(/\s+(AM|PM)/g, "\u00a0$1")}</small>
+//     </span>
+//   );
+// }
 
 function AssignShifts() {
   const {
@@ -5772,7 +5932,7 @@ function AssignShifts() {
             ) : error ? (
               <p role="alert">{error}</p>
             ) : (
-              assignments.map((item, index) => {
+              assignments.map((item) => {
                 const employee = employees.find((e) => e.id === item.employee);
                 const shift = shift_types.find((s) => s.id === item.shift_type);
                 return (
@@ -6002,42 +6162,42 @@ function AssignShifts() {
   );
 }
 
-function ScheduleFilters({ history = false }: { history?: boolean }) {
-  return (
-    <div className="data-filters">
-      <ScheduleSelect label={history ? "Date Range" : "Status"}>
-        {history ? "Apr 01, 2025 – Apr 30, 2025" : "All Status"}
-      </ScheduleSelect>
-      <ScheduleSelect label="Office">All Office</ScheduleSelect>
-      {history && (
-        <ScheduleSelect label="Employee">All Employee</ScheduleSelect>
-      )}
-      {!history && (
-        <ScheduleSelect label="Date Range">
-          Apr 21, 2025 – Apr 27, 2025
-        </ScheduleSelect>
-      )}
-      <ScheduleSelect label={history ? "Change Type" : "Request Type"}>
-        All Types
-      </ScheduleSelect>
-    </div>
-  );
-}
+// function ScheduleFilters({ history = false }: { history?: boolean }) {
+//   return (
+//     <div className="data-filters">
+//       <ScheduleSelect label={history ? "Date Range" : "Status"}>
+//         {history ? "Apr 01, 2025 – Apr 30, 2025" : "All Status"}
+//       </ScheduleSelect>
+//       <ScheduleSelect label="Office">All Office</ScheduleSelect>
+//       {history && (
+//         <ScheduleSelect label="Employee">All Employee</ScheduleSelect>
+//       )}
+//       {!history && (
+//         <ScheduleSelect label="Date Range">
+//           Apr 21, 2025 – Apr 27, 2025
+//         </ScheduleSelect>
+//       )}
+//       <ScheduleSelect label={history ? "Change Type" : "Request Type"}>
+//         All Types
+//       </ScheduleSelect>
+//     </div>
+//   );
+// }
 
-function DetailLabel({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="detail-item">
-      <strong>{label}</strong>
-      <span>{children}</span>
-    </div>
-  );
-}
+// function DetailLabel({
+//   label,
+//   children,
+// }: {
+//   label: string;
+//   children: ReactNode;
+// }) {
+//   return (
+//     <div className="detail-item">
+//       <strong>{label}</strong>
+//       <span>{children}</span>
+//     </div>
+//   );
+// }
 
 function PersonLine({ name, id }: { name: string; id: string }) {
   return (
@@ -6065,32 +6225,34 @@ function TablePagination({
   return (
     <div className="pagination">
       <span>{label}</span>
-      <div>
-        <button
-          type="button"
-          disabled={page <= 1}
-          onClick={() => onPageChange?.(page - 1)}
-        >
-          ‹
-        </button>
-        {Array.from({ length: pages }, (_, i) => (
+      {pages > 1 && (
+        <div>
           <button
-            className={i + 1 === page ? "current" : ""}
-            key={i}
             type="button"
-            onClick={() => onPageChange?.(i + 1)}
+            disabled={page <= 1}
+            onClick={() => onPageChange?.(page - 1)}
           >
-            {i + 1}
+            ‹
           </button>
-        ))}
-        <button
-          type="button"
-          disabled={page >= pages}
-          onClick={() => onPageChange?.(page + 1)}
-        >
-          ›
-        </button>
-      </div>
+          {Array.from({ length: pages }, (_, i) => (
+            <button
+              className={i + 1 === page ? "current" : ""}
+              key={i}
+              type="button"
+              onClick={() => onPageChange?.(i + 1)}
+            >
+              {i + 1}
+            </button>
+          ))}
+          <button
+            type="button"
+            disabled={page >= pages}
+            onClick={() => onPageChange?.(page + 1)}
+          >
+            ›
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -6307,7 +6469,8 @@ function TablePagination({
 // }
 
 function ScheduleReport() {
-  const { employees } = useEmployees();
+  const roster = useScheduleRoster();
+  const { shift_types } = useShiftTypes();
   const [selectedSlice, setSelectedSlice] = useState<string | null>(null);
   const [hoveredSlice, setHoveredSlice] = useState<string | null>(null);
   const [selectedDepartmentBar, setSelectedDepartmentBar] = useState<
@@ -6317,36 +6480,12 @@ function ScheduleReport() {
     string | null
   >(null);
   const activeDepartmentBar = hoveredDepartmentBar ?? selectedDepartmentBar;
-  const slices = [
-    { label: "Morning", count: 40, color: "#20ad72", offset: 0 },
-    { label: "Afternoon", count: 30, color: "#609cf6", offset: 40 },
-    { label: "Night", count: 20, color: "#9661ed", offset: 70 },
-    { label: "Rest Day", count: 10, color: "#c3cbd0", offset: 90 },
-  ];
   const activeSlice = hoveredSlice ?? selectedSlice;
   const toggleSlice = (label: string) =>
     setSelectedSlice((current) => (current === label ? null : label));
   const [department, setDepartment] = useState("");
   const [shift, setShift] = useState("");
   const [search, setSearch] = useState("");
-  const departments = [
-    ...new Set([
-      ...employees.map((employee) => employee.office_name),
-      "Sample Department A",
-      "Sample Department B",
-    ]),
-  ].sort();
-  const previewRows = Array.from({ length: 8 }, (_, index) => ({
-    employee: `Sample Employee ${index + 1}`,
-    department: `Sample Department ${index % 2 === 0 ? "A" : "B"}`,
-    shift: ["Morning Shift", "Afternoon Shift", "Night Shift"][index % 3],
-    date: `Sample Day ${Math.floor(index / 3) + 1}`,
-  })).filter(
-    (row) =>
-      (!department || row.department === department) &&
-      (!shift || row.shift === shift) &&
-      row.employee.toLowerCase().includes(search.trim().toLowerCase()),
-  );
   const now = new Date();
   const localDate = (value: Date) =>
     `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
@@ -6368,6 +6507,108 @@ function ScheduleReport() {
       year: "numeric",
     });
   };
+
+  // for backend
+  // report data comes from shift_assignments via useScheduleRoster (already Supabase-backed)
+  // replace with an aggregated Supabase query if the report needs server-side totals
+  const reportRows = roster
+    .filter((item) => item.schedule_date >= start && item.schedule_date <= end)
+    .filter((item) => !department || item.employee.office_name === department)
+    .filter((item) => !shift || item.shift.name === shift)
+    .filter((item) =>
+      `${item.employee.name} ${item.employee.agency_employee_no}`
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+    )
+    .map((item) => ({
+      id: item.id,
+      employee: item.employee.name,
+      agencyEmployeeNo: item.employee.agency_employee_no,
+      department: item.employee.office_name || "Unassigned",
+      shift: item.shift.name,
+      color: item.shift.color_code,
+      paidMinutes: item.shift.total_paid_minutes,
+      date: item.schedule_date,
+      hours: `${(item.shift.total_paid_minutes / 60).toFixed(1)} hrs`,
+    }));
+
+  const shiftCounts = new Map<string, { count: number; color: string }>();
+  reportRows.forEach((row) => {
+    const entry = shiftCounts.get(row.shift) ?? {
+      count: 0,
+      color: row.color,
+    };
+    entry.count += 1;
+    shiftCounts.set(row.shift, entry);
+  });
+  let sliceOffset = 0;
+  const slices = Array.from(shiftCounts, ([label, entry]) => {
+    const percent = reportRows.length
+      ? (entry.count / reportRows.length) * 100
+      : 0;
+    const slice = {
+      label,
+      count: entry.count,
+      percent,
+      color: entry.color,
+      offset: sliceOffset,
+    };
+    sliceOffset += percent;
+    return slice;
+  });
+
+  const departmentCounts = new Map<string, number>();
+  reportRows.forEach((row) =>
+    departmentCounts.set(
+      row.department,
+      (departmentCounts.get(row.department) ?? 0) + 1,
+    ),
+  );
+  const departmentBars = Array.from(departmentCounts).sort(
+    (a, b) => b[1] - a[1],
+  );
+  const maxBar = Math.max(1, ...departmentBars.map(([, value]) => value));
+  const departments = departmentBars.map(([name]) => name);
+
+  const scheduledEmployees = new Set(
+    reportRows.map((row) => row.agencyEmployeeNo),
+  ).size;
+  const scheduledHours =
+    reportRows.reduce((sum, row) => sum + row.paidMinutes, 0) / 60;
+  const reportDays = new Set(reportRows.map((row) => row.date)).size || 1;
+
+  // for backend
+  // browser-side exports are built from the same reportRows used by the table
+  // replace with a Supabase query + server-generated PDF/XLSX when official exports are needed
+  const exportCsv = () => {
+    const header = ["#", "Employee", "Department", "Shift", "Date", "Hours"];
+    const lines = reportRows.map((row, index) => [
+      String(index + 1),
+      row.employee,
+      row.department,
+      row.shift,
+      row.date,
+      row.hours,
+    ]);
+    const csv = [header, ...lines]
+      .map((line) =>
+        line.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(","),
+      )
+      .join("\n");
+    const url = URL.createObjectURL(
+      new Blob([csv], { type: "text/csv;charset=utf-8" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `schedule-report-${start}-to-${end}.csv`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+
+  const exportPdf = () => {
+    window.print();
+  };
+
   return (
     <div className="report-page">
       <section className="card report-header">
@@ -6448,27 +6689,26 @@ function ScheduleReport() {
         </div>
       )}
       <div className="report-notice" role="status">
-        Charts and table show sample data for preview only. Schedule records are
-        not yet connected.
+        Showing {reportRows.length} assignment(s) from connected schedule records
+        for the selected period.
       </div>
       <StatCards
-        interactive
         stats={[
-          ["Employees Scheduled", "—", "sidebar/users-round.svg", ""],
-          ["Departments Scheduled", "—", "sidebar/users-round.svg", ""],
-          ["Scheduled Hours", "—", "schedule-management/clock.svg", ""],
-          ["Average Staff per Day", "—", "sidebar/calendar-days.svg", ""],
+          ["Employees Scheduled", String(scheduledEmployees), "sidebar/users-round.svg", ""],
+          ["Departments Scheduled", String(departments.length), "sidebar/users-round.svg", ""],
+          ["Scheduled Hours", scheduledHours.toFixed(1), "schedule-management/clock.svg", ""],
+          ["Average Staff per Day", (reportRows.length / reportDays).toFixed(1), "sidebar/calendar-days.svg", ""],
         ]}
       />
       <div className="report-charts">
         <section className="card report-chart">
           <h2>
-            Shift Distribution <small>Sample preview</small>
+            Shift Distribution <small>Live schedule data</small>
           </h2>
           <div className="report-chart-empty">
             <div className="report-donut-interactive">
-              <svg viewBox="0 0 120 120" aria-label="Sample shift distribution">
-                {slices.map(({ label, count, color, offset }) => (
+              <svg viewBox="0 0 120 120" aria-label="Shift distribution">
+                {slices.map(({ label, count, percent, color, offset }) => (
                   <circle
                     key={label}
                     className={`report-donut-segment${activeSlice === label ? " is-active" : ""}${activeSlice && activeSlice !== label ? " is-muted" : ""}`}
@@ -6479,12 +6719,12 @@ function ScheduleReport() {
                     stroke={color}
                     strokeWidth="20"
                     pathLength="100"
-                    strokeDasharray={`${count} ${100 - count}`}
+                    strokeDasharray={`${percent} ${100 - percent}`}
                     strokeDashoffset={-offset}
                     transform="rotate(-90 60 60)"
                     role="button"
                     tabIndex={0}
-                    aria-label={`${label}: ${count} sample shifts`}
+                    aria-label={`${label}: ${count} shifts`}
                     aria-pressed={selectedSlice === label}
                     onPointerEnter={() => setHoveredSlice(label)}
                     onPointerLeave={() => setHoveredSlice(null)}
@@ -6504,9 +6744,9 @@ function ScheduleReport() {
                 <strong>
                   {activeSlice
                     ? slices.find((item) => item.label === activeSlice)?.count
-                    : 100}
+                    : reportRows.length}
                 </strong>
-                <small>{activeSlice ?? "Sample shifts"}</small>
+                <small>{activeSlice ?? "Total shifts"}</small>
               </span>
             </div>
             <div className="report-legend">
@@ -6532,23 +6772,16 @@ function ScheduleReport() {
         </section>
         <section className="card report-chart">
           <h2>
-            Staff per Department <small>Sample preview</small>
+            Staff per Department <small>Live schedule data</small>
           </h2>
           <div className="report-chart-empty report-bars report-bars-sample">
-            {[
-              ["Medical", 30],
-              ["Admin", 24],
-              ["Clinical", 18],
-              ["Support", 14],
-              ["HR", 10],
-            ].map(([label, value], index) => {
-              const name = String(label);
+            {departmentBars.map(([name, value], index) => {
               return (
                 <button
                   type="button"
                   className={`report-bar-column${activeDepartmentBar === name ? " is-active" : ""}${activeDepartmentBar && activeDepartmentBar !== name ? " is-muted" : ""}`}
                   key={name}
-                  aria-label={`${name}: ${value} sample staff`}
+                  aria-label={`${name}: ${value} staff`}
                   aria-pressed={selectedDepartmentBar === name}
                   onPointerEnter={() => setHoveredDepartmentBar(name)}
                   onPointerLeave={() => setHoveredDepartmentBar(null)}
@@ -6564,7 +6797,7 @@ function ScheduleReport() {
                   <span
                     className="report-bar"
                     style={{
-                      height: `${Number(value) * 3}px`,
+                      height: `${(value / maxBar) * 90 + 10}px`,
                       background: [
                         "#53c990",
                         "#92d9b7",
@@ -6574,7 +6807,7 @@ function ScheduleReport() {
                       ][index],
                     }}
                   />
-                  <span className="report-bar-label">{label}</span>
+                  <span className="report-bar-label">{name}</span>
                 </button>
               );
             })}
@@ -6585,7 +6818,7 @@ function ScheduleReport() {
         <div className="report-detail-header">
           <PanelTitle
             title="Detailed Schedule Report"
-            subtitle="Sample preview — not actual schedule records."
+            subtitle="Assignments from connected schedule records for the selected period."
           />
           <div className="report-detail-controls">
             <div className="report-department-filter">
@@ -6608,7 +6841,7 @@ function ScheduleReport() {
               onChange={(event) => setShift(event.target.value)}
             >
               <option value="">All Shifts</option>
-              {initialShifts.map((item) => (
+              {shift_types.map((item) => (
                 <option key={item.id} value={item.name}>
                   {item.name}
                 </option>
@@ -6622,8 +6855,8 @@ function ScheduleReport() {
             <button
               type="button"
               className="report-export report-export-pdf"
-              disabled
-              title="Available when schedule records are connected"
+              onClick={exportPdf}
+              title="Print a clean report — choose Save as PDF"
             >
               <svg
                 aria-hidden="true"
@@ -6642,8 +6875,8 @@ function ScheduleReport() {
             <button
               type="button"
               className="primary report-export"
-              disabled
-              title="Available when schedule records are connected"
+              onClick={exportCsv}
+              title="Download the report as CSV (opens in Excel)"
             >
               <svg
                 aria-hidden="true"
@@ -6678,9 +6911,9 @@ function ScheduleReport() {
               </tr>
             </thead>
             <tbody>
-              {previewRows.length ? (
-                previewRows.map((row, index) => (
-                  <tr key={row.employee}>
+              {reportRows.length ? (
+                reportRows.map((row, index) => (
+                  <tr key={row.id}>
                     <td>{index + 1}</td>
                     <td>{row.employee}</td>
                     <td>{row.department}</td>
@@ -6692,13 +6925,13 @@ function ScheduleReport() {
                       </span>
                     </td>
                     <td>{row.date}</td>
-                    <td>8 hrs</td>
+                    <td>{row.hours}</td>
                   </tr>
                 ))
               ) : (
                 <tr>
                   <td colSpan={6} className="report-empty">
-                    No sample rows match the selected filters.
+                    No schedule assignments match the selected filters.
                   </td>
                 </tr>
               )}
@@ -6706,6 +6939,55 @@ function ScheduleReport() {
           </table>
         </div>
       </section>
+      <div className="report-print" aria-hidden="true">
+        <h1>Schedule Report</h1>
+        <p>
+          {formatRangeDate(start)} – {formatRangeDate(end)}
+        </p>
+        <div className="report-print-stats">
+          <div>
+            <span>Employees Scheduled</span>
+            <strong>{scheduledEmployees}</strong>
+          </div>
+          <div>
+            <span>Departments Scheduled</span>
+            <strong>{departments.length}</strong>
+          </div>
+          <div>
+            <span>Scheduled Hours</span>
+            <strong>{scheduledHours.toFixed(1)}</strong>
+          </div>
+          <div>
+            <span>Average Staff per Day</span>
+            <strong>
+              {(reportRows.length / reportDays).toFixed(1)}
+            </strong>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              {["#", "Employee", "Department", "Shift", "Date", "Hours"].map(
+                (heading) => (
+                  <th key={heading}>{heading}</th>
+                ),
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {reportRows.map((row, index) => (
+              <tr key={row.id}>
+                <td>{index + 1}</td>
+                <td>{row.employee}</td>
+                <td>{row.department}</td>
+                <td>{row.shift}</td>
+                <td>{row.date}</td>
+                <td>{row.hours}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -6733,7 +7015,12 @@ function SchedulePage({ initialTab = "calendar", initialDate }: { initialTab?: S
           </button>
         ))}
       </div>
-      {tab === "calendar" && <ScheduleCalendar initialDate={initialDate} />}
+      {tab === "calendar" && (
+        <ScheduleCalendar
+          initialDate={initialDate}
+          onAddSchedule={() => setTab("assign")}
+        />
+      )}
       {tab === "shifts" && <ShiftTypes />}
       {tab === "assign" && <AssignShifts />}
       {/* {tab === "history" && <ScheduleHistory />} */}
@@ -6764,7 +7051,6 @@ function AdminPage({
   const [selected, setSelected] = useState<string | null>(initialSelected);
   const [search, setSearch] = useState("");
   const appliedInitialRef = useRef(false);
-  const profile = profiles.find((item) => item.id === selected);
 
   useEffect(() => {
     if (appliedInitialRef.current || !initialSelected) return;
@@ -6805,6 +7091,9 @@ function SettingsPage({
   const [newEmail, setNewEmail] = useState("");
   const [savingEmail, setSavingEmail] = useState(false);
 
+  // for backend
+  // the auth email is matched against profiles.email to show the current account
+  // keep the two in sync when email changes (see changeEmail below)
   useEffect(() => {
     supabase.auth
       .getUser()
