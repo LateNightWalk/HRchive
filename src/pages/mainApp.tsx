@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabaseClient";
+import { AuditLogProvider, useAuditLog } from "../backend/AuditLogContext";
 import {
   ChangeEvent,
   FormEvent,
@@ -20,7 +21,11 @@ import {
 } from "@tanstack/react-table";
 import DashboardOverview from "../components/DashboardOverview";
 import DashboardMetrics from "../components/DashboardMetrics";
-import { matchesEmployeeFilter, employeeFilterLabels, type EmployeeFilter } from "../components/employeeFilters";
+import {
+  matchesEmployeeFilter,
+  employeeFilterLabels,
+  type EmployeeFilter,
+} from "../components/employeeFilters";
 import SearchInput from "../components/SearchInput";
 import Dropdown from "../components/Dropdown";
 import DatePicker from "../components/DatePicker";
@@ -49,10 +54,7 @@ import {
   type Position,
   PositionsProvider,
 } from "@/backend/PositionsContext";
-import {
-  fileStorage,
-  type StoredFile
-} from "../backend/FileStorage";
+import { fileStorage, type StoredFile } from "../backend/FileStorage";
 
 const A = "/assets";
 
@@ -113,71 +115,20 @@ const date = text;
 // const bool = (v: FormDataEntryValue | null): boolean => v === "on";
 
 const formatStatusLabel = (value: string) =>
-  String(value ?? "").trim().replace(/[_-]+/g, " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
-
-const recentActivity = [
-  [
-    "Document Uploaded",
-    "Juan Dela Cruz (EMP-2025-1049)",
-    "Profile updated (contact number)",
-    "May 23, 2025",
-    "10:42 AM",
-    "file",
-  ],
-  [
-    "New Document Uploaded",
-    "Ramon Reyes (EMP-2025-1051)",
-    "Certificate of Employment.pdf",
-    "May 22, 2025",
-    "03:15 PM",
-    "file",
-  ],
-  [
-    "Information Updated",
-    "Maria Santos (EMP-2025-1050)",
-    "Position changed to Administrative Aide",
-    "May 20, 2025",
-    "09:04 AM",
-    "edit",
-  ],
-  [
-    "Document Deleted",
-    "Carlo Villanueva (EMP-2025-1053)",
-    "Old Medical Certificate.pdf",
-    "May 18, 2025",
-    "04:00 PM",
-    "trash",
-  ],
-  [
-    "Record Updated",
-    "Angela Ramos (EMP-2025-1054)",
-    "Office changed to HR",
-    "May 16, 2025",
-    "01:05 PM",
-    "file",
-  ],
-  [
-    "New Document Uploaded",
-    "Liza Fernandez (EMP-2025-1052)",
-    "PRC License.pdf",
-    "May 14, 2025",
-    "10:04 AM",
-    "file",
-  ],
-  [
-    "Document Uploaded",
-    "Mark Tamorio (EMP-2025-1055)",
-    "Training Certificate.pdf",
-    "May 14, 2025",
-    "04:04 AM",
-    "file",
-  ],
-];
+  String(value ?? "")
+    .trim()
+    .replace(/[_-]+/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 const navItems: { page: Page; label: string; icon: string }[] = [
   { page: "dashboard", label: "Dashboard", icon: "sidebar/house.svg" },
   { page: "admin", label: "Admin", icon: "sidebar/shield-user.svg" },
-  { page: "employees", label: "Employee Records", icon: "sidebar/users-round.svg" },
+  {
+    page: "employees",
+    label: "Employee Records",
+    icon: "sidebar/users-round.svg",
+  },
   { page: "documents", label: "Documents", icon: "sidebar/files.svg" },
   { page: "schedule", label: "Schedules", icon: "sidebar/calendar-days.svg" },
   { page: "history", label: "Activity History", icon: "sidebar/history.svg" },
@@ -208,13 +159,6 @@ const recordStats: Stat[] = [
 //     "schedule-management/user-round-minus-warning.svg",
 //     "warning",
 //   ],
-// ];
-
-// const historyStats: Stat[] = [
-//   ["Total Changes", "42", "sidebar/history.svg", ""],
-//   ["Changed Employees", "28", "sidebar/users-round.svg", ""],
-//   ["Changed This Month", "12", "sidebar/calendar-days.svg", ""],
-//   ["Latest Change", "Apr. 27, 2025", "schedule-management/clock.svg", ""],
 // ];
 
 const scheduleTabs: { id: ScheduleTab; label: string; icon: string }[] = [
@@ -676,8 +620,7 @@ function Footer({ request = false }: { request?: boolean }) {
               logged and subject to audit.
             </p>
             <p className="font-semi">
-              ABC, XYZ, Philippines, 1234 • 099 555 5555 •
-              ABC@ttrc.doh.gov.ph
+              ABC, XYZ, Philippines, 1234 • 099 555 5555 • ABC@ttrc.doh.gov.ph
             </p>
           </div>
 
@@ -1445,10 +1388,16 @@ function OfficeDetails({
 
   const formatOfficeDate = (value: string) => {
     const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleString("en-PH", {
-      timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric",
-      hour: "numeric", minute: "2-digit",
-    });
+    return Number.isNaN(parsed.getTime())
+      ? "—"
+      : parsed.toLocaleString("en-PH", {
+          timeZone: "Asia/Manila",
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        });
   };
 
   const live = offices ?? [];
@@ -1932,7 +1881,8 @@ function EmployeeList({
   onClearFilter?: () => void;
 }) {
   const { employees, loading, error } = useEmployees();
-  const [recordFilter, setRecordFilter] = useState<EmployeeFilter>(initialFilter);
+  const [recordFilter, setRecordFilter] =
+    useState<EmployeeFilter>(initialFilter);
   const [department, setDepartment] = useState(initialDepartment);
 
   // for backend
@@ -1979,10 +1929,23 @@ function EmployeeList({
 
   return (
     <section className="employee-list employee-record-list card">
-      {recordFilter !== "all" && <div className="dash-metric-notice"><span>{employeeFilterLabels[recordFilter]} · {filtered.length} records</span><button type="button" className="dash-link" onClick={() => { setRecordFilter("all"); onClearFilter?.(); }}>
-        Show all employees
-        </button>
-      </div>}
+      {recordFilter !== "all" && (
+        <div className="dash-metric-notice">
+          <span>
+            {employeeFilterLabels[recordFilter]} · {filtered.length} records
+          </span>
+          <button
+            type="button"
+            className="dash-link"
+            onClick={() => {
+              setRecordFilter("all");
+              onClearFilter?.();
+            }}
+          >
+            Show all employees
+          </button>
+        </div>
+      )}
       <div className="list-filters office-filters">
         <SearchInput
           value={search}
@@ -1995,7 +1958,11 @@ function EmployeeList({
             onChange={setDepartment}
             options={departmentChoices}
           />
-          <button type="button" className="office-expand-all office-add-btn" onClick={onAdd}>
+          <button
+            type="button"
+            className="office-expand-all office-add-btn"
+            onClick={onAdd}
+          >
             + Add Employee
           </button>
         </div>
@@ -2184,11 +2151,15 @@ function EmployeeDetails({
     ["employee-details/mail.svg", "Email", employee.email ?? "-"],
     ["employee-details/building-2.svg", "Department", employee.office_name],
     ["employee-details/briefcase-business.svg", "Position", employee.position],
-    ["employee-details/badge-check.svg", "Status", formatStatusLabel(employee.status)],
+    [
+      "employee-details/badge-check.svg",
+      "Status",
+      formatStatusLabel(employee.status),
+    ],
   ];
   return (
     <aside className="detail-card employee-detail-card card">
-            <dialog
+      <dialog
         className="shift-delete-dialog"
         ref={removeDialogRef}
         aria-labelledby="employee-remove-title"
@@ -2209,8 +2180,8 @@ function EmployeeDetails({
         </div>
         <h2 id="employee-remove-title">Remove employee?</h2>
         <p id="employee-remove-description">
-          Remove <strong>{employee.name}</strong> (
-          {employee.agency_employee_no})? This cannot be undone.
+          Remove <strong>{employee.name}</strong> ({employee.agency_employee_no}
+          )? This cannot be undone.
         </p>
         {error && (
           <p role="alert" className="admin-confirm-error">
@@ -2574,10 +2545,7 @@ function PositionForm({
         </label>
         <label className="wide">
           <span>Office</span>
-          <Dropdown
-            name="office_id"
-            defaultValue={position?.office_id ?? ""}
-          >
+          <Dropdown name="office_id" defaultValue={position?.office_id ?? ""}>
             <option value="">None (not tied to an office)</option>
             {officeList.map((item) => (
               <option key={item.id} value={item.id}>
@@ -3016,9 +2984,10 @@ function AddEmployee({
   const { positions } = usePositions();
   const enums = useEnums();
   const [saved, setSaved] = useState(false);
-  const [record, setRecord] = useState<Record<string, string | number | null> | null>(
-    null,
-  );
+  const [record, setRecord] = useState<Record<
+    string,
+    string | number | null
+  > | null>(null);
 
   // for backend
   // loads the full employees row by id to prefill the edit form
@@ -3075,7 +3044,9 @@ function AddEmployee({
     "Medical License",
     "Government ID",
   ];
-  const [uploadedDocs, setUploadedDocs] = useState<Record<string, StoredFile>>({});
+  const [uploadedDocs, setUploadedDocs] = useState<Record<string, StoredFile>>(
+    {},
+  );
 
   useEffect(() => {
     if (!employee) return;
@@ -3099,7 +3070,10 @@ function AddEmployee({
   }, [employee]);
   const [docError, setDocError] = useState<string | null>(null);
 
-  const changeDoc = async (doc: string, event: ChangeEvent<HTMLInputElement>) => {
+  const changeDoc = async (
+    doc: string,
+    event: ChangeEvent<HTMLInputElement>,
+  ) => {
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
@@ -3209,7 +3183,11 @@ function AddEmployee({
       // replace fileStorage.remove with Supabase Storage deletes + files table cleanup
       if (photo) await fileStorage.remove("profile_image", fileOwner, photo.id);
       for (const [doc, file] of Object.entries(uploadedDocs))
-        await fileStorage.remove("required_document", `${fileOwner}:${doc}`, file.id);
+        await fileStorage.remove(
+          "required_document",
+          `${fileOwner}:${doc}`,
+          file.id,
+        );
       setPhoto(null);
       setPhotoUrl(null);
       setUploadedDocs({});
@@ -3629,11 +3607,7 @@ function DocumentsPage() {
   // View/Download need a stored file URL per row; until then they report no attached file.
 
   useEffect(() => {
-    if (
-      documentMenu &&
-      menuDialogRef.current &&
-      !menuDialogRef.current.open
-    )
+    if (documentMenu && menuDialogRef.current && !menuDialogRef.current.open)
       menuDialogRef.current.showModal();
   }, [documentMenu]);
 
@@ -3641,7 +3615,10 @@ function DocumentsPage() {
     setDocuments((current) =>
       current.map((item) =>
         item.id === row.id
-          ? { ...item, status: item.status === "Active" ? "Archived" : "Active" }
+          ? {
+              ...item,
+              status: item.status === "Active" ? "Archived" : "Active",
+            }
           : item,
       ),
     );
@@ -3753,9 +3730,7 @@ function DocumentsPage() {
           ],
           [
             "Active Files",
-            String(
-              documents.filter((doc) => doc.status === "Active").length,
-            ),
+            String(documents.filter((doc) => doc.status === "Active").length),
             "document-management/check.svg",
             "",
           ],
@@ -3767,9 +3742,7 @@ function DocumentsPage() {
           ],
           [
             "Archive Files",
-            String(
-              documents.filter((doc) => doc.status === "Archived").length,
-            ),
+            String(documents.filter((doc) => doc.status === "Archived").length),
             "document-management/archive-warning.svg",
             "warning",
           ],
@@ -3937,7 +3910,11 @@ function DocumentsPage() {
                         type="button"
                         onClick={() => {
                           if (row.url)
-                            window.open(row.url, "_blank", "noopener,noreferrer");
+                            window.open(
+                              row.url,
+                              "_blank",
+                              "noopener,noreferrer",
+                            );
                           else toast(`No file is attached to ${row.name} yet.`);
                         }}
                       >
@@ -3952,7 +3929,8 @@ function DocumentsPage() {
                             link.href = row.url;
                             link.download = row.name;
                             link.click();
-                          } else toast(`No file is attached to ${row.name} yet.`);
+                          } else
+                            toast(`No file is attached to ${row.name} yet.`);
                         }}
                       >
                         <Icon file="document-management/download.svg" />
@@ -4161,147 +4139,267 @@ function DocumentsPage() {
   );
 }
 
-function HistoryPage({ onView }: { onView: (id: string) => void }) {
-  const { employees } = useEmployees();
+const formatAuditValue = (value: unknown) => {
+  if (value === null) return "NULL";
+  if (value === undefined) return "—";
+  if (typeof value === "object") return JSON.stringify(value, null, 2);
+  if (typeof value === "string") return value;
+  return String(value);
+};
+
+const auditLocalDate = (value: string) => {
+  const date = new Date(value);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+};
+
+function HistoryPage() {
+  const {
+    entries,
+    loading,
+    loadingMore,
+    hasMore,
+    error,
+    refresh,
+    loadOlderEntries,
+  } = useAuditLog();
+  const { profiles } = useProfiles();
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
+  const [action, setAction] = useState("ALL");
   const [activityDate, setActivityDate] = useState("");
-  const [activityType, setActivityType] = useState("All Activities");
-  const selectedActivityDate = activityDate
-    ? (() => {
-        const [year, month, day] = activityDate.split("-").map(Number);
-        return new Date(year, month - 1, day).toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        });
-      })()
-    : "";
-  // for backend
-  // activity types are matched against the title of each recentActivity row (sample data)
-  // replace recentActivity with an activity log table and filter by its activity_type column
-  const visibleActivity = recentActivity.filter((item) => {
-    const matchesDate =
-      !selectedActivityDate || item[3] === selectedActivityDate;
-    const title = item[0];
-    const matchesType =
-      activityType === "All Activities" ||
-      (activityType === "Document Uploaded" &&
-        title.includes("Document Uploaded")) ||
-      (activityType === "Information Updated" &&
-        (title.includes("Information Updated") ||
-          title.includes("Record Updated"))) ||
-      (activityType === "Document Deleted" &&
-        title.includes("Document Deleted"));
-    return matchesDate && matchesType;
-  });
-  const filtered = employees.filter((employee) =>
-    `${employee.name} ${employee.agency_employee_no}`
-      .toLowerCase()
-      .includes(query.toLowerCase()),
+  const profileById = useMemo(
+    () =>
+      new Map(profiles.map((profile) => [profile.id.toLowerCase(), profile])),
+    [profiles],
   );
+  const getActorDetails = (changedBy: string | null) => {
+    if (!changedBy)
+      return { name: "Unknown actor", email: null, employeeNumber: null };
+    const profile = profileById.get(changedBy.toLowerCase());
+    const isUuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        changedBy,
+      );
+    return {
+      name:
+        profile?.full_name?.trim() ||
+        profile?.email ||
+        (isUuid ? "User profile unavailable" : changedBy),
+      email: profile?.email || null,
+      employeeNumber: profile?.agency_employee_no || null,
+    };
+  };
+
+  useEffect(() => {
+    if (selectedId === null && entries.length > 0) setSelectedId(entries[0].id);
+  }, [entries, selectedId]);
+
+  const filteredEntries = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return entries.filter((entry) => {
+      if (action !== "ALL" && entry.action !== action) return false;
+      if (activityDate && auditLocalDate(entry.changed_at) !== activityDate)
+        return false;
+      if (!needle) return true;
+      const actor = getActorDetails(entry.changed_by);
+      return [
+        entry.table_name,
+        entry.record_id,
+        entry.action,
+        actor.name,
+        actor.email,
+        actor.employeeNumber,
+        JSON.stringify(entry.old_data),
+        JSON.stringify(entry.new_data),
+      ].some((value) => value?.toLowerCase().includes(needle));
+    });
+  }, [entries, action, activityDate, query, profileById]);
+  const selected =
+    filteredEntries.find((entry) => entry.id === selectedId) ??
+    filteredEntries[0] ??
+    null;
+  const selectedActor = selected ? getActorDetails(selected.changed_by) : null;
+  const selectedFields = selected
+    ? [
+        ...new Set([
+          ...Object.keys(selected.old_data ?? {}),
+          ...Object.keys(selected.new_data ?? {}),
+        ]),
+      ]
+    : [];
+
   return (
     <div className="page-wrap">
       <div className="page-heading compact">
         <div>
-          <h1>View History</h1>
+          <h1>Activity History</h1>
         </div>
       </div>
-      <div className="history-grid">
-        <div className="history-wrap">
-          <div className="history-filters card">
+      <div className="audit-history">
+        <section className="audit-browser card">
+          <div className="audit-filters">
             <SearchInput
               value={query}
               onValueChange={setQuery}
-              placeholder="Search by name, ID, or document..."
+              placeholder="Search table, record, actor, or values..."
             />
-            <Dropdown
-              aria-label="Activity type"
-              value={activityType}
-              onChange={(event) => setActivityType(event.target.value)}
-            >
-              <option>All Activities</option>
-              <option>Document Uploaded</option>
-              <option>Information Updated</option>
-              <option>Document Deleted</option>
-            </Dropdown>
-            <div className="history-date-filter">
-              <DatePicker
-                name="history-date"
-                label="Filter timeline by date"
-                placeholder="View Calendar"
-                onValueChange={setActivityDate}
+            <div className="audit-filter-options">
+              <select
+                aria-label="Filter by action"
+                value={action}
+                onChange={(event) => setAction(event.target.value)}
+              >
+                <option value="ALL">All actions</option>
+                <option value="INSERT">Insert</option>
+                <option value="UPDATE">Update</option>
+                <option value="DELETE">Delete</option>
+              </select>
+              <input
+                aria-label="Filter by date"
+                type="date"
+                value={activityDate}
+                onChange={(event) => setActivityDate(event.target.value)}
               />
             </div>
           </div>
-          <section className="activity-log card">
-            <header>
-              <h2>
-                <Icon file="sidebar/users-round.svg" /> Employee Activity Log
-              </h2>
-              <span className="history-recent">Recent</span>
-            </header>
-            <div className="activity-list">
-              {filtered.map((employee) => (
-                <div
-                  className="activity-employee"
-                  key={employee.agency_employee_no}
-                >
-                  <span className="avatar">
-                    <Icon file="employee-records/user-round.svg" />
-                  </span>
-                  <span>
-                    <small>{employee.agency_employee_no}</small>
-                    <strong>{employee.name}</strong>
-                    <span>
-                      {employee.office_name} · {employee.position}
-                    </span>
-                    {/* <em>Last activity: {employee.activity}</em> */}
-                  </span>
-                  <button onClick={() => onView(employee.id)}>
-                    View Details ›
-                  </button>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-        <section className="timeline card">
-          <h2>Recent Activity Timeline</h2>
-          <div>
-            {visibleActivity.length === 0 && (
-              <p className="history-date-empty">
-                No activities match the selected filters. Adjust the date or
-                activity type.
+          <header className="audit-list-heading">
+            <h2>Change log</h2>
+            <span>{filteredEntries.length} entries</span>
+          </header>
+          <div className="audit-entry-list">
+            {loading && <p className="audit-state">Loading activity…</p>}
+            {!loading && error && (
+              <div className="audit-state audit-error">
+                <p>Could not load audit history: {error}</p>
+                <button type="button" onClick={() => void refresh()}>
+                  Retry
+                </button>
+              </div>
+            )}
+            {!loading && !error && entries.length === 0 && (
+              <p className="audit-state">
+                No rows were returned from public.audit_log. If rows exist,
+                confirm the signed-in role has SELECT access to this table.
               </p>
             )}
-            {visibleActivity.map(
-              ([title, person, detail, date, time, type]) => (
-                <article key={`${title}-${person}`}>
-                  <span className="timeline-icon">
-                    <Icon
-                      file={
-                        type === "edit"
-                          ? "c1761.svg"
-                          : type === "trash"
-                            ? "employee-details/trash-2.svg"
-                            : "add-employee/file-text.svg"
-                      }
-                    />
+            {!loading &&
+              !error &&
+              entries.length > 0 &&
+              filteredEntries.length === 0 && (
+                <p className="audit-state">No entries match these filters.</p>
+              )}
+            {filteredEntries.map((entry) => {
+              const actor = getActorDetails(entry.changed_by);
+              return (
+                <button
+                  type="button"
+                  key={entry.id}
+                  className={`audit-entry ${selected?.id === entry.id ? "selected" : ""}`}
+                  onClick={() => setSelectedId(entry.id)}
+                >
+                  <span
+                    className={`audit-action ${entry.action.toLowerCase()}`}
+                  >
+                    {entry.action}
                   </span>
-                  <p>
-                    <strong>{title}</strong>
-                    <b>{person}</b>
-                    <span>{detail}</span>
-                  </p>
-                  <time>
-                    {date}
-                    <br />
-                    {time}
-                  </time>
-                </article>
-              ),
+                  <span className="audit-entry-main">
+                    <strong>{entry.table_name}</strong>
+                    <span className="audit-actor-details">
+                      <b>{actor.name}</b>
+                      {actor.email && <small>{actor.email}</small>}
+                      {actor.employeeNumber && (
+                        <small>Agency No. {actor.employeeNumber}</small>
+                      )}
+                      <small>Record {entry.record_id || "—"}</small>
+                    </span>
+                  </span>
+                  <time>{new Date(entry.changed_at).toLocaleString()}</time>
+                </button>
+              );
+            })}
+            {!loading && !error && hasMore && (
+              <button
+                className="audit-load-more"
+                type="button"
+                disabled={loadingMore}
+                onClick={() => void loadOlderEntries()}
+              >
+                {loadingMore ? "Loading…" : "Load older entries"}
+              </button>
             )}
           </div>
+        </section>
+        <section className="audit-detail card">
+          {!selected ? (
+            <div className="audit-state">
+              Select a change log entry to inspect its row data.
+            </div>
+          ) : (
+            <>
+              <header className="audit-detail-heading">
+                <div>
+                  <span
+                    className={`audit-action ${selected.action.toLowerCase()}`}
+                  >
+                    {selected.action}
+                  </span>
+                  <h2>{selected.table_name}</h2>
+                </div>
+                <time>{new Date(selected.changed_at).toLocaleString()}</time>
+              </header>
+              <dl className="audit-meta">
+                <div>
+                  <dt>Record ID</dt>
+                  <dd>{selected.record_id || "—"}</dd>
+                </div>
+                <div>
+                  <dt>Changed by</dt>
+                  <dd className="audit-actor-details">
+                    <b>{selectedActor?.name}</b>
+                    {selectedActor?.email && (
+                      <small>{selectedActor.email}</small>
+                    )}
+                    {selectedActor?.employeeNumber && (
+                      <small>Agency No. {selectedActor.employeeNumber}</small>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Log entry</dt>
+                  <dd>#{selected.id}</dd>
+                </div>
+              </dl>
+              <div className="audit-comparison">
+                <div className="audit-comparison-head">
+                  <span>Property</span>
+                  <span>Before</span>
+                  <span>After</span>
+                </div>
+                {selectedFields.length === 0 ? (
+                  <p className="audit-state">
+                    This entry has no row snapshot data.
+                  </p>
+                ) : (
+                  selectedFields.map((field) => {
+                    const before = selected.old_data?.[field];
+                    const after = selected.new_data?.[field];
+                    const changed =
+                      JSON.stringify(before) !== JSON.stringify(after);
+                    return (
+                      <div
+                        className={`audit-comparison-row ${changed ? "changed" : ""}`}
+                        key={field}
+                      >
+                        <code>{field}</code>
+                        <pre>{formatAuditValue(before)}</pre>
+                        <pre>{formatAuditValue(after)}</pre>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </>
+          )}
         </section>
       </div>
     </div>
@@ -5438,26 +5536,30 @@ function ShiftTypes() {
           Delete <strong>{shiftToDelete?.name}</strong>? This cannot be undone.
         </p>
         <div className="shift-delete-actions">
-          <button type="button" autoFocus onClick={() => deleteDialogRef.current?.close()}>
+          <button
+            type="button"
+            autoFocus
+            onClick={() => deleteDialogRef.current?.close()}
+          >
             Cancel
           </button>
-              <button
-                type="button"
-                className="shift-delete-confirm"
-                onClick={async () => {
-                  if (shiftToDelete) {
-                    const { error } = await supabase
-                      .from("shift_types")
-                      .delete()
-                      .eq("id", shiftToDelete.id);
-                    if (error) toast.error(error.message);
-                    else await refresh();
-                  }
-                  deleteDialogRef.current?.close();
-                }}
-              >
-                Delete
-              </button>
+          <button
+            type="button"
+            className="shift-delete-confirm"
+            onClick={async () => {
+              if (shiftToDelete) {
+                const { error } = await supabase
+                  .from("shift_types")
+                  .delete()
+                  .eq("id", shiftToDelete.id);
+                if (error) toast.error(error.message);
+                else await refresh();
+              }
+              deleteDialogRef.current?.close();
+            }}
+          >
+            Delete
+          </button>
         </div>
       </dialog>
 
@@ -5751,7 +5853,9 @@ function AssignShifts() {
               <Icon file="dashboard/user-round-check.svg" />
               Assign Employee to Shift
             </h2>
-            <p>Select an employee, date, and shift to create schedule assignment.</p>
+            <p>
+              Select an employee, date, and shift to create schedule assignment.
+            </p>
           </div>
         </div>
         <div className="assign-fields">
@@ -5949,8 +6053,13 @@ function AssignShifts() {
                       ).toLocaleDateString()}
                     </span>
                     <span className="flex flex-col items-start gap-1.5">
-                      <i className="dv-pill"
-                        style={{backgroundColor: shift?.color_code, color: "#111827",}}>
+                      <i
+                        className="dv-pill"
+                        style={{
+                          backgroundColor: shift?.color_code,
+                          color: "#111827",
+                        }}
+                      >
                         {shift?.name ?? "Unknown shift"}
                       </i>
                       <small>
@@ -6105,7 +6214,9 @@ function AssignShifts() {
         </section>
       </section>
       <aside className="assign-side">
-        <section className={`card conflict${visibleConflict ? " has-conflict" : ""}`}>
+        <section
+          className={`card conflict${visibleConflict ? " has-conflict" : ""}`}
+        >
           <h3>
             <Icon file="sidebar/shield-user.svg" /> Schedule Conflict Check
           </h3>
@@ -6618,7 +6729,10 @@ function ScheduleReport() {
               <Icon file="c1b56.svg" />
               Schedule Reports
             </h2>
-            <p>View reports on employee schedules, staffing, and shift distribution.</p>
+            <p>
+              View reports on employee schedules, staffing, and shift
+              distribution.
+            </p>
           </div>
         </div>
         <div className="report-actions">
@@ -6992,7 +7106,13 @@ function ScheduleReport() {
   );
 }
 
-function SchedulePage({ initialTab = "calendar", initialDate }: { initialTab?: ScheduleTab; initialDate?: string }) {
+function SchedulePage({
+  initialTab = "calendar",
+  initialDate,
+}: {
+  initialTab?: ScheduleTab;
+  initialDate?: string;
+}) {
   const [tab, setTab] = useState<ScheduleTab>(initialTab);
   return (
     <div className="page-wrap schedule-management-page">
@@ -7054,7 +7174,9 @@ function AdminPage({
 
   useEffect(() => {
     if (appliedInitialRef.current || !initialSelected) return;
-    const selectedProfile = profiles.find((item) => item.id === initialSelected);
+    const selectedProfile = profiles.find(
+      (item) => item.id === initialSelected,
+    );
     if (selectedProfile) {
       setSearch(selectedProfile.email);
       appliedInitialRef.current = true;
@@ -7412,13 +7534,45 @@ export default function App() {
                       }}
                     />
                     <main>
-                    {page === "dashboard" && 
-                    <DashboardOverview isAdmin={isAdmin} onNavigate={navigate} 
-                    onViewAssignments={() => { 
-                      navigate("schedule"); 
-                      setScheduleTab("assign"); 
-                    }} 
-                    onOpenRecord={(destination, id) => { if (destination === "admin" && !isAdmin) return; navigate(destination); setDetailEmployee(id); }} onOpenDepartment={(department) => { navigate("employees"); setDetailEmployee(null); setRecordsTab("employees"); setEmployeeFilter("all"); setDepartmentFilter(department ?? "All Departments"); }} onOpenScheduleDate={(date) => { navigate("schedule"); setScheduleTab("calendar"); setScheduleDate(date); }} summary={<DashboardMetrics onOpen={(tab, filter) => { navigate("employees"); setDetailEmployee(null); setRecordsTab(tab); setEmployeeFilter(filter); }} />} />}
+                      {page === "dashboard" && (
+                        <DashboardOverview
+                          isAdmin={isAdmin}
+                          onNavigate={navigate}
+                          onViewAssignments={() => {
+                            navigate("schedule");
+                            setScheduleTab("assign");
+                          }}
+                          onOpenRecord={(destination, id) => {
+                            if (destination === "admin" && !isAdmin) return;
+                            navigate(destination);
+                            setDetailEmployee(id);
+                          }}
+                          onOpenDepartment={(department) => {
+                            navigate("employees");
+                            setDetailEmployee(null);
+                            setRecordsTab("employees");
+                            setEmployeeFilter("all");
+                            setDepartmentFilter(
+                              department ?? "All Departments",
+                            );
+                          }}
+                          onOpenScheduleDate={(date) => {
+                            navigate("schedule");
+                            setScheduleTab("calendar");
+                            setScheduleDate(date);
+                          }}
+                          summary={
+                            <DashboardMetrics
+                              onOpen={(tab, filter) => {
+                                navigate("employees");
+                                setDetailEmployee(null);
+                                setRecordsTab(tab);
+                                setEmployeeFilter(filter);
+                              }}
+                            />
+                          }
+                        />
+                      )}
                       {page === "employees" && (
                         <RecordsTabPage
                           initialTab={recordsTab}
@@ -7431,14 +7585,16 @@ export default function App() {
                           onFilterChange={setEmployeeFilter}
                         />
                       )}
-                      {page === "schedule" && <SchedulePage key={scheduleTab} initialTab={scheduleTab} initialDate={scheduleDate ?? undefined} />}
-                      {page === "history" && (
-                        <HistoryPage
-                          onView={(id) => {
-                            setDetailEmployee(id);
-                            navigate("employees");
-                          }}
+                      {page === "schedule" && (
+                        <SchedulePage
+                          key={scheduleTab}
+                          initialTab={scheduleTab}
                         />
+                      )}
+                      {page === "history" && (
+                        <AuditLogProvider>
+                          <HistoryPage />
+                        </AuditLogProvider>
                       )}
                       {page === "documents" && <DocumentsPage />}
                       {page === "settings" && (
