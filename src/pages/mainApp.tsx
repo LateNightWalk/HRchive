@@ -1365,12 +1365,12 @@ function OfficeDetails({
   onBack: () => void;
 }) {
   const { offices, refresh } = useOffices();
+  const { employees } = useEmployees();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [parentOfficeCode, setParentOfficeCode] = useState(
-    office.parent_office_code ? String(office.parent_office_code) : "",
-  );
+  const [parentOfficeId, setParentOfficeId] = useState("");
+  const [headEmployeeId, setHeadEmployeeId] = useState("");
   const [isActive, setIsActive] = useState(office.is_active ? "true" : "false");
   const [deleting, setDeleting] = useState(false);
   const [removeRequested, setRemoveRequested] = useState(false);
@@ -1400,8 +1400,7 @@ function OfficeDetails({
         });
   };
 
-  const live = offices ?? [];
-  const officeList = live.length ? live : MOCK_OFFICES;
+  const officeList = offices;
 
   // office cant be its own parent or child of one of its own sub office
   const blocked = new Set<string>([String(office.code)]);
@@ -1474,20 +1473,17 @@ function OfficeDetails({
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    form.set("parent_office_code", parentOfficeCode);
     form.set("is_active", isActive);
 
     setError(null);
     setSaving(true);
 
-    // for backend
-    // confirm column names thx
     const { data, error: updateError } = await supabase
       .from("offices")
       .update({
         name: text(form.get("name")),
-        parent_office_code: text(form.get("parent_office_code")),
-        head_employee: text(form.get("head_employee")),
+        parent_office_id: text(form.get("parent_office_id")),
+        head_employee_id: text(form.get("head_employee_id")),
         address: text(form.get("address")),
         is_active: form.get("is_active") === "true",
       })
@@ -1510,6 +1506,22 @@ function OfficeDetails({
 
     await refresh();
     setEditing(false);
+  }
+
+  async function beginEdit() {
+    setError(null);
+    const { data, error: loadError } = await supabase
+      .from("offices")
+      .select("parent_office_id, head_employee_id")
+      .eq("id", office.id)
+      .single();
+    if (loadError) {
+      setError(loadError.message);
+      return;
+    }
+    setParentOfficeId(data.parent_office_id ?? "");
+    setHeadEmployeeId(data.head_employee_id ?? "");
+    setEditing(true);
   }
 
   return (
@@ -1601,7 +1613,7 @@ function OfficeDetails({
               </button>
               <button
                 className="back-button"
-                onClick={() => setEditing(true)}
+                onClick={beginEdit}
                 type="button"
               >
                 Edit
@@ -1637,14 +1649,15 @@ function OfficeDetails({
               <b>Parent Office</b>
               <Dropdown
                 aria-label="Parent office"
-                value={parentOfficeCode}
-                onChange={(event) => setParentOfficeCode(event.target.value)}
-                name="parent_office_code"
+                value={parentOfficeId}
+                onChange={(event) => setParentOfficeId(event.target.value)}
+                name="parent_office_id"
+                form={formId}
               >
                 <option value="">None (top-level office)</option>
                 {parentOptions.map((item) => (
-                  <option key={item.id} value={String(item.code)}>
-                    {item.name}
+                  <option key={item.id} value={item.id}>
+                    {item.name} ({item.code})
                   </option>
                 ))}
               </Dropdown>
@@ -1652,13 +1665,20 @@ function OfficeDetails({
             <div>
               <Icon file="40bd9.svg" />
               <b>Head</b>
-              <input
+              <Dropdown
                 aria-label="Office head"
-                defaultValue={office.head_employee ?? ""}
+                value={headEmployeeId}
+                onChange={(event) => setHeadEmployeeId(event.target.value)}
+                name="head_employee_id"
                 form={formId}
-                name="head_employee"
-                placeholder="Enter office head"
-              />
+              >
+                <option value="">None</option>
+                {employees.map((employee) => (
+                  <option key={employee.id} value={employee.id}>
+                    {employee.name} ({employee.agency_employee_no})
+                  </option>
+                ))}
+              </Dropdown>
             </div>
             <div>
               <Icon file="40bd9.svg" />
@@ -1721,6 +1741,7 @@ function OfficeDetails({
 
 function AddOffice({ onClose }: { onClose: () => void }) {
   const { offices, refresh } = useOffices();
+  const { employees } = useEmployees();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -1750,13 +1771,11 @@ function AddOffice({ onClose }: { onClose: () => void }) {
 
     setSaving(true);
 
-    // for backend
-    // confirm these column names pls
     const { error: insertError } = await supabase.from("offices").insert({
       code,
       name,
-      parent_office_code: text(form.get("parent_office_code")),
-      head_employee: text(form.get("head_employee")),
+      parent_office_id: text(form.get("parent_office_id")),
+      head_employee_id: text(form.get("head_employee_id")),
       address: text(form.get("address")),
       is_active: form.get("is_active") === "true",
     });
@@ -1779,11 +1798,11 @@ function AddOffice({ onClose }: { onClose: () => void }) {
         <Field name="code" label="Office Code*" placeholder="e.g. HR" />
         <label>
           <span>Parent Office</span>
-          <Dropdown name="parent_office_code" defaultValue="">
+          <Dropdown name="parent_office_id" defaultValue="">
             <option value="">None (top-level office)</option>
             {officeList.map((item) => (
-              <option key={item.id} value={String(item.code)}>
-                {item.name}
+              <option key={item.id} value={item.id}>
+                {item.name} ({item.code})
               </option>
             ))}
           </Dropdown>
@@ -1801,12 +1820,17 @@ function AddOffice({ onClose }: { onClose: () => void }) {
           placeholder="Enter office name"
           wide
         />
-        <Field
-          name="head_employee"
-          label="Office Head"
-          placeholder="Enter office head"
-          wide
-        />
+        <label className="wide">
+          <span>Office Head</span>
+          <Dropdown name="head_employee_id" defaultValue="">
+            <option value="">None</option>
+            {employees.map((employee) => (
+              <option key={employee.id} value={employee.id}>
+                {employee.name} ({employee.agency_employee_no})
+              </option>
+            ))}
+          </Dropdown>
+        </label>
         <Field
           name="address"
           label="Address"

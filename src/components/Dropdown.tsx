@@ -8,6 +8,7 @@ import "./Dropdown.css";
 type DropdownProps = {
   children: ReactNode;
   id?: string;
+  form?: string;
   name?: string;
   value?: string;
   defaultValue?: string;
@@ -36,7 +37,7 @@ function readOptions(children: ReactNode): Option[] {
   });
 }
 
-export default function Dropdown({ children, id, name, value, defaultValue, required, disabled, onChange, ...aria }: DropdownProps) {
+export default function Dropdown({ children, id, form, name, value, defaultValue, required, disabled, onChange, ...aria }: DropdownProps) {
   const generatedId = useId();
   const triggerId = id ?? `${generatedId}-trigger`;
   const listId = `${generatedId}-list`;
@@ -149,6 +150,7 @@ export default function Dropdown({ children, id, name, value, defaultValue, requ
       <select
         className="doh-dropdown-native"
         ref={nativeRef}
+        form={form}
         name={name}
         value={selectedValue}
         required={required}
