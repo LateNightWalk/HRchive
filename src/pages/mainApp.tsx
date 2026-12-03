@@ -3078,8 +3078,13 @@ function AddEmployee({
 
   useEffect(() => {
     setSelectedPositionId(initial("position_id"));
-    setSelectedOfficeId(initial("office_id"));
-  }, [record]);
+    const savedOfficeId = initial("office_id");
+    setSelectedOfficeId(
+      offices.some((office) => office.id === savedOfficeId && office.is_active)
+        ? savedOfficeId
+        : "",
+    );
+  }, [record, offices]);
   // for backend
   // profile_image owner = employee.id (or "draft" before saving)
   // required_document owner = `${employee.id}:${docName}`; replace fileStorage with Storage + files table
@@ -3204,7 +3209,7 @@ function AddEmployee({
 
   // for backend
   // insert/update employees with agency_employee_no, names, birth/contact fields,
-  // employee_status, email, mobile_no, position_id, office_id
+  // employee_status, email, mobile_no, position_id
   // edit mode uses employee.id from employee_directory; confirm it maps to employees.id
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -3236,28 +3241,17 @@ function AddEmployee({
       email: text(form.get("email")),
       mobile_no: text(form.get("mobile_no")),
       position_id: text(form.get("position_id")),
-      office_id: text(form.get("office_id")),
     };
     const currentPositionId = initial("position_id");
-    const currentOfficeId = initial("office_id");
     const selectedPosition = positions.find((item) => item.id === values.position_id);
-    const selectedOffice = offices.find((item) => item.id === values.office_id);
     if (
       values.position_id &&
       (!selectedPosition ||
-        (!selectedPosition.is_active && values.position_id !== currentPositionId))
+        (!selectedPosition.is_active && values.position_id !== currentPositionId) ||
+        (Boolean(selectedOfficeId) && selectedPosition.office_id !== selectedOfficeId))
     ) {
       setLoading(false);
-      setError("Inactive positions cannot be assigned to employees.");
-      return;
-    }
-    if (
-      values.office_id &&
-      (!selectedOffice ||
-        (!selectedOffice.is_active && values.office_id !== currentOfficeId))
-    ) {
-      setLoading(false);
-      setError("Inactive offices cannot be assigned to employees.");
+      setError("Choose an active position under the selected office.");
       return;
     }
     const { error: saveError } = employee
@@ -3482,7 +3476,11 @@ function AddEmployee({
               >
                 <option value="">No position</option>
                 {positions
-                  .filter((position) => position.is_active || position.id === initial("position_id"))
+                  .filter(
+                    (position) =>
+                      (!selectedOfficeId || position.office_id === selectedOfficeId) &&
+                      (position.is_active || position.id === initial("position_id")),
+                  )
                   .map((position) => (
                   <option key={position.id} value={position.id}>
                     {position.title}{!position.is_active ? " (Inactive, currently assigned)" : ""}
@@ -3495,14 +3493,19 @@ function AddEmployee({
               <Dropdown
                 name="office_id"
                 value={selectedOfficeId}
-                onChange={(event) => setSelectedOfficeId(event.target.value)}
+                onChange={(event) => {
+                  const nextOfficeId = event.target.value;
+                  setSelectedOfficeId(nextOfficeId);
+                  const position = positions.find((item) => item.id === selectedPositionId);
+                  if (position && position.office_id !== nextOfficeId) setSelectedPositionId("");
+                }}
               >
                 <option value="">No office</option>
                 {offices
-                  .filter((office) => office.is_active || office.id === initial("office_id"))
+                  .filter((office) => office.is_active)
                   .map((office) => (
                   <option key={office.id} value={office.id}>
-                    {office.name}{!office.is_active ? " (Inactive, currently assigned)" : ""}
+                    {office.name}
                   </option>
                 ))}
               </Dropdown>
