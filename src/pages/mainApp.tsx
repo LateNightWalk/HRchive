@@ -345,144 +345,14 @@ const departmentColors = [
 //   return { day, label: day, inactive: false };
 // });
 
-type DocumentTab = "all" | "archive";
-
-type DocumentRow = {
-  id: number;
-  name: string;
-  size: string;
-  employee: string;
-  category: string;
-  department: string;
-  uploaded: string;
-  status: "Active" | "Archived";
-  url?: string;
-};
-
+type DocumentTab = "all" | "types";
+type DocumentCategory = "pre_employment" | "personnel_file" | "tax_benefits" | "clearance" | "other";
+type DocumentTypeRow = { id: string; code: string; name: string; category: DocumentCategory; is_required: boolean; has_expiry: boolean };
+type DocumentRow = { id: string; employee_id: string; document_type_id: string; file_path: string | null; file_sha256: string | null; issued_on: string | null; expires_on: string | null; is_verified: boolean; remarks: string | null; created_at: string; name: string; employee: string; department: string; type: string; url?: string };
 const documentTabs: { id: DocumentTab; label: string; icon: string }[] = [
   { id: "all", label: "All Documents", icon: "add-employee/file-text.svg" },
-  { id: "archive", label: "Archive", icon: "document-management/archive.svg" },
+  { id: "types", label: "Document Types", icon: "document-management/archive.svg" },
 ];
-
-const documentRows: DocumentRow[] = [
-  {
-    id: 1,
-    name: "Employment Contract.pdf",
-    size: "1.2 MB",
-    employee: "Juan Dela Cruz",
-    category: "Contract",
-    department: "Medical Services",
-    uploaded: "Apr 20, 2025",
-    status: "Active",
-  },
-  {
-    id: 2,
-    name: "Training Certificate.docx",
-    size: "892 KB",
-    employee: "Maria Santos",
-    category: "Certificate",
-    department: "Administrative",
-    uploaded: "Apr 18, 2025",
-    status: "Active",
-  },
-  {
-    id: 3,
-    name: "Medical Clearance.pdf",
-    size: "1.5 MB",
-    employee: "Ramon Reyes",
-    category: "Medical",
-    department: "Clinical Services",
-    uploaded: "Apr 17, 2025",
-    status: "Active",
-  },
-  {
-    id: 4,
-    name: "ID Picture.png",
-    size: "446 KB",
-    employee: "Liza Fernandez",
-    category: "Identification",
-    department: "Medical Services",
-    uploaded: "Apr 15, 2025",
-    status: "Active",
-  },
-  {
-    id: 5,
-    name: "Performance Evaluation.pdf",
-    size: "1.1 MB",
-    employee: "Carlo Villanueva",
-    category: "Evaluation",
-    department: "Support Services",
-    uploaded: "Apr 10, 2025",
-    status: "Archived",
-  },
-  {
-    id: 6,
-    name: "Service Agreement.pdf",
-    size: "980 KB",
-    employee: "Ana Mendoza",
-    category: "Contract",
-    department: "Administrative",
-    uploaded: "Apr 09, 2025",
-    status: "Active",
-  },
-  {
-    id: 7,
-    name: "BLS Certificate.pdf",
-    size: "765 KB",
-    employee: "Paolo Garcia",
-    category: "Certificate",
-    department: "Clinical Services",
-    uploaded: "Apr 08, 2025",
-    status: "Active",
-  },
-  {
-    id: 8,
-    name: "Annual Physical Exam.pdf",
-    size: "1.8 MB",
-    employee: "Sofia Ramos",
-    category: "Medical",
-    department: "Medical Services",
-    uploaded: "Apr 07, 2025",
-    status: "Active",
-  },
-  {
-    id: 9,
-    name: "Employee ID.png",
-    size: "512 KB",
-    employee: "Miguel Torres",
-    category: "Identification",
-    department: "Support Services",
-    uploaded: "Apr 06, 2025",
-    status: "Active",
-  },
-];
-
-function useIsAdmin() {
-  const [isAdmin, setIsAdmin] = useState(false);
-
-  // for backend
-  // reads the signed-in user's role from profiles (id, role) to gate the Admin nav item and page
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", user.id)
-        .single();
-      if (active) setIsAdmin(data?.role === "admin");
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  return isAdmin;
-}
 
 function Icon({ file, alt = "" }: { file: string; alt?: string }) {
   return <img className="icon" src={`${A}/${file}`} alt={alt} />;
@@ -3735,599 +3605,98 @@ function AddEmployee({
 function DocumentsPage() {
   const { employees } = useEmployees();
   const [tab, setTab] = useState<DocumentTab>("all");
-  const [query, setQuery] = useState("");
-  const [department, setDepartment] = useState("All Departments");
-  const [category, setCategory] = useState("All Categories");
-  const [status, setStatus] = useState("All Status");
-  const [documents, setDocuments] = useState<DocumentRow[]>(documentRows);
-  const [selected, setSelected] = useState<number[]>([]);
-  const [uploadedOnly, setUploadedOnly] = useState(false);
-
-  const departments = Array.from(
-    new Set(documents.map((doc) => doc.department)),
-  ).sort();
-  const categories = Array.from(
-    new Set(documents.map((doc) => doc.category)),
-  ).sort();
-
-  useEffect(() => {
-    if (department !== "All Departments" && !departments.includes(department))
-      setDepartment("All Departments");
-    if (category !== "All Categories" && !categories.includes(category))
-      setCategory("All Categories");
-  }, [department, category, departments, categories]);
-  const [documentMenu, setDocumentMenu] = useState<DocumentRow | null>(null);
-  const menuDialogRef = useRef<HTMLDialogElement>(null);
-  const [editDraft, setEditDraft] = useState<DocumentRow | null>(null);
-  const [bulkDeleteRequested, setBulkDeleteRequested] = useState(false);
-  const bulkDeleteDialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    if (
-      bulkDeleteRequested &&
-      bulkDeleteDialogRef.current &&
-      !bulkDeleteDialogRef.current.open
-    )
-      bulkDeleteDialogRef.current.showModal();
-  }, [bulkDeleteRequested]);
-
-  const archiveSelected = () => {
-    setDocuments((current) =>
-      current.map((doc) =>
-        selected.includes(doc.id)
-          ? { ...doc, status: doc.status === "Active" ? "Archived" : "Active" }
-          : doc,
-      ),
-    );
-    setSelected([]);
+  const [types, setTypes] = useState<DocumentTypeRow[]>([]);
+  const [documents, setDocuments] = useState<DocumentRow[]>([]);
+  const [employeeId, setEmployeeId] = useState("");
+  const [typeId, setTypeId] = useState("");
+  const [issuedOn, setIssuedOn] = useState("");
+  const [expiresOn, setExpiresOn] = useState("");
+  const [remarks, setRemarks] = useState("");
+  const [draft, setDraft] = useState<DocumentTypeRow | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const load = async () => {
+    setLoading(true); setError("");
+    const [tr, dr] = await Promise.all([
+      supabase.from("document_types").select("*").order("name"),
+      supabase.from("employee_documents").select("*").order("created_at", { ascending: false }),
+    ]);
+    if (tr.error || dr.error) { setError(tr.error?.message ?? dr.error?.message ?? "Unable to load documents"); setLoading(false); return; }
+    const ts = (tr.data ?? []) as DocumentTypeRow[]; setTypes(ts);
+    const em = new Map(employees.map(e => [e.id, e])); const tm = new Map(ts.map(t => [t.id, t]));
+    const rows = await Promise.all((dr.data ?? []).map(async (d: any) => {
+      const path = d.file_path as string | null; let url: string | undefined;
+      if (path) { const signed = await supabase.storage.from("employee-documents").createSignedUrl(path, 300); url = signed.data?.signedUrl; }
+      const e = em.get(d.employee_id); const t = tm.get(d.document_type_id);
+      return { ...d, name: path?.split("/").pop()?.replace(/^[0-9a-f-]+_[a-f0-9]{12}_/, "") ?? t?.name ?? "Document record", employee: e?.name ?? "Unknown employee", department: e?.office_name ?? "—", type: t?.name ?? "Unknown type", url } as DocumentRow;
+    }));
+    setDocuments(rows); setLoading(false);
   };
-
-  const deleteSelected = () => {
-    setDocuments((current) =>
-      current.filter((doc) => !selected.includes(doc.id)),
-    );
-    setSelected([]);
-    bulkDeleteDialogRef.current?.close();
-    setBulkDeleteRequested(false);
-  };
-
-  // for backend
-  // Rows come from documentRows locally. Replace with a documents table/Storage URLs.
-  // View/Download need a stored file URL per row; until then they report no attached file.
-
-  useEffect(() => {
-    if (documentMenu && menuDialogRef.current && !menuDialogRef.current.open)
-      menuDialogRef.current.showModal();
-  }, [documentMenu]);
-
-  const toggleStatus = (row: DocumentRow) => {
-    setDocuments((current) =>
-      current.map((item) =>
-        item.id === row.id
-          ? {
-              ...item,
-              status: item.status === "Active" ? "Archived" : "Active",
-            }
-          : item,
-      ),
-    );
-  };
-
-  const removeDocument = (row: DocumentRow) => {
-    setDocuments((current) => current.filter((item) => item.id !== row.id));
-    setSelected((current) => current.filter((id) => id !== row.id));
-    menuDialogRef.current?.close();
-    setDocumentMenu(null);
-    setEditDraft(null);
-  };
-
-  const saveDocument = () => {
-    if (!editDraft) return;
-    setDocuments((current) =>
-      current.map((doc) => (doc.id === editDraft.id ? editDraft : doc)),
-    );
-    menuDialogRef.current?.close();
-    setDocumentMenu(null);
-    setEditDraft(null);
-  };
-
-  const documentInputRef = useRef<HTMLInputElement>(null);
-
-  // for backend
-  // uploads go through fileStorage scope "document" with owner "documents"
-  // swap for your documents table/Storage bucket; the UI only needs the returned URL
-  const uploadDocuments = async (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
-    const files = Array.from(input.files ?? []);
-    let firstRow: DocumentRow | null = null;
-    for (const [index, file] of files.entries()) {
-      const stored = await fileStorage.add("document", "documents", file);
-      const row: DocumentRow = {
-        id: Date.now() + index,
-        name: stored.name,
-        size: `${(stored.size / 1024 / 1024).toFixed(1)} MB`,
-        employee: "—",
-        category: "Unassigned",
-        department: "—",
-        uploaded: stored.uploaded,
-        status: "Active",
-        url: stored.url,
-      };
-      if (!firstRow) firstRow = row;
-      setDocuments((current) => [row, ...current]);
+  useEffect(() => { void load(); }, [employees]);
+  const upload = async (ev: ChangeEvent<HTMLInputElement>) => {
+    const input = ev.currentTarget;
+    const file = input.files?.[0]; if (!file) return;
+    if (!employeeId || !typeId) { setError("Choose an employee and document type first."); input.value = ""; return; }
+    setError("");
+    try {
+      const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+      const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+      const path = employeeId + "/" + crypto.randomUUID() + "_" + hash.slice(0,12) + "_" + file.name.replace(/[\\/]/g, "_");
+      const up = await supabase.storage.from("employee-documents").upload(path, file, { contentType: file.type || undefined });
+      if (up.error) throw up.error;
+      const ins = await supabase.from("employee_documents").insert({ employee_id: employeeId, document_type_id: typeId, file_path: path, file_sha256: hash, issued_on: issuedOn || null, expires_on: expiresOn || null, remarks: remarks.trim() || null });
+      if (ins.error) { await supabase.storage.from("employee-documents").remove([path]); throw ins.error; }
+      setIssuedOn(""); setExpiresOn(""); setRemarks(""); await load();
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Upload failed";
+      setError(
+        message.toLowerCase().includes("bucket not found")
+          ? 'Supabase Storage bucket "employee-documents" is missing. Apply supabase/migrations/20261204000100_employee_document_storage.sql in the Supabase SQL Editor, then retry.'
+          : message,
+      );
     }
-    input.value = "";
-    if (firstRow) {
-      setEditDraft(firstRow);
-      setDocumentMenu(firstRow);
-    }
+    finally { input.value = ""; }
   };
-
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return documents.filter(
-      (row) =>
-        (tab !== "archive" || row.status === "Archived") &&
-        (department === "All Departments" || row.department === department) &&
-        (category === "All Categories" || row.category === category) &&
-        (status === "All Status" || row.status === status) &&
-        (!uploadedOnly || Boolean(row.url)) &&
-        `${row.name} ${row.employee} ${row.category} ${row.department}`
-          .toLowerCase()
-          .includes(q),
-    );
-  }, [documents, tab, query, department, category, status, uploadedOnly]);
-
-  const selectStat = (label: string) => {
-    setSelected([]);
-    setQuery("");
-    setDepartment("All Departments");
-    setCategory("All Categories");
-    if (label === "Total Documents") {
-      setTab("all");
-      setStatus("All Status");
-      setUploadedOnly(false);
-    } else if (label === "Active Files") {
-      setTab("all");
-      setStatus("Active");
-      setUploadedOnly(false);
-    } else if (label === "Archive Files") {
-      setTab("archive");
-      setStatus("Archived");
-      setUploadedOnly(false);
-    } else if (label === "Recently Uploaded") {
-      setTab("all");
-      setStatus("All Status");
-      setUploadedOnly(true);
-    }
+  const saveType = async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault(); if (!draft) return;
+    const vals = { code: draft.code.trim().toUpperCase(), name: draft.name.trim(), category: draft.category, is_required: draft.is_required, has_expiry: draft.has_expiry };
+    const result = draft.id ? await supabase.from("document_types").update(vals).eq("id", draft.id) : await supabase.from("document_types").insert(vals);
+    if (result.error) setError(result.error.message); else { setDraft(null); await load(); }
   };
-
-  return (
-    <div className="page-wrap document-management-page">
-      <div className="page-heading compact">
-        <div>
-          <h1>Document Management</h1>
-        </div>
-      </div>
-      <StatCards
-        stats={[
-          [
-            "Total Documents",
-            String(documents.length),
-            "add-employee/file-text.svg",
-            "",
-          ],
-          [
-            "Active Files",
-            String(documents.filter((doc) => doc.status === "Active").length),
-            "document-management/check.svg",
-            "",
-          ],
-          [
-            "Recently Uploaded",
-            String(documents.filter((doc) => doc.url).length),
-            "add-employee/upload.svg",
-            "",
-          ],
-          [
-            "Archive Files",
-            String(documents.filter((doc) => doc.status === "Archived").length),
-            "document-management/archive-warning.svg",
-            "warning",
-          ],
-        ]}
-        interactive
-        onStatClick={selectStat}
-      />
-      <div className="schedule-tabs docm-tabs" role="tablist">
-        {documentTabs.map((item) => (
-          <button
-            aria-selected={tab === item.id}
-            className={tab === item.id ? "active" : ""}
-            key={item.id}
-            onClick={() => setTab(item.id)}
-            role="tab"
-            type="button"
-          >
-            <span className="docm-tab-content">
-              <Icon file={item.icon} />
-              <span>{item.label}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-      {uploadedOnly && (
-        <div className="dash-metric-notice">
-          <span>Recently uploaded · {rows.length} records</span>
-          <button type="button" className="dash-link" onClick={() => setUploadedOnly(false)}>
-            Show all documents
-          </button>
-        </div>
-      )}
-      <section className="card docm-card">
-        <div className="docm-filters">
-          <SearchInput
-            className="docm-search"
-            value={query}
-            onValueChange={setQuery}
-            placeholder="Search by document, employee, or keyword..."
-          />
-          <Dropdown
-            aria-label="Department"
-            value={department}
-            onChange={(e) => setDepartment(e.target.value)}
-          >
-            <option>All Departments</option>
-            {departments.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </Dropdown>
-          <Dropdown
-            aria-label="Category"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            <option>All Categories</option>
-            {categories.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </Dropdown>
-          <Dropdown
-            aria-label="Status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            <option>All Status</option>
-            <option>Active</option>
-            <option>Archived</option>
-          </Dropdown>
-          <button
-            type="button"
-            className="office-expand-all office-add-btn"
-            onClick={() => documentInputRef.current?.click()}
-          >
-            + Upload Document
-          </button>
-          <input
-            ref={documentInputRef}
-            type="file"
-            multiple
-            aria-label="Upload documents"
-            onChange={uploadDocuments}
-            hidden
-          />
-          <button
-            type="button"
-            className="office-expand-all"
-            disabled={selected.length === 0}
-            onClick={archiveSelected}
-          >
-            Archive / Restore Selected
-          </button>
-          <button
-            type="button"
-            className="office-expand-all"
-            disabled={selected.length === 0}
-            onClick={() => setBulkDeleteRequested(true)}
-          >
-            Delete Selected
-          </button>
-        </div>
-        <div className="table-wrap docm-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th />
-                {[
-                  "Document Name",
-                  "Employee",
-                  "Category",
-                  "Department",
-                  "Date Uploaded",
-                  "Status",
-                  "Actions",
-                ].map((heading) => (
-                  <th key={heading}>{heading}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${row.name}`}
-                      checked={selected.includes(row.id)}
-                      onChange={() =>
-                        setSelected((current) =>
-                          current.includes(row.id)
-                            ? current.filter((id) => id !== row.id)
-                            : [...current, row.id],
-                        )
-                      }
-                    />
-                  </td>
-                  <td>
-                    <span className="docm-name">
-                      <span className="doc-icon">
-                        <Icon file="add-employee/file-text.svg" />
-                      </span>
-                      <span>
-                        <b>{row.name}</b>
-                        <small>{row.size}</small>
-                      </span>
-                    </span>
-                  </td>
-                  <td>{row.employee}</td>
-                  <td>
-                    <span className={`docm-cat ${row.category.toLowerCase()}`}>
-                      {row.category}
-                    </span>
-                  </td>
-                  <td>{row.department}</td>
-                  <td>{row.uploaded}</td>
-                  <td>
-                    <span className={`docm-status ${row.status.toLowerCase()}`}>
-                      ● {row.status}
-                    </span>
-                  </td>
-                  <td>
-                    <div className="docm-actions">
-                      <button
-                        aria-label={`View ${row.name}`}
-                        type="button"
-                        onClick={() => {
-                          if (row.url)
-                            window.open(
-                              row.url,
-                              "_blank",
-                              "noopener,noreferrer",
-                            );
-                          else toast(`No file is attached to ${row.name} yet.`);
-                        }}
-                      >
-                        <Icon file="employee-details/eye.svg" />
-                      </button>
-                      <button
-                        aria-label={`Download ${row.name}`}
-                        type="button"
-                        onClick={() => {
-                          if (row.url) {
-                            const link = document.createElement("a");
-                            link.href = row.url;
-                            link.download = row.name;
-                            link.click();
-                          } else
-                            toast(`No file is attached to ${row.name} yet.`);
-                        }}
-                      >
-                        <Icon file="document-management/download.svg" />
-                      </button>
-                      <button
-                        aria-label={`More for ${row.name}`}
-                        type="button"
-                        onClick={() => {
-                          setEditDraft(row);
-                          setDocumentMenu(row);
-                        }}
-                      >
-                        <Icon file="document-management/ellipsis-vertical.svg" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {rows.length === 0 && (
-            <p className="empty">No documents match the selected filters.</p>
-          )}
-        </div>
-        <TablePagination
-          label={`Showing ${rows.length} of ${documents.length} documents`}
-          pages={1}
-        />
-        <dialog
-          className="shift-delete-dialog admin-confirm-dialog docm-edit-dialog"
-          ref={menuDialogRef}
-          aria-labelledby="document-menu-title"
-          aria-describedby="document-menu-description"
-          onClose={() => {
-            setDocumentMenu(null);
-            setEditDraft(null);
-          }}
-        >
-          <h2 id="document-menu-title">Edit document</h2>
-          <div
-            id="document-menu-description"
-            className="admin-confirm-description"
-          >
-            <label>
-              <span>Document name</span>
-              <input
-                value={editDraft?.name ?? ""}
-                onChange={(event) =>
-                  setEditDraft((current) =>
-                    current
-                      ? { ...current, name: event.target.value }
-                      : current,
-                  )
-                }
-              />
-            </label>
-            <label>
-              <span>Employee</span>
-              <Dropdown
-                value={editDraft?.employee ?? ""}
-                onChange={(event) =>
-                  setEditDraft((current) =>
-                    current
-                      ? { ...current, employee: event.target.value }
-                      : current,
-                  )
-                }
-              >
-                <option value="">No employee</option>
-                {employees.map((employee) => (
-                  <option key={employee.id} value={employee.name}>
-                    {employee.name} ({employee.agency_employee_no})
-                  </option>
-                ))}
-              </Dropdown>
-            </label>
-            <label>
-              <span>Category</span>
-              <Dropdown
-                value={editDraft?.category ?? ""}
-                onChange={(event) =>
-                  setEditDraft((current) =>
-                    current
-                      ? { ...current, category: event.target.value }
-                      : current,
-                  )
-                }
-              >
-                <option value="">Unassigned</option>
-                {[
-                  "Contract",
-                  "Certificate",
-                  "Medical",
-                  "Identification",
-                  "Evaluation",
-                ].map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-              </Dropdown>
-            </label>
-            <label>
-              <span>Department</span>
-              <Dropdown
-                value={editDraft?.department ?? ""}
-                onChange={(event) =>
-                  setEditDraft((current) =>
-                    current
-                      ? { ...current, department: event.target.value }
-                      : current,
-                  )
-                }
-              >
-                <option value="">—</option>
-                {[
-                  "Medical Services",
-                  "Administrative",
-                  "Clinical Services",
-                  "Support Services",
-                ].map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-              </Dropdown>
-            </label>
-          </div>
-          <div className="shift-delete-actions">
-            <button
-              type="button"
-              autoFocus
-              onClick={() => menuDialogRef.current?.close()}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="docm-archive-action"
-              onClick={() => {
-                if (documentMenu) toggleStatus(documentMenu);
-                menuDialogRef.current?.close();
-                setDocumentMenu(null);
-                setEditDraft(null);
-              }}
-            >
-              {editDraft?.status === "Active" ? "Archive" : "Restore"}
-            </button>
-            <button
-              type="button"
-              className="admin-confirm-submit"
-              onClick={saveDocument}
-            >
-              Save
-            </button>
-            <button
-              type="button"
-              className="shift-delete-confirm"
-              onClick={() => {
-                if (documentMenu) removeDocument(documentMenu);
-              }}
-            >
-              Delete
-            </button>
-          </div>
-        </dialog>
-        <dialog
-          className="shift-delete-dialog"
-          ref={bulkDeleteDialogRef}
-          aria-labelledby="bulk-delete-title"
-          aria-describedby="bulk-delete-description"
-          onClose={() => setBulkDeleteRequested(false)}
-        >
-          <div className="shift-delete-icon" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" />
-            </svg>
-          </div>
-          <h2 id="bulk-delete-title">Delete documents?</h2>
-          <p id="bulk-delete-description">
-            Delete {selected.length} selected document(s)? This cannot be
-            undone.
-          </p>
-          <div className="shift-delete-actions">
-            <button
-              type="button"
-              autoFocus
-              onClick={() => bulkDeleteDialogRef.current?.close()}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="shift-delete-confirm"
-              onClick={deleteSelected}
-            >
-              Delete
-            </button>
-          </div>
-        </dialog>
-      </section>
-    </div>
-  );
+  const removeType = async (type: DocumentTypeRow) => {
+    if (!window.confirm(`Delete document type ${type.name}? Types already used by an employee document cannot be deleted.`)) return;
+    const { error: deleteError } = await supabase.from("document_types").delete().eq("id", type.id);
+    if (deleteError) setError(deleteError.message); else await load();
+  };
+  const remove = async (doc: DocumentRow) => {
+    if (!window.confirm("Delete " + doc.name + "?")) return;
+    if (doc.file_path) { const r = await supabase.storage.from("employee-documents").remove([doc.file_path]); if (r.error) { setError(r.error.message); return; } }
+    const r = await supabase.from("employee_documents").delete().eq("id", doc.id);
+    if (r.error) setError(r.error.message); else await load();
+  };
+  const setVerified = async (doc: DocumentRow) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    const verifierId = user && employees.some((employee) => employee.id === user.id) ? user.id : null;
+    const { error: updateError } = await supabase.from("employee_documents").update({ is_verified: !doc.is_verified, verified_by: doc.is_verified ? null : verifierId, verified_at: doc.is_verified ? null : new Date().toISOString() }).eq("id", doc.id);
+    if (updateError) setError(updateError.message); else await load();
+  };
+  const categories: DocumentCategory[] = ["pre_employment","personnel_file","tax_benefits","clearance","other"];
+  return <div className="page-wrap document-management-page"><div className="page-heading compact"><div><h1>Document Management</h1></div></div>
+    <div className="schedule-tabs docm-tabs" role="tablist">{documentTabs.map(x => <button key={x.id} type="button" role="tab" aria-selected={tab===x.id} className={tab===x.id?"active":""} onClick={()=>setTab(x.id)}><span className="docm-tab-content"><Icon file={x.icon}/><span>{x.label}</span></span></button>)}</div>
+    {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+    {tab==="all" ? <section className="card docm-card"><div className="docm-filters">
+      <Dropdown aria-label="Employee" value={employeeId} onChange={e=>setEmployeeId(e.target.value)}><option value="">Choose employee</option>{employees.map(e=><option key={e.id} value={e.id}>{e.name} ({e.agency_employee_no})</option>)}</Dropdown>
+      <Dropdown aria-label="Document type" value={typeId} onChange={e=>setTypeId(e.target.value)}><option value="">Choose type</option>{types.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</Dropdown>
+      <label>Issued <input type="date" value={issuedOn} onChange={e=>setIssuedOn(e.target.value)}/></label><label>Expires <input type="date" value={expiresOn} onChange={e=>setExpiresOn(e.target.value)}/></label>
+      <input placeholder="Remarks (optional)" value={remarks} onChange={e=>setRemarks(e.target.value)}/>
+      <button type="button" className="office-expand-all office-add-btn" disabled={!employeeId||!typeId} onClick={()=>inputRef.current?.click()}>+ Upload Document</button><input ref={inputRef} type="file" hidden onChange={upload}/>
+    </div><div className="table-wrap docm-wrap"><table><thead><tr>{["Document","Employee","Type","Department","Issued","Expires","Verified","Actions"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{documents.map(d=><tr key={d.id}><td>{d.name}</td><td>{d.employee}</td><td>{d.type}</td><td>{d.department}</td><td>{d.issued_on??"—"}</td><td>{d.expires_on??"—"}</td><td>{d.is_verified?"Yes":"No"}</td><td>{d.url&&<button type="button" onClick={()=>window.open(d.url,"_blank","noopener,noreferrer")}>View</button>} <button type="button" onClick={()=>void setVerified(d)}>{d.is_verified?"Unverify":"Verify"}</button> <button type="button" onClick={()=>void remove(d)}>Delete</button></td></tr>)}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!documents.length&&<p className="empty">No employee documents.</p>}</div></section>
+    : <section className="card docm-card"><div className="docm-filters"><h2>Document Types</h2><button className="office-expand-all office-add-btn" type="button" onClick={()=>setDraft({id:"",code:"",name:"",category:"other",is_required:false,has_expiry:false})}>+ Add Document Type</button></div>
+      <div className="table-wrap docm-wrap"><table><thead><tr>{["Code","Name","Category","Required","Expiry",""].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{types.map(t=><tr key={t.id}><td>{t.code}</td><td>{t.name}</td><td>{t.category.replace(/_/g," ")}</td><td>{t.is_required?"Yes":"No"}</td><td>{t.has_expiry?"Yes":"No"}</td><td><button type="button" onClick={()=>setDraft(t)}>Edit</button> <button type="button" onClick={()=>void removeType(t)}>Delete</button></td></tr>)}</tbody></table></div>
+      {draft&&<form onSubmit={saveType}><h3>{draft.id?"Edit":"Create"} document type</h3><label>Code <input required value={draft.code} onChange={e=>setDraft({...draft,code:e.target.value})}/></label><label>Name <input required value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label><label>Category <select value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value as DocumentCategory})}>{categories.map(c=><option key={c} value={c}>{c.replace(/_/g," ")}</option>)}</select></label><label><input type="checkbox" checked={draft.is_required} onChange={e=>setDraft({...draft,is_required:e.target.checked})}/> Required</label><label><input type="checkbox" checked={draft.has_expiry} onChange={e=>setDraft({...draft,has_expiry:e.target.checked})}/> Has expiry</label><button type="button" onClick={()=>setDraft(null)}>Cancel</button><button type="submit">Save type</button></form>}</section>}
+  </div>;
 }
-
 const formatAuditValue = (value: unknown) => {
   if (value === null) return "NULL";
   if (value === undefined) return "—";
@@ -7671,6 +7040,50 @@ function ChangePasswordPage({ onBack }: { onBack: () => void }) {
 //     </div>
 //   );
 // }
+
+function useIsAdmin() {
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let requestId = 0;
+
+    const checkProfileRole = async (userId: string | null) => {
+      const currentRequest = ++requestId;
+      if (!userId) {
+        if (active) setIsAdmin(false);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", userId)
+        .maybeSingle();
+
+      if (active && currentRequest === requestId)
+        setIsAdmin(!error && data?.role === "admin");
+    };
+
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        void checkProfileRole(session?.user.id ?? null);
+      },
+    );
+
+    void supabase.auth.getUser().then(({ data, error }) =>
+      checkProfileRole(error ? null : (data.user?.id ?? null)),
+    );
+
+    return () => {
+      active = false;
+      requestId += 1;
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
+
+  return isAdmin;
+}
 
 export default function App() {
   const [recordsTab, setRecordsTab] = useState<RecordsTab>("employees");

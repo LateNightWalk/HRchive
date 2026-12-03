@@ -11,6 +11,7 @@ Thumbs.db
 # Logs and databases
 *.log
 *.sql
+!supabase/migrations/20261204000100_employee_document_storage.sql
 *.sqlite
 
 # Compiled files
