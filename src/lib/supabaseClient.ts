@@ -4,4 +4,34 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
 const supabasePublishableKey = import.meta.env
   .VITE_SUPABASE_PUBLISHABLE_KEY as string;
 
-export const supabase = createClient(supabaseUrl, supabasePublishableKey);
+let rememberWorkstation = false;
+
+const authStorage = {
+  getItem(key: string) {
+    if (typeof window === "undefined") return null;
+    const storage = rememberWorkstation ? window.localStorage : window.sessionStorage;
+    return storage.getItem(key);
+  },
+  setItem(key: string, value: string) {
+    if (typeof window === "undefined") return;
+    const storage = rememberWorkstation ? window.localStorage : window.sessionStorage;
+    storage.setItem(key, value);
+  },
+  removeItem(key: string) {
+    if (typeof window === "undefined") return;
+    window.localStorage.removeItem(key);
+    window.sessionStorage.removeItem(key);
+  },
+};
+
+export function setRememberWorkstation(remember: boolean) {
+  rememberWorkstation = remember;
+  if (!remember && typeof window !== "undefined") {
+    const projectRef = new URL(supabaseUrl).hostname.split(".")[0];
+    window.localStorage.removeItem(`sb-${projectRef}-auth-token`);
+  }
+}
+
+export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
+  auth: { storage: authStorage },
+});
