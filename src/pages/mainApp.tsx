@@ -113,7 +113,7 @@ const date = text;
 const bool = (v: FormDataEntryValue | null): boolean => v === "on";
 
 const formatStatusLabel = (value: string) =>
-  value.trim().replace(/[_-]+/g, " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
+  String(value ?? "").trim().replace(/[_-]+/g, " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 const recentActivity = [
   [
@@ -401,7 +401,7 @@ const monthCells = Array.from({ length: 35 }, (_, i) => {
   return { day, label: day, inactive: false };
 });
 
-type DocumentTab = "all" | "employee" | "category" | "archive";
+type DocumentTab = "all" | "archive";
 
 type DocumentRow = {
   id: number;
@@ -412,20 +412,12 @@ type DocumentRow = {
   department: string;
   uploaded: string;
   status: "Active" | "Archived";
+  url?: string;
 };
 
 const documentTabs: { id: DocumentTab; label: string; icon: string }[] = [
   { id: "all", label: "All Documents", icon: "add-employee/file-text.svg" },
-  { id: "employee", label: "By Employee", icon: "sidebar/users-round.svg" },
-  { id: "category", label: "By Category", icon: "document-management/tag.svg" },
   { id: "archive", label: "Archive", icon: "document-management/archive.svg" },
-];
-
-const documentStats: Stat[] = [
-  ["Total Documents", "248", "add-employee/file-text.svg", ""],
-  ["Active Files", "3", "document-management/check.svg", ""],
-  ["Recently Uploaded", "7", "add-employee/upload.svg", ""],
-  ["Archive Files", "2", "document-management/archive-warning.svg", "warning"],
 ];
 
 const documentRows: DocumentRow[] = [
@@ -594,14 +586,23 @@ function Sidebar({
   page,
   setPage,
   isAdmin,
+  search,
+  onSearch,
 }: {
   page: Page;
   setPage: (page: Page) => void;
   isAdmin: boolean;
+  search: string;
+  onSearch: (value: string) => void;
 }) {
   return (
     <aside className="sidebar">
-      <SearchInput className="side-search" placeholder="Search employee..." />
+      <SearchInput
+        className="side-search"
+        placeholder="Search employee..."
+        value={search}
+        onValueChange={onSearch}
+      />
       <nav aria-label="Employee portal">
         {navItems
           .filter((item) => item.page !== "admin" || isAdmin)
@@ -978,7 +979,11 @@ function ProfileList({
           </thead>
           <tbody>
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id}>
+              <tr
+                key={row.id}
+                className={selected === row.original.id ? "selected" : ""}
+                onClick={() => setSelected(row.original.id)}
+              >
                 {row.getAllCells().map((cell) => (
                   <td key={cell.id}>
                     <table.FlexRender cell={cell} />
@@ -1833,9 +1838,11 @@ const departmentOptions = [
 function DepartmentFilter({
   value,
   onChange,
+  options = departmentOptions,
 }: {
   value: string;
   onChange: (value: string) => void;
+  options?: string[];
 }) {
   return (
     <Dropdown
@@ -1843,7 +1850,7 @@ function DepartmentFilter({
       value={value}
       onChange={(event) => onChange(event.target.value)}
     >
-      {departmentOptions.map((option) => (
+      {options.map((option) => (
         <option key={option} value={option}>
           {option}
         </option>
@@ -1859,6 +1866,8 @@ function EmployeeList({
   setSearch,
   onAdd,
   initialFilter = "all",
+  initialDepartment = "All Departments",
+  onClearFilter,
 }: {
   selected: string | null;
   setSelected: (id: string) => void;
@@ -1866,10 +1875,25 @@ function EmployeeList({
   setSearch: (value: string) => void;
   onAdd: () => void;
   initialFilter?: EmployeeFilter;
+  initialDepartment?: string;
+  onClearFilter?: () => void;
 }) {
   const { employees, loading, error } = useEmployees();
   const [recordFilter, setRecordFilter] = useState<EmployeeFilter>(initialFilter);
-  const [department, setDepartment] = useState("All Departments");
+  const [department, setDepartment] = useState(initialDepartment);
+
+  // for backend
+  // department choices come from the already-loaded employees (useEmployees -> employees table)
+  // no new Supabase query is needed for this filter
+  const departmentChoices = [
+    "All Departments",
+    ...Array.from(
+      new Set([
+        ...employees.map((employee) => employee.office_name).filter(Boolean),
+        ...(department !== "All Departments" ? [department] : []),
+      ]),
+    ).sort(),
+  ];
   const rowsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -1902,7 +1926,10 @@ function EmployeeList({
 
   return (
     <section className="employee-list employee-record-list card">
-      {recordFilter !== "all" && <div className="dash-metric-notice"><span>{employeeFilterLabels[recordFilter]} · {filtered.length} records</span><button type="button" className="dash-link" onClick={() => setRecordFilter("all")}>Show all employees</button></div>}
+      {recordFilter !== "all" && <div className="dash-metric-notice"><span>{employeeFilterLabels[recordFilter]} · {filtered.length} records</span><button type="button" className="dash-link" onClick={() => { setRecordFilter("all"); onClearFilter?.(); }}>
+        Show all employees
+        </button>
+      </div>}
       <div className="list-filters office-filters">
         <SearchInput
           value={search}
@@ -1910,7 +1937,11 @@ function EmployeeList({
           placeholder="Search by name, ID, or department..."
         />
         <div className="office-actions">
-          <DepartmentFilter value={department} onChange={setDepartment} />
+          <DepartmentFilter
+            value={department}
+            onChange={setDepartment}
+            options={departmentChoices}
+          />
           <button type="button" className="office-expand-all office-add-btn" onClick={onAdd}>
             + Add Employee
           </button>
@@ -1963,12 +1994,13 @@ function AttachedDocuments({ owner }: { owner: string }) {
   }, [owner]);
 
   const add = async (event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.currentTarget.files ?? []);
+    const input = event.currentTarget;
+    const files = Array.from(input.files ?? []);
     for (const file of files) {
       const stored = await fileStorage.add("attached_document", owner, file);
       setDocs((current) => [...current, stored]);
     }
-    event.currentTarget.value = "";
+    input.value = "";
   };
 
   const view = (doc: StoredFile) => {
@@ -2199,13 +2231,25 @@ function EmployeeDetails({
 function RecordsTabPage({
   initialSelected = null,
   initialTab = "employees",
+  initialSearch = "",
   initialFilter = "all",
+  initialDepartment = "All Departments",
+  onTabChange,
+  onFilterChange,
 }: {
   initialSelected?: string | null;
   initialTab?: RecordsTab;
+  initialSearch?: string;
   initialFilter?: EmployeeFilter;
+  initialDepartment?: string;
+  onTabChange?: (tab: RecordsTab) => void;
+  onFilterChange?: (filter: EmployeeFilter) => void;
 }) {
   const [tab, setTab] = useState<RecordsTab>(initialTab);
+  const selectTab = (next: RecordsTab) => {
+    setTab(next);
+    onTabChange?.(next);
+  };
   return (
     <div className="page-wrap employee-records-page">
       <div className="page-heading compact">
@@ -2219,7 +2263,7 @@ function RecordsTabPage({
             aria-selected={tab === item.id}
             className={tab === item.id ? "active" : ""}
             key={item.id}
-            onClick={() => setTab(item.id)}
+            onClick={() => selectTab(item.id)}
             role="tab"
           >
             <Icon file={item.icon} />
@@ -2231,7 +2275,10 @@ function RecordsTabPage({
         <EmployeeRecordsPage
           key={initialSelected ?? "employees"}
           initialSelected={initialSelected}
+          initialSearch={initialSearch}
           initialFilter={initialFilter}
+          initialDepartment={initialDepartment}
+          onFilterChange={onFilterChange}
         />
       )}
       {tab === "offices" && <OfficesRecordsPage />}
@@ -2242,21 +2289,30 @@ function RecordsTabPage({
 
 function EmployeeRecordsPage({
   initialSelected = null,
+  initialSearch = "",
   initialFilter = "all",
+  initialDepartment = "All Departments",
+  onFilterChange,
 }: {
   initialSelected?: string | null;
+  initialSearch?: string;
   initialFilter?: EmployeeFilter;
+  initialDepartment?: string;
+  onFilterChange?: (filter: EmployeeFilter) => void;
 }) {
   const { employees } = useEmployees();
   const [selected, setSelected] = useState<string | null>(initialSelected);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
+  useEffect(() => {
+    setSearch(initialSearch);
+  }, [initialSearch]);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
   const employee = employees.find((item) => item.id === selected);
 
   return (
     <div className="records-page">
-      {/* Deprecated Employ}
+      {/* Deprecated Employ*/}
       {/* <div className="page-heading"> */}
       {/*   <div> */}
       {/*     <h1>Employee Records</h1> */}
@@ -2299,6 +2355,8 @@ function EmployeeRecordsPage({
             setSearch={setSearch}
             onAdd={() => setAdding(true)}
             initialFilter={initialFilter}
+            initialDepartment={initialDepartment}
+            onClearFilter={() => onFilterChange?.("all")}
           />
         </div>
       )}
@@ -2582,7 +2640,7 @@ function PositionsRecordsPage() {
 
   return (
     <div className="records-page">
-      <section className="card data-card sched-pane">
+      <section className="card data-card sched-pane positions-card">
         <div className="list-filters office-filters">
           <SearchInput
             value={search}
@@ -2918,26 +2976,21 @@ function AddEmployee({
   }, [employee]);
 
   const initial = (key: string) => record?.[key] == null ? "" : String(record[key]);
-  const [photo, setPhoto] = useState<File | null>(null);
+  const fileOwner = employee?.id ?? "draft";
+  const [photo, setPhoto] = useState<StoredFile | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
 
-  const removePhoto = () => {
-    if (photoUrl) URL.revokeObjectURL(photoUrl);
+  const removePhoto = async () => {
+    if (photo) await fileStorage.remove("profile_image", fileOwner, photo.id);
     setPhoto(null);
     setPhotoUrl(null);
     setPhotoError(null);
     if (photoInputRef.current) photoInputRef.current.value = "";
   };
 
-  useEffect(() => {
-    return () => {
-      if (photoUrl) URL.revokeObjectURL(photoUrl);
-    };
-  }, [photoUrl]);
-
-  const changePhoto = (event: ChangeEvent<HTMLInputElement>) => {
+  const changePhoto = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
     if (!file) return;
     if (
@@ -2948,8 +3001,9 @@ function AddEmployee({
       return;
     }
     setPhotoError(null);
-    setPhoto(file);
-    setPhotoUrl(URL.createObjectURL(file));
+    const stored = await fileStorage.add("profile_image", fileOwner, file);
+    setPhoto(stored);
+    setPhotoUrl(stored.url);
   };
   const requiredDocs = [
     "Resume",
@@ -2958,11 +3012,33 @@ function AddEmployee({
     "Medical License",
     "Government ID",
   ];
-  const [uploadedDocs, setUploadedDocs] = useState<Record<string, File>>({});
+  const [uploadedDocs, setUploadedDocs] = useState<Record<string, StoredFile>>({});
+
+  useEffect(() => {
+    if (!employee) return;
+    fileStorage.list("profile_image", employee.id).then((files) => {
+      if (files[0]) {
+        setPhoto(files[0]);
+        setPhotoUrl(files[0].url);
+      }
+    });
+    Promise.all(
+      requiredDocs.map((doc) =>
+        fileStorage.list("required_document", `${employee.id}:${doc}`),
+      ),
+    ).then((groups) => {
+      const next: Record<string, StoredFile> = {};
+      groups.forEach((files, index) => {
+        if (files[0]) next[requiredDocs[index]] = files[0];
+      });
+      setUploadedDocs(next);
+    });
+  }, [employee]);
   const [docError, setDocError] = useState<string | null>(null);
 
-  const changeDoc = (doc: string, event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0];
+  const changeDoc = async (doc: string, event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
     if (
       ![
@@ -2976,11 +3052,23 @@ function AddEmployee({
       return;
     }
     setDocError(null);
-    setUploadedDocs((current) => ({ ...current, [doc]: file }));
-    event.currentTarget.value = "";
+    const stored = await fileStorage.add(
+      "required_document",
+      `${fileOwner}:${doc}`,
+      file,
+    );
+    setUploadedDocs((current) => ({ ...current, [doc]: stored }));
+    input.value = "";
   };
 
-  const removeDoc = (doc: string) => {
+  const removeDoc = async (doc: string) => {
+    const target = uploadedDocs[doc];
+    if (target)
+      await fileStorage.remove(
+        "required_document",
+        `${fileOwner}:${doc}`,
+        target.id,
+      );
     setUploadedDocs((current) => {
       const next = { ...current };
       delete next[doc];
@@ -3050,7 +3138,21 @@ function AddEmployee({
       return;
     }
 
-    formE1.reset();
+    if (employee) onClose();
+    else {
+      formE1.reset();
+      // for backend
+      // draft files live under the "draft" owner; clear them after a successful add
+      // replace fileStorage.remove with Supabase Storage deletes + files table cleanup
+      if (photo) await fileStorage.remove("profile_image", fileOwner, photo.id);
+      for (const [doc, file] of Object.entries(uploadedDocs))
+        await fileStorage.remove("required_document", `${fileOwner}:${doc}`, file.id);
+      setPhoto(null);
+      setPhotoUrl(null);
+      setUploadedDocs({});
+      setPhotoError(null);
+      setDocError(null);
+    }
     setSaved(true);
     await refresh();
   }
@@ -3102,7 +3204,11 @@ function AddEmployee({
         </div>
       </dialog>
       <div className="form-layout">
-        <form className="employee-form card" onSubmit={submit}>
+        <form
+          key={record ? "loaded" : "loading"}
+          className="employee-form card"
+          onSubmit={submit}
+        >
           <FormSection
             title="Basic Information"
             icon="employee-records/user-round.svg"
@@ -3388,15 +3494,139 @@ function AddEmployee({
 }
 
 function DocumentsPage() {
+  const { employees } = useEmployees();
   const [tab, setTab] = useState<DocumentTab>("all");
   const [query, setQuery] = useState("");
   const [department, setDepartment] = useState("All Departments");
   const [category, setCategory] = useState("All Categories");
   const [status, setStatus] = useState("All Status");
+  const [documents, setDocuments] = useState<DocumentRow[]>(documentRows);
+  const [selected, setSelected] = useState<number[]>([]);
+
+  const departments = Array.from(
+    new Set(documents.map((doc) => doc.department)),
+  ).sort();
+  const categories = Array.from(
+    new Set(documents.map((doc) => doc.category)),
+  ).sort();
+
+  useEffect(() => {
+    if (department !== "All Departments" && !departments.includes(department))
+      setDepartment("All Departments");
+    if (category !== "All Categories" && !categories.includes(category))
+      setCategory("All Categories");
+  }, [department, category, departments, categories]);
+  const [documentMenu, setDocumentMenu] = useState<DocumentRow | null>(null);
+  const menuDialogRef = useRef<HTMLDialogElement>(null);
+  const [editDraft, setEditDraft] = useState<DocumentRow | null>(null);
+  const [bulkDeleteRequested, setBulkDeleteRequested] = useState(false);
+  const bulkDeleteDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (
+      bulkDeleteRequested &&
+      bulkDeleteDialogRef.current &&
+      !bulkDeleteDialogRef.current.open
+    )
+      bulkDeleteDialogRef.current.showModal();
+  }, [bulkDeleteRequested]);
+
+  const archiveSelected = () => {
+    setDocuments((current) =>
+      current.map((doc) =>
+        selected.includes(doc.id)
+          ? { ...doc, status: doc.status === "Active" ? "Archived" : "Active" }
+          : doc,
+      ),
+    );
+    setSelected([]);
+  };
+
+  const deleteSelected = () => {
+    setDocuments((current) =>
+      current.filter((doc) => !selected.includes(doc.id)),
+    );
+    setSelected([]);
+    bulkDeleteDialogRef.current?.close();
+    setBulkDeleteRequested(false);
+  };
+
+  // for backend
+  // Rows come from documentRows locally. Replace with a documents table/Storage URLs.
+  // View/Download need a stored file URL per row; until then they report no attached file.
+
+  useEffect(() => {
+    if (
+      documentMenu &&
+      menuDialogRef.current &&
+      !menuDialogRef.current.open
+    )
+      menuDialogRef.current.showModal();
+  }, [documentMenu]);
+
+  const toggleStatus = (row: DocumentRow) => {
+    setDocuments((current) =>
+      current.map((item) =>
+        item.id === row.id
+          ? { ...item, status: item.status === "Active" ? "Archived" : "Active" }
+          : item,
+      ),
+    );
+  };
+
+  const removeDocument = (row: DocumentRow) => {
+    setDocuments((current) => current.filter((item) => item.id !== row.id));
+    setSelected((current) => current.filter((id) => id !== row.id));
+    menuDialogRef.current?.close();
+    setDocumentMenu(null);
+    setEditDraft(null);
+  };
+
+  const saveDocument = () => {
+    if (!editDraft) return;
+    setDocuments((current) =>
+      current.map((doc) => (doc.id === editDraft.id ? editDraft : doc)),
+    );
+    menuDialogRef.current?.close();
+    setDocumentMenu(null);
+    setEditDraft(null);
+  };
+
+  const documentInputRef = useRef<HTMLInputElement>(null);
+
+  // for backend
+  // uploads go through fileStorage scope "document" with owner "documents"
+  // swap for your documents table/Storage bucket; the UI only needs the returned URL
+  const uploadDocuments = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const files = Array.from(input.files ?? []);
+    let firstRow: DocumentRow | null = null;
+    for (const [index, file] of files.entries()) {
+      const stored = await fileStorage.add("document", "documents", file);
+      const row: DocumentRow = {
+        id: Date.now() + index,
+        name: stored.name,
+        size: `${(stored.size / 1024 / 1024).toFixed(1)} MB`,
+        employee: "—",
+        category: "Unassigned",
+        department: "—",
+        uploaded: stored.uploaded,
+        status: "Active",
+        url: stored.url,
+      };
+      if (!firstRow) firstRow = row;
+      setDocuments((current) => [row, ...current]);
+    }
+    input.value = "";
+    if (firstRow) {
+      setEditDraft(firstRow);
+      setDocumentMenu(firstRow);
+    }
+  };
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return documentRows.filter(
+    return documents.filter(
       (row) =>
         (tab !== "archive" || row.status === "Archived") &&
         (department === "All Departments" || row.department === department) &&
@@ -3406,7 +3636,7 @@ function DocumentsPage() {
           .toLowerCase()
           .includes(q),
     );
-  }, [tab, query, department, category, status]);
+  }, [documents, tab, query, department, category, status]);
 
   return (
     <div className="page-wrap document-management-page">
@@ -3415,7 +3645,39 @@ function DocumentsPage() {
           <h1>Document Management</h1>
         </div>
       </div>
-      <StatCards stats={documentStats} interactive />
+      <StatCards
+        stats={[
+          [
+            "Total Documents",
+            String(documents.length),
+            "add-employee/file-text.svg",
+            "",
+          ],
+          [
+            "Active Files",
+            String(
+              documents.filter((doc) => doc.status === "Active").length,
+            ),
+            "document-management/check.svg",
+            "",
+          ],
+          [
+            "Recently Uploaded",
+            String(documents.filter((doc) => doc.url).length),
+            "add-employee/upload.svg",
+            "",
+          ],
+          [
+            "Archive Files",
+            String(
+              documents.filter((doc) => doc.status === "Archived").length,
+            ),
+            "document-management/archive-warning.svg",
+            "warning",
+          ],
+        ]}
+        interactive
+      />
       <div className="schedule-tabs docm-tabs" role="tablist">
         {documentTabs.map((item) => (
           <button
@@ -3447,10 +3709,9 @@ function DocumentsPage() {
             onChange={(e) => setDepartment(e.target.value)}
           >
             <option>All Departments</option>
-            <option>Medical Services</option>
-            <option>Administrative</option>
-            <option>Clinical Services</option>
-            <option>Support Services</option>
+            {departments.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
           </Dropdown>
           <Dropdown
             aria-label="Category"
@@ -3458,11 +3719,9 @@ function DocumentsPage() {
             onChange={(e) => setCategory(e.target.value)}
           >
             <option>All Categories</option>
-            <option>Contract</option>
-            <option>Certificate</option>
-            <option>Medical</option>
-            <option>Identification</option>
-            <option>Evaluation</option>
+            {categories.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
           </Dropdown>
           <Dropdown
             aria-label="Status"
@@ -3473,6 +3732,37 @@ function DocumentsPage() {
             <option>Active</option>
             <option>Archived</option>
           </Dropdown>
+          <button
+            type="button"
+            className="office-expand-all office-add-btn"
+            onClick={() => documentInputRef.current?.click()}
+          >
+            + Upload Document
+          </button>
+          <input
+            ref={documentInputRef}
+            type="file"
+            multiple
+            aria-label="Upload documents"
+            onChange={uploadDocuments}
+            hidden
+          />
+          <button
+            type="button"
+            className="office-expand-all"
+            disabled={selected.length === 0}
+            onClick={archiveSelected}
+          >
+            Archive / Restore Selected
+          </button>
+          <button
+            type="button"
+            className="office-expand-all"
+            disabled={selected.length === 0}
+            onClick={() => setBulkDeleteRequested(true)}
+          >
+            Delete Selected
+          </button>
         </div>
         <div className="table-wrap docm-wrap">
           <table>
@@ -3496,7 +3786,18 @@ function DocumentsPage() {
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td>
-                    <input type="checkbox" aria-label={`Select ${row.name}`} />
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${row.name}`}
+                      checked={selected.includes(row.id)}
+                      onChange={() =>
+                        setSelected((current) =>
+                          current.includes(row.id)
+                            ? current.filter((id) => id !== row.id)
+                            : [...current, row.id],
+                        )
+                      }
+                    />
                   </td>
                   <td>
                     <span className="docm-name">
@@ -3524,13 +3825,39 @@ function DocumentsPage() {
                   </td>
                   <td>
                     <div className="docm-actions">
-                      <button aria-label={`View ${row.name}`} type="button">
+                      <button
+                        aria-label={`View ${row.name}`}
+                        type="button"
+                        onClick={() => {
+                          if (row.url)
+                            window.open(row.url, "_blank", "noopener,noreferrer");
+                          else toast(`No file is attached to ${row.name} yet.`);
+                        }}
+                      >
                         <Icon file="employee-details/eye.svg" />
                       </button>
-                      <button aria-label={`Download ${row.name}`} type="button">
+                      <button
+                        aria-label={`Download ${row.name}`}
+                        type="button"
+                        onClick={() => {
+                          if (row.url) {
+                            const link = document.createElement("a");
+                            link.href = row.url;
+                            link.download = row.name;
+                            link.click();
+                          } else toast(`No file is attached to ${row.name} yet.`);
+                        }}
+                      >
                         <Icon file="document-management/download.svg" />
                       </button>
-                      <button aria-label={`More for ${row.name}`} type="button">
+                      <button
+                        aria-label={`More for ${row.name}`}
+                        type="button"
+                        onClick={() => {
+                          setEditDraft(row);
+                          setDocumentMenu(row);
+                        }}
+                      >
                         <Icon file="document-management/ellipsis-vertical.svg" />
                       </button>
                     </div>
@@ -3544,9 +3871,184 @@ function DocumentsPage() {
           )}
         </div>
         <TablePagination
-          label={`Showing ${rows.length} of ${documentRows.length} documents`}
+          label={`Showing ${rows.length} of ${documents.length} documents`}
           pages={1}
         />
+        <dialog
+          className="shift-delete-dialog admin-confirm-dialog docm-edit-dialog"
+          ref={menuDialogRef}
+          aria-labelledby="document-menu-title"
+          aria-describedby="document-menu-description"
+          onClose={() => {
+            setDocumentMenu(null);
+            setEditDraft(null);
+          }}
+        >
+          <h2 id="document-menu-title">Edit document</h2>
+          <div
+            id="document-menu-description"
+            className="admin-confirm-description"
+          >
+            <label>
+              <span>Document name</span>
+              <input
+                value={editDraft?.name ?? ""}
+                onChange={(event) =>
+                  setEditDraft((current) =>
+                    current
+                      ? { ...current, name: event.target.value }
+                      : current,
+                  )
+                }
+              />
+            </label>
+            <label>
+              <span>Employee</span>
+              <Dropdown
+                value={editDraft?.employee ?? ""}
+                onChange={(event) =>
+                  setEditDraft((current) =>
+                    current
+                      ? { ...current, employee: event.target.value }
+                      : current,
+                  )
+                }
+              >
+                <option value="">No employee</option>
+                {employees.map((employee) => (
+                  <option key={employee.id} value={employee.name}>
+                    {employee.name} ({employee.agency_employee_no})
+                  </option>
+                ))}
+              </Dropdown>
+            </label>
+            <label>
+              <span>Category</span>
+              <Dropdown
+                value={editDraft?.category ?? ""}
+                onChange={(event) =>
+                  setEditDraft((current) =>
+                    current
+                      ? { ...current, category: event.target.value }
+                      : current,
+                  )
+                }
+              >
+                <option value="">Unassigned</option>
+                {[
+                  "Contract",
+                  "Certificate",
+                  "Medical",
+                  "Identification",
+                  "Evaluation",
+                ].map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </Dropdown>
+            </label>
+            <label>
+              <span>Department</span>
+              <Dropdown
+                value={editDraft?.department ?? ""}
+                onChange={(event) =>
+                  setEditDraft((current) =>
+                    current
+                      ? { ...current, department: event.target.value }
+                      : current,
+                  )
+                }
+              >
+                <option value="">—</option>
+                {[
+                  "Medical Services",
+                  "Administrative",
+                  "Clinical Services",
+                  "Support Services",
+                ].map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </Dropdown>
+            </label>
+          </div>
+          <div className="shift-delete-actions">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => menuDialogRef.current?.close()}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="docm-archive-action"
+              onClick={() => {
+                if (documentMenu) toggleStatus(documentMenu);
+                menuDialogRef.current?.close();
+                setDocumentMenu(null);
+                setEditDraft(null);
+              }}
+            >
+              {editDraft?.status === "Active" ? "Archive" : "Restore"}
+            </button>
+            <button
+              type="button"
+              className="admin-confirm-submit"
+              onClick={saveDocument}
+            >
+              Save
+            </button>
+            <button
+              type="button"
+              className="shift-delete-confirm"
+              onClick={() => {
+                if (documentMenu) removeDocument(documentMenu);
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        </dialog>
+        <dialog
+          className="shift-delete-dialog"
+          ref={bulkDeleteDialogRef}
+          aria-labelledby="bulk-delete-title"
+          aria-describedby="bulk-delete-description"
+          onClose={() => setBulkDeleteRequested(false)}
+        >
+          <div className="shift-delete-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" />
+            </svg>
+          </div>
+          <h2 id="bulk-delete-title">Delete documents?</h2>
+          <p id="bulk-delete-description">
+            Delete {selected.length} selected document(s)? This cannot be
+            undone.
+          </p>
+          <div className="shift-delete-actions">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => bulkDeleteDialogRef.current?.close()}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="shift-delete-confirm"
+              onClick={deleteSelected}
+            >
+              Delete
+            </button>
+          </div>
+        </dialog>
       </section>
     </div>
   );
@@ -4103,7 +4605,7 @@ function MonthlyView({
   );
 }
 
-function ScheduleCalendar() {
+function ScheduleCalendar({ initialDate }: { initialDate?: string }) {
   const roster = useScheduleRoster();
   const { employees } = useEmployees();
   const [departmentFilter, setDepartmentFilter] = useState("");
@@ -4117,7 +4619,13 @@ function ScheduleCalendar() {
       item.shift.is_active,
   );
   const [view, setView] = useState("Daily");
-  const [selectedDate, setSelectedDate] = useState(() => new Date());
+  const [selectedDate, setSelectedDate] = useState(() => {
+    if (initialDate) {
+      const [year, month, day] = initialDate.split("-").map(Number);
+      if (year && month && day) return new Date(year, month - 1, day);
+    }
+    return new Date();
+  });
   const [weekPickerOpen, setWeekPickerOpen] = useState(false);
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
   const [monthPickerYear, setMonthPickerYear] = useState(() =>
@@ -6202,7 +6710,7 @@ function ScheduleReport() {
   );
 }
 
-function SchedulePage({ initialTab = "calendar" }: { initialTab?: ScheduleTab }) {
+function SchedulePage({ initialTab = "calendar", initialDate }: { initialTab?: ScheduleTab; initialDate?: string }) {
   const [tab, setTab] = useState<ScheduleTab>(initialTab);
   return (
     <div className="page-wrap schedule-management-page">
@@ -6225,7 +6733,7 @@ function SchedulePage({ initialTab = "calendar" }: { initialTab?: ScheduleTab })
           </button>
         ))}
       </div>
-      {tab === "calendar" && <ScheduleCalendar />}
+      {tab === "calendar" && <ScheduleCalendar initialDate={initialDate} />}
       {tab === "shifts" && <ShiftTypes />}
       {tab === "assign" && <AssignShifts />}
       {/* {tab === "history" && <ScheduleHistory />} */}
@@ -6254,8 +6762,18 @@ function AdminPage({
 }) {
   const { profiles } = useProfiles();
   const [selected, setSelected] = useState<string | null>(initialSelected);
-  const [search, setSearch] = useState(() => profiles.find((item) => item.id === initialSelected)?.email ?? "");
+  const [search, setSearch] = useState("");
+  const appliedInitialRef = useRef(false);
   const profile = profiles.find((item) => item.id === selected);
+
+  useEffect(() => {
+    if (appliedInitialRef.current || !initialSelected) return;
+    const selectedProfile = profiles.find((item) => item.id === initialSelected);
+    if (selectedProfile) {
+      setSearch(selectedProfile.email);
+      appliedInitialRef.current = true;
+    }
+  }, [profiles, initialSelected]);
 
   return (
     <div className="page-wrap">
@@ -6557,14 +7075,20 @@ function ChangePasswordPage({ onBack }: { onBack: () => void }) {
 export default function App() {
   const [recordsTab, setRecordsTab] = useState<RecordsTab>("employees");
   const [employeeFilter, setEmployeeFilter] = useState<EmployeeFilter>("all");
+  const [departmentFilter, setDepartmentFilter] = useState("All Departments");
+  const [employeeSearch, setEmployeeSearch] = useState("");
   const [scheduleTab, setScheduleTab] = useState<ScheduleTab>("calendar");
+  const [scheduleDate, setScheduleDate] = useState<string | null>(null);
   const [detailEmployee, setDetailEmployee] = useState<string | null>(null);
   const [page, setPage] = useState<Page>("dashboard");
   const isAdmin = useIsAdmin();
   const navigate = (next: Page) => {
     setScheduleTab("calendar");
+    setScheduleDate(null);
     setRecordsTab("employees");
     setEmployeeFilter("all");
+    setEmployeeSearch("");
+    setDepartmentFilter("All Departments");
     setPage(next);
     if (next !== "employees") setDetailEmployee(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -6585,18 +7109,40 @@ export default function App() {
                       page={page === "password" ? "settings" : page}
                       setPage={navigate}
                       isAdmin={isAdmin}
+                      search={employeeSearch}
+                      onSearch={(value) => {
+                        setEmployeeSearch(value);
+                        if (value) {
+                          setDetailEmployee(null);
+                          setRecordsTab("employees");
+                          setEmployeeFilter("all");
+                          setDepartmentFilter("All Departments");
+                          setPage("employees");
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }
+                      }}
                     />
                     <main>
-                      {page === "dashboard" && <DashboardOverview isAdmin={isAdmin} onNavigate={navigate} onViewAssignments={() => { navigate("schedule"); setScheduleTab("assign"); }} onOpenRecord={(destination, id) => { if (destination === "admin" && !isAdmin) return; navigate(destination); setDetailEmployee(id); }} summary={<DashboardMetrics onOpen={(tab, filter) => { navigate("employees"); setDetailEmployee(null); setRecordsTab(tab); setEmployeeFilter(filter); }} />} />}
+                    {page === "dashboard" && 
+                    <DashboardOverview isAdmin={isAdmin} onNavigate={navigate} 
+                    onViewAssignments={() => { 
+                      navigate("schedule"); 
+                      setScheduleTab("assign"); 
+                    }} 
+                    onOpenRecord={(destination, id) => { if (destination === "admin" && !isAdmin) return; navigate(destination); setDetailEmployee(id); }} onOpenDepartment={(department) => { navigate("employees"); setDetailEmployee(null); setRecordsTab("employees"); setEmployeeFilter("all"); setDepartmentFilter(department ?? "All Departments"); }} onOpenScheduleDate={(date) => { navigate("schedule"); setScheduleTab("calendar"); setScheduleDate(date); }} summary={<DashboardMetrics onOpen={(tab, filter) => { navigate("employees"); setDetailEmployee(null); setRecordsTab(tab); setEmployeeFilter(filter); }} />} />}
                       {page === "employees" && (
                         <RecordsTabPage
                           initialTab={recordsTab}
+                          initialSearch={employeeSearch}
                           initialFilter={employeeFilter}
+                          initialDepartment={departmentFilter}
                           key={detailEmployee ?? "employees"}
                           initialSelected={detailEmployee}
+                          onTabChange={setRecordsTab}
+                          onFilterChange={setEmployeeFilter}
                         />
                       )}
-                      {page === "schedule" && <SchedulePage key={scheduleTab} initialTab={scheduleTab} />}
+                      {page === "schedule" && <SchedulePage key={scheduleTab} initialTab={scheduleTab} initialDate={scheduleDate ?? undefined} />}
                       {page === "history" && (
                         <HistoryPage
                           onView={(id) => {

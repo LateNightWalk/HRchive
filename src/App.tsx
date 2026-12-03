@@ -64,5 +64,5 @@ export default function App() {
     return <MainApp />;
   }
 
-  return <AuthApp page={page} onNavigate={setPage} />;
+  return <AuthApp />;
 }

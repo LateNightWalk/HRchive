@@ -601,6 +601,10 @@ input::placeholder {
   padding-right: 0;
   margin-right: calc(-1 * var(--employee-scrollbar-width, 0px));
 }
+.employee-records-page .positions-card {
+  padding: 10px;
+  min-height: var(--pane-h);
+}
 .employee-row:hover,
 .employee-row.selected {
   background: #eaf6f2;
@@ -3484,7 +3488,45 @@ input::placeholder {
   padding: 12px 14px;
 }
 .docm-tabs {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, 1fr);
+}
+.docm-edit-dialog .admin-confirm-description {
+  display: grid;
+  gap: 10px;
+}
+.docm-edit-dialog label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  text-align: left;
+}
+.docm-edit-dialog :is(input, .doh-dropdown-trigger) {
+  width: 100%;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid #e6e6e6;
+  border-radius: 5px;
+  font: 12px "Inter:Regular";
+}
+.shift-delete-actions .docm-archive-action {
+  color: #536176;
+  background: #e5e9ee;
+  border-color: #e5e9ee;
+}
+.shift-delete-actions .docm-archive-action:hover {
+  background: #d9dfe6;
+}
+.shift-delete-actions .admin-confirm-submit {
+  color: #fff;
+  background: #0f5b3c;
+  border-color: #0f5b3c;
+}
+.shift-delete-actions .admin-confirm-submit:hover {
+  background: #0b4932;
+}
+.shift-delete-actions {
+  flex-wrap: wrap;
 }
 .docm-tabs button {
   display: grid;
@@ -3529,7 +3571,7 @@ input::placeholder {
 .docm-filters {
   margin-bottom: 10px;
   display: grid;
-  grid-template-columns: 2.4fr 1fr 1fr 1fr;
+  grid-template-columns: 2.4fr 1fr 1fr 1fr auto;
   gap: 12px;
 }
 .docm-search {
@@ -3951,7 +3993,10 @@ input::placeholder {
 .office-expand-all:hover {
   background: #e8f5f0;
 }
-
+.office-expand-all:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .office-node-row {
   height: auto;
   min-height: 66px;
@@ -4048,6 +4093,37 @@ input::placeholder {
 }
 .office-hint b {
   color: #0f5b3c;
+}
+.dash-metric-notice {
+  margin: 0 0 8px;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #527187;
+  background: #f2f8f6;
+  border: 1px solid #dcece6;
+  border-radius: 5px;
+  font-size: 10px;
+}
+.dash-link {
+  padding: 4px 8px;
+  color: #0f5b3c;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font: 500 11px "Inter:Medium";
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .dash-link:hover {
+    background: #e8f5f0;
+  }
+}
+.dash-link:focus-visible {
+  outline: 2px solid #168051;
+  outline-offset: 2px;
 }
 .office-add-form {
   max-width: 720px;
@@ -4300,6 +4376,20 @@ input::placeholder {
   .admin-table td {
     color: #23485c;
   }
+  .admin-table tbody tr {
+  cursor: pointer;
+  transition: background-color 200ms ease;
+}
+.admin-table tbody tr:hover,
+.admin-table tbody tr:focus-within,
+.admin-table tbody tr.selected {
+  background: #edf7f3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-table tbody tr {
+    transition: none;
+  }
+}
   .capitalize {
     text-transform: capitalize;
   }
