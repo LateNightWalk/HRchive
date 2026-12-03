@@ -1,5 +1,6 @@
 import { supabase } from "../lib/supabaseClient";
 import {
+  ChangeEvent,
   FormEvent,
   ReactNode,
   useEffect,
@@ -48,6 +49,10 @@ import {
   type Position,
   PositionsProvider,
 } from "@/backend/PositionsContext";
+import {
+  fileStorage,
+  type StoredFile
+} from "../backend/FileStorage";
 
 const A = "/assets";
 
@@ -106,6 +111,9 @@ const num = (v: FormDataEntryValue | null): number | null => {
 const date = text;
 
 const bool = (v: FormDataEntryValue | null): boolean => v === "on";
+
+const formatStatusLabel = (value: string) =>
+  value.trim().replace(/[_-]+/g, " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 const recentActivity = [
   [
@@ -516,6 +524,8 @@ const documentRows: DocumentRow[] = [
 function useIsAdmin() {
   const [isAdmin, setIsAdmin] = useState(false);
 
+  // for backend
+  // reads the signed-in user's role from profiles (id, role) to gate the Admin nav item and page
   useEffect(() => {
     let active = true;
     (async () => {
@@ -734,6 +744,9 @@ function ProfileList({
   // Tanstack variables
   const features = tableFeatures({});
 
+  // for backend
+  // handleApprove/handleReject update profiles.status ("approved" | "rejected") by id
+  // handleRemove deletes the profiles row by id. All three call refresh() after saving
   const handleApprove = async (row: Profile) => {
     if (row.status.toLowerCase() === "approved") {
       if (
@@ -750,7 +763,7 @@ function ProfileList({
           .eq("id", row.id);
 
         if (error) throw error;
-      await refresh();
+        await refresh();
       })();
 
       toast.promise(request, {
@@ -1288,14 +1301,11 @@ function OfficeList({
   return (
     <section className="employee-list office-list card">
       <div className="list-filters office-filters">
-        <label>
-          <Icon file="69229.svg" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name or code..."
-          />
-        </label>
+        <SearchInput
+          value={search}
+          onValueChange={setSearch}
+          placeholder="Search by name or code..."
+        />
         <div className="office-actions">
           <button
             type="button"
@@ -1357,8 +1367,31 @@ function OfficeDetails({
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [parentOfficeCode, setParentOfficeCode] = useState(
+    office.parent_office_code ? String(office.parent_office_code) : "",
+  );
+  const [isActive, setIsActive] = useState(office.is_active ? "true" : "false");
   const [deleting, setDeleting] = useState(false);
+  const [removeRequested, setRemoveRequested] = useState(false);
+  const removeDialogRef = useRef<HTMLDialogElement>(null);
   const formId = "office-edit-form";
+
+  useEffect(() => {
+    if (
+      removeRequested &&
+      removeDialogRef.current &&
+      !removeDialogRef.current.open
+    )
+      removeDialogRef.current.showModal();
+  }, [removeRequested]);
+
+  const formatOfficeDate = (value: string) => {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleString("en-PH", {
+      timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric",
+      hour: "numeric", minute: "2-digit",
+    });
+  };
 
   const live = offices ?? [];
   const officeList = live.length ? live : MOCK_OFFICES;
@@ -1386,20 +1419,18 @@ function OfficeDetails({
     ["656b4.svg", "Parent Office", office.parent_office_name ?? "-"],
     ["40bd9.svg", "Head", office.head_employee ?? "-"],
     ["40bd9.svg", "Address", office.address ?? "-"],
-    ["8f4bb.svg", "Created at", office.created_at],
-    ["8bd69.svg", "Last updated at", office.updated_at],
+    ["8f4bb.svg", "Created at", formatOfficeDate(office.created_at)],
+    ["8bd69.svg", "Last updated at", formatOfficeDate(office.updated_at)],
     ["5c01a.svg", "Status", office.is_active ? "Active" : "Inactive"],
-  ];
-  const docs = [
-    ["Resume.pdf", "Apr 12, 2025"],
-    ["Contract.pdf", "Apr 10, 2025"],
-    ["Certificate.pdf", "Mar 28, 2025"],
   ];
 
   const subOffices = officeList.filter(
     (item) => String(item.parent_office_code ?? "") === String(office.code),
   );
 
+  // for backend
+  // deletes from offices by id. First blocks if child offices use parent_office_code
+  // expect FK error 23503 if other records still reference the office
   async function remove() {
     if (subOffices.length > 0) {
       setError(
@@ -1407,8 +1438,6 @@ function OfficeDetails({
       );
       return;
     }
-    if (!window.confirm(`Delete ${office.name}? This cannot be undone.`))
-      return;
 
     setError(null);
     setDeleting(true);
@@ -1431,12 +1460,15 @@ function OfficeDetails({
       return;
     }
     await refresh();
+    removeDialogRef.current?.close();
     onBack();
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    form.set("parent_office_code", parentOfficeCode);
+    form.set("is_active", isActive);
 
     setError(null);
     setSaving(true);
@@ -1475,6 +1507,54 @@ function OfficeDetails({
 
   return (
     <aside className="detail-card card">
+      <dialog
+        className="shift-delete-dialog"
+        ref={removeDialogRef}
+        aria-labelledby="office-delete-title"
+        aria-describedby="office-delete-description"
+        onClose={() => setRemoveRequested(false)}
+      >
+        <div className="shift-delete-icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" />
+          </svg>
+        </div>
+        <h2 id="office-delete-title">Delete office?</h2>
+        <p id="office-delete-description">
+          Delete <strong>{office.name}</strong> ({office.code})? This cannot be
+          undone.
+        </p>
+        {error && (
+          <p role="alert" className="text-sm text-red-600">
+            {error}
+          </p>
+        )}
+        <div className="shift-delete-actions">
+          <button
+            type="button"
+            autoFocus
+            disabled={deleting}
+            onClick={() => removeDialogRef.current?.close()}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="shift-delete-confirm"
+            disabled={deleting}
+            onClick={remove}
+          >
+            {deleting ? "Deleting…" : "Delete"}
+          </button>
+        </div>
+      </dialog>
       <form id={formId} hidden onSubmit={save} />
       <div className="detail-person">
         <div>
@@ -1482,7 +1562,7 @@ function OfficeDetails({
           <strong>
             {office.name} <em>{office.is_active ? "Active" : "Inactive"}</em>
           </strong>
-          <span>Last updated at · {office.updated_at}</span>
+          <span>Last updated at · {formatOfficeDate(office.updated_at)}</span>
         </div>
         <div className="detail-actions">
           {editing ? (
@@ -1521,11 +1601,10 @@ function OfficeDetails({
               </button>
               <button
                 className="back-button danger"
-                disabled={deleting}
-                onClick={remove}
+                onClick={() => setRemoveRequested(true)}
                 type="button"
               >
-                {deleting ? "Deleting..." : "Delete"}
+                Delete
               </button>
             </>
           )}
@@ -1549,14 +1628,10 @@ function OfficeDetails({
             <div>
               <Icon file="656b4.svg" />
               <b>Parent Office</b>
-              <select
+              <Dropdown
                 aria-label="Parent office"
-                defaultValue={
-                  office.parent_office_code
-                    ? String(office.parent_office_code)
-                    : ""
-                }
-                form={formId}
+                value={parentOfficeCode}
+                onChange={(event) => setParentOfficeCode(event.target.value)}
                 name="parent_office_code"
               >
                 <option value="">None (top-level office)</option>
@@ -1565,7 +1640,7 @@ function OfficeDetails({
                     {item.name}
                   </option>
                 ))}
-              </select>
+              </Dropdown>
             </div>
             <div>
               <Icon file="40bd9.svg" />
@@ -1592,15 +1667,15 @@ function OfficeDetails({
             <div>
               <Icon file="5c01a.svg" />
               <b>Status</b>
-              <select
+              <Dropdown
                 aria-label="Status"
-                defaultValue={office.is_active ? "true" : "false"}
-                form={formId}
+                value={isActive}
+                onChange={(event) => setIsActive(event.target.value)}
                 name="is_active"
               >
                 <option value="true">Active</option>
                 <option value="false">Inactive</option>
-              </select>
+              </Dropdown>
             </div>
             {info.slice(3, 5).map(([icon, label, value]) => (
               <div key={label}>
@@ -1632,28 +1707,7 @@ function OfficeDetails({
           </>
         )}
       </div>
-      <div className="linked-title">
-        Attached Documents <b>3</b>
-      </div>
-      <div className="documents">
-        {docs.map(([name, date]) => (
-          <div key={name}>
-            <span className="doc-icon">
-              <Icon file="e1322.svg" />
-            </span>
-            <span>
-              <strong>{name}</strong>
-              <small>Uploaded on {date}</small>
-            </span>
-            <button>
-              <Icon file="ed1dd.svg" /> View
-            </button>
-            <button>
-              <Icon file="d40ea.svg" /> Remove
-            </button>
-          </div>
-        ))}
-      </div>
+      <AttachedDocuments key={office.id} owner={office.name} />
     </aside>
   );
 }
@@ -1718,21 +1772,21 @@ function AddOffice({ onClose }: { onClose: () => void }) {
         <Field name="code" label="Office Code*" placeholder="e.g. HR" />
         <label>
           <span>Parent Office</span>
-          <select name="parent_office_code" defaultValue="">
+          <Dropdown name="parent_office_code" defaultValue="">
             <option value="">None (top-level office)</option>
             {officeList.map((item) => (
               <option key={item.id} value={String(item.code)}>
                 {item.name}
               </option>
             ))}
-          </select>
+          </Dropdown>
         </label>
         <label>
           <span>Status*</span>
-          <select name="is_active" defaultValue="true" required>
+          <Dropdown name="is_active" defaultValue="true" required>
             <option value="true">Active</option>
             <option value="false">Inactive</option>
-          </select>
+          </Dropdown>
         </label>
         <Field
           name="name"
@@ -1888,7 +1942,7 @@ function EmployeeList({
                 {employee.office_name} · {employee.position}
               </span>
             </span>
-            <span className="status">{employee.status}</span>
+            <span className="status">{formatStatusLabel(employee.status)}</span>
             <b className="chevron">›</b>
           </button>
         ))}
@@ -1900,30 +1954,200 @@ function EmployeeList({
   );
 }
 
+function AttachedDocuments({ owner }: { owner: string }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [docs, setDocs] = useState<StoredFile[]>([]);
+
+  useEffect(() => {
+    fileStorage.list("attached_document", owner).then(setDocs);
+  }, [owner]);
+
+  const add = async (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.currentTarget.files ?? []);
+    for (const file of files) {
+      const stored = await fileStorage.add("attached_document", owner, file);
+      setDocs((current) => [...current, stored]);
+    }
+    event.currentTarget.value = "";
+  };
+
+  const view = (doc: StoredFile) => {
+    if (doc.url) window.open(doc.url, "_blank", "noopener,noreferrer");
+    else toast.error(`No file is attached to ${doc.name} yet.`);
+  };
+
+  const remove = async (name: string) => {
+    const target = docs.find((doc) => doc.name === name);
+    if (!target) return;
+    await fileStorage.remove("attached_document", owner, target.id);
+    setDocs((current) => current.filter((doc) => doc.id !== target.id));
+  };
+
+  return (
+    <>
+      <div className="linked-title">
+        Attached Documents <b>{docs.length}</b>
+      </div>
+      <div className="documents">
+        {docs.map((doc) => (
+          <div key={doc.name}>
+            <span className="doc-icon">
+              <Icon file="add-employee/file-text.svg" />
+            </span>
+            <span>
+              <strong>{doc.name}</strong>
+              <small>Uploaded on {doc.uploaded}</small>
+            </span>
+            <button onClick={() => view(doc)} type="button">
+              <Icon file="employee-details/eye.svg" /> View
+            </button>
+            <button onClick={() => remove(doc.name)} type="button">
+              <Icon file="employee-details/trash-2.svg" /> Remove
+            </button>
+          </div>
+        ))}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => fileRef.current?.click()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              fileRef.current?.click();
+            }
+          }}
+        >
+          <span className="doc-icon">
+            <Icon file="add-employee/upload.svg" />
+          </span>
+          <span>
+            <strong>Upload</strong>
+            <small>PDF, DOC, DOCX (Max 5MB)</small>
+          </span>
+          <input
+            ref={fileRef}
+            type="file"
+            aria-label={`Upload document for ${owner}`}
+            onChange={add}
+            onClick={(event) => event.stopPropagation()}
+            hidden
+          />
+        </div>
+      </div>
+    </>
+  );
+}
+
 function EmployeeDetails({
   employee,
   onBack,
+  onEdit,
 }: {
   employee: Employee;
   onBack: () => void;
+  onEdit: () => void;
 }) {
+  const { refresh } = useEmployees();
+  const [removing, setRemoving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [removeRequested, setRemoveRequested] = useState(false);
+  const removeDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (
+      removeRequested &&
+      removeDialogRef.current &&
+      !removeDialogRef.current.open
+    )
+      removeDialogRef.current.showModal();
+  }, [removeRequested]);
+
+  // for backend
+  // deletes from employees by id
+  // employee_directory is a view, so the write goes to employees
+  async function remove() {
+    setError(null);
+    setRemoving(true);
+    const { data, error: deleteError } = await supabase
+      .from("employees")
+      .delete()
+      .eq("id", employee.id)
+      .select("id");
+    setRemoving(false);
+
+    if (deleteError) {
+      console.error(deleteError.code, deleteError.message);
+      setError(deleteError.message);
+      return;
+    }
+    if (!data?.length) {
+      setError(
+        "Nothing was removed. You may not have permission, or the record no longer exists.",
+      );
+      return;
+    }
+    await refresh();
+    removeDialogRef.current?.close();
+    onBack();
+  }
+
   const info = [
     ["employee-details/phone.svg", "Contact No.", employee.mobile ?? "-"],
     ["employee-details/mail.svg", "Email", employee.email ?? "-"],
     ["employee-details/building-2.svg", "Department", employee.office_name],
     ["employee-details/briefcase-business.svg", "Position", employee.position],
-    ["employee-details/badge-check.svg", "Status", employee.status],
-  ];
-  const docs = [
-    ["Resume.pdf", "Apr 12, 2025"],
-    ["Contract.pdf", "Apr 10, 2025"],
-    ["Certificate.pdf", "Mar 28, 2025"],
+    ["employee-details/badge-check.svg", "Status", formatStatusLabel(employee.status)],
   ];
   return (
     <aside className="detail-card employee-detail-card card">
-      <button className="back-button" onClick={onBack} type="button">
-        <Icon file="employee-details/chevron-left.svg" /> Back to list
-      </button>
+            <dialog
+        className="shift-delete-dialog"
+        ref={removeDialogRef}
+        aria-labelledby="employee-remove-title"
+        aria-describedby="employee-remove-description"
+        onClose={() => setRemoveRequested(false)}
+      >
+        <div className="shift-delete-icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" />
+          </svg>
+        </div>
+        <h2 id="employee-remove-title">Remove employee?</h2>
+        <p id="employee-remove-description">
+          Remove <strong>{employee.name}</strong> (
+          {employee.agency_employee_no})? This cannot be undone.
+        </p>
+        {error && (
+          <p role="alert" className="admin-confirm-error">
+            {error}
+          </p>
+        )}
+        <div className="shift-delete-actions">
+          <button
+            type="button"
+            autoFocus
+            disabled={removing}
+            onClick={() => removeDialogRef.current?.close()}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="shift-delete-confirm"
+            disabled={removing}
+            onClick={remove}
+          >
+            {removing ? "Removing…" : "Remove"}
+          </button>
+        </div>
+      </dialog>
       <div className="detail-person">
         <span className="avatar large">
           <Icon file="add-employee/user-round-muted.svg" />
@@ -1931,11 +2155,26 @@ function EmployeeDetails({
         <div>
           <small>{employee.agency_employee_no}</small>
           <strong>
-            {employee.name} <em>{employee.status}</em>
+            {employee.name} <em>{formatStatusLabel(employee.status)}</em>
           </strong>
           <span>
             {employee.position} · {employee.office_name}
           </span>
+        </div>
+        <div className="detail-actions">
+          <button className="back-button" onClick={onBack} type="button">
+            <Icon file="employee-details/chevron-left.svg" /> Back to list
+          </button>
+          <button className="back-button" onClick={onEdit} type="button">
+            Edit
+          </button>
+          <button
+            className="back-button danger"
+            onClick={() => setRemoveRequested(true)}
+            type="button"
+          >
+            Remove
+          </button>
         </div>
       </div>
       <div className="detail-info">
@@ -1946,29 +2185,13 @@ function EmployeeDetails({
             <span>{value}</span>
           </div>
         ))}
+        {error && (
+          <p role="alert" className="edit-error">
+            {error}
+          </p>
+        )}
       </div>
-      <div className="linked-title">
-        Attached Documents <b>3</b>
-      </div>
-      <div className="documents">
-        {docs.map(([name, date]) => (
-          <div key={name}>
-            <span className="doc-icon">
-              <Icon file="add-employee/file-text.svg" />
-            </span>
-            <span>
-              <strong>{name}</strong>
-              <small>Uploaded on {date}</small>
-            </span>
-            <button>
-              <Icon file="employee-details/eye.svg" /> View
-            </button>
-            <button>
-              <Icon file="employee-details/trash-2.svg" /> Remove
-            </button>
-          </div>
-        ))}
-      </div>
+      <AttachedDocuments key={employee.id} owner={employee.name} />
     </aside>
   );
 }
@@ -1983,9 +2206,8 @@ function RecordsTabPage({
   initialFilter?: EmployeeFilter;
 }) {
   const [tab, setTab] = useState<RecordsTab>(initialTab);
-  const current = recordsTabs.find((item) => item.id === tab);
   return (
-    <div className="page-wrap">
+    <div className="page-wrap employee-records-page">
       <div className="page-heading compact">
         <div>
           <h1>Employee Records Management</h1>
@@ -2029,6 +2251,7 @@ function EmployeeRecordsPage({
   const [selected, setSelected] = useState<string | null>(initialSelected);
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState(false);
   const employee = employees.find((item) => item.id === selected);
 
   return (
@@ -2053,10 +2276,20 @@ function EmployeeRecordsPage({
       {/*     </div> */}
       {/*   )} */}
       {/* </div> */}
-      {adding ? (
-        <AddEmployee onClose={() => setAdding(false)} />
+      {adding || (editing && employee) ? (
+        <AddEmployee
+          employee={editing ? employee : null}
+          onClose={() => {
+            setAdding(false);
+            setEditing(false);
+          }}
+        />
       ) : employee ? (
-        <EmployeeDetails employee={employee} onBack={() => setSelected(null)} />
+        <EmployeeDetails
+          employee={employee}
+          onBack={() => setSelected(null)}
+          onEdit={() => setEditing(true)}
+        />
       ) : (
         <div className="records-grid">
           <EmployeeList
@@ -2132,6 +2365,9 @@ function PositionForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // for backend
+  // insert/update positions: item_number, title, salary_grade, office_id, is_active
+  // edit mode also writes updated_at. Duplicate item_number returns 23505
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -2214,24 +2450,27 @@ function PositionForm({
         />
         <label>
           <span>Status*</span>
-          <select
+          <Dropdown
             name="is_active"
             defaultValue={position?.is_active === false ? "false" : "true"}
           >
             <option value="true">Active</option>
             <option value="false">Inactive</option>
-          </select>
+          </Dropdown>
         </label>
         <label className="wide">
           <span>Office</span>
-          <select name="office_id" defaultValue={position?.office_id ?? ""}>
+          <Dropdown
+            name="office_id"
+            defaultValue={position?.office_id ?? ""}
+          >
             <option value="">None (not tied to an office)</option>
             {officeList.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
               </option>
             ))}
-          </select>
+          </Dropdown>
         </label>
       </FormSection>
       <div className="form-actions">
@@ -2260,6 +2499,19 @@ function PositionsRecordsPage() {
   const [editing, setEditing] = useState<Position | "new" | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [positionToDelete, setPositionToDelete] = useState<Position | null>(
+    null,
+  );
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (
+      positionToDelete &&
+      deleteDialogRef.current &&
+      !deleteDialogRef.current.open
+    )
+      deleteDialogRef.current.showModal();
+  }, [positionToDelete]);
 
   const officeName = (id: string | null) =>
     officeList.find((item) => item.id === id)?.name ?? "—";
@@ -2276,9 +2528,18 @@ function PositionsRecordsPage() {
     );
   }, [positions, search, officeFilter, officeList]);
 
+  const [page, setPage] = useState(1);
+  const pageSize = 8;
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, officeFilter]);
+
+  // for backend
+  // deletes positions by id. Error 23503 means employees still reference it
   async function remove(p: Position) {
-    if (!window.confirm(`Delete position "${p.title}"? This cannot be undone.`))
-      return;
     setActionError(null);
     setBusyId(p.id);
     const { data, error: deleteError } = await supabase
@@ -2304,6 +2565,8 @@ function PositionsRecordsPage() {
       return;
     }
     await refresh();
+    deleteDialogRef.current?.close();
+    setPositionToDelete(null);
   }
 
   if (editing) {
@@ -2320,21 +2583,14 @@ function PositionsRecordsPage() {
   return (
     <div className="records-page">
       <section className="card data-card sched-pane">
-        <div className="data-title-row">
-          <PanelTitle
-            title="Positions"
-            subtitle="Create and manage positions that can be assigned to employees."
+        <div className="list-filters office-filters">
+          <SearchInput
+            value={search}
+            onValueChange={setSearch}
+            placeholder="Search positions..."
           />
           <div className="office-actions">
-            <label className="table-search">
-              <Icon file="bfdda.svg" />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search positions..."
-              />
-            </label>
-            <select
+            <Dropdown
               aria-label="Filter by office"
               value={officeFilter}
               onChange={(event) => setOfficeFilter(event.target.value)}
@@ -2345,7 +2601,7 @@ function PositionsRecordsPage() {
                   {item.name}
                 </option>
               ))}
-            </select>
+            </Dropdown>
             <button
               type="button"
               className="office-expand-all office-add-btn"
@@ -2367,7 +2623,7 @@ function PositionsRecordsPage() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((p) => (
+              {visible.map((p) => (
                 <tr key={p.id}>
                   <td>{p.item_number ?? "—"}</td>
                   <td>{p.title}</td>
@@ -2386,10 +2642,9 @@ function PositionsRecordsPage() {
                       <button
                         type="button"
                         className="danger"
-                        disabled={busyId === p.id}
-                        onClick={() => remove(p)}
+                        onClick={() => setPositionToDelete(p)}
                       >
-                        {busyId === p.id ? "Deleting..." : "Delete"}
+                        Delete
                       </button>
                     </div>
                   </td>
@@ -2413,10 +2668,64 @@ function PositionsRecordsPage() {
           </p>
         )}
         <TablePagination
-          label={`Showing ${filtered.length} of ${positions.length} positions`}
-          pages={1}
+          label={`Showing ${
+            filtered.length ? (page - 1) * pageSize + 1 : 0
+          }-${Math.min(page * pageSize, filtered.length)} of ${filtered.length} positions`}
+          pages={pages}
+          page={page}
+          onPageChange={setPage}
         />
       </section>
+      <dialog
+        className="shift-delete-dialog"
+        ref={deleteDialogRef}
+        aria-labelledby="position-delete-title"
+        aria-describedby="position-delete-description"
+        onClose={() => setPositionToDelete(null)}
+      >
+        <div className="shift-delete-icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" />
+          </svg>
+        </div>
+        <h2 id="position-delete-title">Delete position?</h2>
+        <p id="position-delete-description">
+          Delete <strong>{positionToDelete?.title}</strong>? This cannot be
+          undone.
+        </p>
+        {actionError && (
+          <p role="alert" className="text-sm text-red-600">
+            {actionError}
+          </p>
+        )}
+        <div className="shift-delete-actions">
+          <button
+            type="button"
+            autoFocus
+            disabled={busyId === positionToDelete?.id}
+            onClick={() => deleteDialogRef.current?.close()}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="shift-delete-confirm"
+            disabled={busyId === positionToDelete?.id}
+            onClick={() => {
+              if (positionToDelete) remove(positionToDelete);
+            }}
+          >
+            {busyId === positionToDelete?.id ? "Deleting…" : "Delete"}
+          </button>
+        </div>
+      </dialog>
     </div>
   );
 }
@@ -2445,6 +2754,7 @@ function Field({
         placeholder={placeholder}
         required={label.includes("*")}
         wide={wide}
+        defaultValue={defaultValue}
       />
     );
   }
@@ -2579,20 +2889,123 @@ function FormSection({
   );
 }
 
-function AddEmployee({ onClose }: { onClose: () => void }) {
+function AddEmployee({
+  onClose,
+  employee = null,
+}: {
+  onClose: () => void;
+  employee?: Employee | null;
+}) {
   const { refresh } = useEmployees();
+  const { offices } = useOffices();
+  const { positions } = usePositions();
   const enums = useEnums();
   const [saved, setSaved] = useState(false);
-  const docs = [
+  const [record, setRecord] = useState<Record<string, string | number | null> | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!employee) return;
+    supabase
+      .from("employees")
+      .select("*")
+      .eq("id", employee.id)
+      .single()
+      .then(({ data }) =>
+        setRecord(data as Record<string, string | number | null> | null),
+      );
+  }, [employee]);
+
+  const initial = (key: string) => record?.[key] == null ? "" : String(record[key]);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+
+  const removePhoto = () => {
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    setPhoto(null);
+    setPhotoUrl(null);
+    setPhotoError(null);
+    if (photoInputRef.current) photoInputRef.current.value = "";
+  };
+
+  useEffect(() => {
+    return () => {
+      if (photoUrl) URL.revokeObjectURL(photoUrl);
+    };
+  }, [photoUrl]);
+
+  const changePhoto = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    if (!file) return;
+    if (
+      !["image/png", "image/jpeg"].includes(file.type) ||
+      file.size > 2 * 1024 * 1024
+    ) {
+      setPhotoError("Supported formats: JPG, PNG (Max 2MB)");
+      return;
+    }
+    setPhotoError(null);
+    setPhoto(file);
+    setPhotoUrl(URL.createObjectURL(file));
+  };
+  const requiredDocs = [
     "Resume",
     "Contract",
     "Certificate",
     "Medical License",
     "Government ID",
   ];
+  const [uploadedDocs, setUploadedDocs] = useState<Record<string, File>>({});
+  const [docError, setDocError] = useState<string | null>(null);
+
+  const changeDoc = (doc: string, event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    if (!file) return;
+    if (
+      ![
+        "application/pdf",
+        "application/msword",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      ].includes(file.type) ||
+      file.size > 5 * 1024 * 1024
+    ) {
+      setDocError("PDF, DOC, DOCX (Max 5MB)");
+      return;
+    }
+    setDocError(null);
+    setUploadedDocs((current) => ({ ...current, [doc]: file }));
+    event.currentTarget.value = "";
+  };
+
+  const removeDoc = (doc: string) => {
+    setUploadedDocs((current) => {
+      const next = { ...current };
+      delete next[doc];
+      return next;
+    });
+    setDocError(null);
+  };
+  const [cancelRequested, setCancelRequested] = useState(false);
+  const cancelDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (
+      cancelRequested &&
+      cancelDialogRef.current &&
+      !cancelDialogRef.current.open
+    )
+      cancelDialogRef.current.showModal();
+  }, [cancelRequested]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // for backend
+  // insert/update employees with agency_employee_no, names, birth/contact fields,
+  // employee_status, email, mobile_no, position_id, office_id
+  // edit mode uses employee.id from employee_directory; confirm it maps to employees.id
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formE1 = event.currentTarget;
@@ -2602,7 +3015,7 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
     setSaved(false);
     setLoading(true);
 
-    const { error: insertError } = await supabase.from("employees").insert({
+    const values = {
       agency_employee_no: text(form.get("agency_employee_no")),
       surname: text(form.get("surname")),
       first_name: text(form.get("first_name")),
@@ -2620,13 +3033,20 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
       philsys_no: text(form.get("philsys_no")),
       tin: text(form.get("tin")),
       employee_status: text(form.get("employee_status")),
-    });
+      email: text(form.get("email")),
+      mobile_no: text(form.get("mobile_no")),
+      position_id: text(form.get("position_id")),
+      office_id: text(form.get("office_id")),
+    };
+    const { error: saveError } = employee
+      ? await supabase.from("employees").update(values).eq("id", employee.id)
+      : await supabase.from("employees").insert(values);
 
     setLoading(false);
 
-    if (insertError) {
-      console.error(insertError.code, insertError.message);
-      setError(insertError.message);
+    if (saveError) {
+      console.error(saveError.code, saveError.message);
+      setError(saveError.message);
       return;
     }
 
@@ -2637,6 +3057,50 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="page-wrap add-employee-page">
+      <dialog
+        className="shift-delete-dialog"
+        ref={cancelDialogRef}
+        aria-labelledby="employee-cancel-title"
+        aria-describedby="employee-cancel-description"
+        onClose={() => setCancelRequested(false)}
+      >
+        <div className="shift-delete-icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" />
+          </svg>
+        </div>
+        <h2 id="employee-cancel-title">Discard unsaved changes?</h2>
+        <p id="employee-cancel-description">
+          Are you sure you want to close this form without saving? Any unsaved
+          information will be lost.
+        </p>
+        <div className="shift-delete-actions">
+          <button
+            type="button"
+            autoFocus
+            onClick={() => cancelDialogRef.current?.close()}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="shift-delete-confirm"
+            onClick={() => {
+              cancelDialogRef.current?.close();
+              onClose();
+            }}
+          >
+            Discard
+          </button>
+        </div>
+      </dialog>
       <div className="form-layout">
         <form className="employee-form card" onSubmit={submit}>
           <FormSection
@@ -2647,101 +3111,157 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
               name="agency_employee_no"
               label="Agency Employee Number*"
               placeholder="Enter agency employee number"
+              defaultValue={initial("agency_employee_no")}
             />
             <Field
               name="first_name"
               label="First Name*"
               placeholder="Enter first name"
+              defaultValue={initial("first_name")}
             />
             <Field
               name="surname"
               label="Last Name*"
               placeholder="Enter last name"
+              defaultValue={initial("surname")}
             />
             <Field
               name="middle_name"
               label="Middle Name"
               placeholder="Enter middle name"
+              defaultValue={initial("middle_name")}
             />
             <Field
               name="name_extension"
               label="Suffix"
               placeholder="Select suffix"
+              defaultValue={initial("name_extension")}
             />
             <Field
               name="birth_date"
               label="Date of Birth*"
               placeholder="dd/mm/yyyy"
               type="date"
+              defaultValue={initial("birth_date")}
             />
             <Field
               name="birth_place"
               label="Place of Birth"
               placeholder="Enter birthplace"
+              defaultValue={initial("birth_place")}
             />
             <SelectField
               name="sex"
               label="Sex at Birth*"
               placeholder="Select sex"
               options={enums.sex_type ?? []}
+              defaultValue={initial("sex")}
             />
             <SelectField
               name="civil_status"
               label="Civil Status*"
               placeholder="Select civil status"
               options={enums.civil_status_type ?? []}
+              defaultValue={initial("civil_status")}
             />
             <Field
               name="height_m"
               label="Height (m)"
               placeholder="Enter height in meters"
               type="number"
+              defaultValue={initial("height_m")}
             />
             <Field
               name="weight_kg"
               label="Weight (kg)"
               placeholder="Enter weight in kilograms"
               type="number"
+              defaultValue={initial("weight_kg")}
             />
             <SelectField
               name="blood_type"
               label="Blood Type"
               placeholder="Select blood type"
               options={enums.blood_type_enum ?? []}
+              defaultValue={initial("blood_type")}
             />
             <Field
               name="pagibig_id_no"
               label="Pag-IBIG ID number"
               placeholder="Enter Pag-IBIG ID number"
+              defaultValue={initial("pagibig_id_no")}
             />
             <Field
               name="philhealth_no"
               label="PhilHealth Number"
               placeholder="Enter PhilHealth number"
+              defaultValue={initial("philhealth_no")}
             />
             <Field
               name="philsys_no"
               label="PhilSys Card Number (PCN)"
               placeholder="Enter PCN"
+              defaultValue={initial("philsys_no")}
             />
             <Field
               name="tin"
               label="Tax Identification Number (TIN)"
               placeholder="Enter TIN"
+              defaultValue={initial("tin")}
             />
             <SelectField
               name="employee_status"
               label="Employement Status"
               placeholder="Select employment status"
               options={enums.employee_status_type ?? []}
+              defaultValue={initial("employee_status")}
             />
+            <Field
+              name="email"
+              label="Email"
+              placeholder="Enter email address"
+              type="email"
+              defaultValue={initial("email")}
+            />
+            <Field
+              name="mobile_no"
+              label="Contact No."
+              placeholder="Enter contact number"
+              defaultValue={initial("mobile_no")}
+            />
+            <label>
+              <span>Position</span>
+              <Dropdown
+                name="position_id"
+                defaultValue={initial("position_id")}
+              >
+                <option value="">No position</option>
+                {positions.map((position) => (
+                  <option key={position.id} value={position.id}>
+                    {position.title}
+                  </option>
+                ))}
+              </Dropdown>
+            </label>
+            <label>
+              <span>Office</span>
+              <Dropdown name="office_id" defaultValue={initial("office_id")}>
+                <option value="">No office</option>
+                {offices.map((office) => (
+                  <option key={office.id} value={office.id}>
+                    {office.name}
+                  </option>
+                ))}
+              </Dropdown>
+            </label>
           </FormSection>
           <div className="form-actions">
-            <button type="button" onClick={onClose}>
+            <button type="button" onClick={() => setCancelRequested(true)}>
               Close
             </button>
             <button className="primary" type="submit">
-              <Icon file="add-employee/save.svg" /> Save Employee
+              <Icon file="add-employee/save.svg" />{" "}
+              {employee ? "Update Employee" : "Save Employee"}
             </button>
           </div>
           {error && (
@@ -2751,7 +3271,9 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
           )}
           {saved && (
             <div className="toast" role="status">
-              Employee record saved successfully.
+              {employee
+                ? "Employee record updated successfully."
+                : "Employee record saved successfully."}
             </div>
           )}
         </form>
@@ -2760,40 +3282,104 @@ function AddEmployee({ onClose }: { onClose: () => void }) {
             <h2>
               <Icon file="employee-records/user-round.svg" /> Profile Image
             </h2>
-            <label>
+            <div
+              className="profile-upload-box"
+              role="button"
+              tabIndex={0}
+              onClick={() => photoInputRef.current?.click()}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  photoInputRef.current?.click();
+                }
+              }}
+            >
               <span className="profile-placeholder">
-                <Icon file="add-employee/user-round-muted.svg" />
+                {photoUrl ? (
+                  <img
+                    className="size-full rounded-full object-cover"
+                    src={photoUrl}
+                    alt="Profile preview"
+                  />
+                ) : (
+                  <Icon file="add-employee/user-round-muted.svg" />
+                )}
+                {photoUrl && (
+                  <button
+                    type="button"
+                    aria-label="Remove profile image"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      removePhoto();
+                    }}
+                    className="profile-remove"
+                  >
+                    ×
+                  </button>
+                )}
               </span>
               <input
+                ref={photoInputRef}
                 type="file"
                 aria-label="Upload profile image"
                 accept="image/png,image/jpeg"
+                onChange={changePhoto}
+                onClick={(event) => event.stopPropagation()}
+                hidden
               />
               <b>
                 <Icon file="add-employee/upload.svg" /> Upload Image
               </b>
-            </label>
+            </div>
             <small>Supported formats: JPG, PNG (Max 2MB)</small>
           </section>
           <section className="required-docs card">
             <h2>
               <Icon file="add-employee/file-text.svg" /> Required Documents
             </h2>
-            {docs.map((doc) => (
-              <div key={doc}>
-                <span className="doc-icon">
-                  <Icon file="add-employee/file-text.svg" />
-                </span>
-                <span>
-                  <strong>{doc}</strong>
-                  <small>PDF, DOC, DOCX (Max 5MB)</small>
-                </span>
-                <label>
-                  <input type="file" aria-label={`Upload ${doc}`} />
-                  <Icon file="add-employee/upload.svg" /> Upload
-                </label>
+            {requiredDocs.map((doc) => {
+              const file = uploadedDocs[doc];
+              return (
+                <div key={doc}>
+                  <span className="doc-icon">
+                    <Icon file="add-employee/file-text.svg" />
+                  </span>
+                  <span>
+                    <strong>{file?.name ?? doc}</strong>
+                    <small>
+                      {file
+                        ? `${(file.size / 1024 / 1024).toFixed(1)} MB`
+                        : "PDF, DOC, DOCX (Max 5MB)"}
+                    </small>
+                  </span>
+                  {file ? (
+                    <button
+                      type="button"
+                      aria-label={`Remove ${doc}`}
+                      onClick={() => removeDoc(doc)}
+                      className="admin-btn admin-btn-danger"
+                    >
+                      Remove
+                    </button>
+                  ) : (
+                    <label>
+                      <input
+                        type="file"
+                        aria-label={`Upload ${doc}`}
+                        onChange={(event) => changeDoc(doc, event)}
+                        hidden
+                      />
+                      <Icon file="add-employee/upload.svg" /> Upload
+                    </label>
+                  )}
+                </div>
+              );
+            })}
+            {docError && (
+              <div role="alert" className="text-sm text-red-600">
+                {docError}
               </div>
-            ))}
+            )}
           </section>
         </div>
       </div>
@@ -3041,7 +3627,7 @@ function HistoryPage({ onView }: { onView: (id: string) => void }) {
                     </span>
                     {/* <em>Last activity: {employee.activity}</em> */}
                   </span>
-                  <button onClick={() => onView(employee.agency_employee_no)}>
+                  <button onClick={() => onView(employee.id)}>
                     View Details ›
                   </button>
                 </div>
@@ -3575,6 +4161,15 @@ function ScheduleCalendar() {
     <>
       {/* <StatCards stats={scheduleStats} interactive /> */}
       <section className="calendar-card card">
+        <div className="title-row">
+          <div>
+            <h2>
+              <Icon file="sidebar/calendar-days.svg" />
+              Schedule Calendar
+            </h2>
+            <p>View duty schedules and manage shift assignments.</p>
+          </div>
+        </div>
         <div className="calendar-filters">
           <div className="calendar-select">
             <span>Department</span>
@@ -3976,6 +4571,10 @@ function ShiftTypes() {
     shift.name.toLowerCase().includes(search.trim().toLowerCase()),
   );
 
+  // for backend
+  // insert/update shift_types: name, code, start_time, end_time, color_code, is_active,
+  // unpaid_break_minutes, paid_break_minutes, grace_period_in_minutes, early_out_threshold_minutes
+  // delete dialog permanently deletes by id
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -4166,39 +4765,31 @@ function ShiftTypes() {
             <path d="M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2M10 11v5M14 11v5" />
           </svg>
         </div>
-        <h2 id="shift-delete-title">
-          {shiftToDelete?.is_active ? "Deactivate" : "Activate"} shift type?
-        </h2>
+        <h2 id="shift-delete-title">Delete shift type?</h2>
         <p id="shift-delete-description">
-          {shiftToDelete?.is_active ? "Deactivate" : "Reactivate"}{" "}
-          <strong>{shiftToDelete?.name}</strong>? It will remain in existing
-          schedules.
+          Delete <strong>{shiftToDelete?.name}</strong>? This cannot be undone.
         </p>
         <div className="shift-delete-actions">
-          <button
-            type="button"
-            autoFocus
-            onClick={() => deleteDialogRef.current?.close()}
-          >
+          <button type="button" autoFocus onClick={() => deleteDialogRef.current?.close()}>
             Cancel
           </button>
-          <button
-            type="button"
-            className="shift-delete-confirm"
-            onClick={async () => {
-              if (shiftToDelete) {
-                const { error } = await supabase
-                  .from("shift_types")
-                  .update({ is_active: !shiftToDelete.is_active })
-                  .eq("id", shiftToDelete.id);
-                if (error) toast.error(error.message);
-                else await refresh();
-              }
-              deleteDialogRef.current?.close();
-            }}
-          >
-            {shiftToDelete?.is_active ? "Deactivate" : "Activate"}
-          </button>
+              <button
+                type="button"
+                className="shift-delete-confirm"
+                onClick={async () => {
+                  if (shiftToDelete) {
+                    const { error } = await supabase
+                      .from("shift_types")
+                      .delete()
+                      .eq("id", shiftToDelete.id);
+                    if (error) toast.error(error.message);
+                    else await refresh();
+                  }
+                  deleteDialogRef.current?.close();
+                }}
+              >
+                Delete
+              </button>
         </div>
       </dialog>
 
@@ -4446,23 +5037,6 @@ function AssignShifts() {
       clearDialogRef.current.showModal();
   }, [clearListRequested]);
   const [selectedDate, setSelectedDate] = useState(() => new Date());
-  const [visibleMonth, setVisibleMonth] = useState(() => {
-    const today = new Date();
-    return new Date(today.getFullYear(), today.getMonth(), 1);
-  });
-  const year = visibleMonth.getFullYear();
-  const month = visibleMonth.getMonth();
-  const offset = new Date(year, month, 1).getDay();
-  const numberOfDays = new Date(year, month + 1, 0).getDate();
-  const calendarDates = Array.from(
-    { length: Math.ceil((offset + numberOfDays) / 7) * 7 },
-    (_, index) => new Date(year, month, index - offset + 1),
-  );
-  const formattedDate = selectedDate.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
   const scheduleDate = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, "0")}-${String(selectedDate.getDate()).padStart(2, "0")}`;
   const selectedShift = shift_types.find((shift) => shift.id === shiftTypeId);
   const intervalFor = (
@@ -4494,15 +5068,24 @@ function AssignShifts() {
       }) ?? null
     );
   };
+
+  // for backend
+  // add: inserts shift_assignments (employee, shift_type, schedule_date) after an overlap query
+  // on the selected date and adjacent dates using shift_types start/end/crosses_midnight
+  // remove: deletes one assignment by id. Clear: deletes all listed assignments by id
   const visibleConflict = findConflict(assignments);
   return (
     <div className="assign-layout sched-pane">
       <section className="card assignment-card">
-        <PanelTitle
-          title="Assign Employee to Shift"
-          subtitle="Select an employee, date, and shift to create schedule assignment."
-          icon="dashboard/user-round-check.svg"
-        />
+        <div className="title-row">
+          <div>
+            <h2>
+              <Icon file="dashboard/user-round-check.svg" />
+              Assign Employee to Shift
+            </h2>
+            <p>Select an employee, date, and shift to create schedule assignment.</p>
+          </div>
+        </div>
         <div className="assign-fields">
           <label className="sched-field">
             <span>Employee*</span>
@@ -4539,14 +5122,19 @@ function AssignShifts() {
                 ))}
             </Dropdown>
           </label>
-          <label className="sched-field">
-            <span>Date*</span>
-            <input
-              value={formattedDate}
-              readOnly
-              aria-label="Selected schedule date"
+          <div className="sched-field">
+            <DatePicker
+              name="assign-date"
+              label="Date*"
+              defaultValue={scheduleDate}
+              onValueChange={(value) => {
+                if (value) {
+                  const [year, month, day] = value.split("-").map(Number);
+                  setSelectedDate(new Date(year, month - 1, day));
+                }
+              }}
             />
-          </label>
+          </div>
         </div>
         <div className="time-summary">
           <div>
@@ -4643,134 +5231,21 @@ function AssignShifts() {
             ＋ Add To Schedule List
           </button>
         </div>
-        <div className="calendar-box">
-          <h3>
-            <Icon file="sidebar/calendar-days.svg" /> Select Date
-          </h3>
-          <div className="assign-calendar">
-            <div className="assign-calendar-header">
-              <button
-                type="button"
-                aria-label="Previous month"
-                onClick={() => setVisibleMonth(new Date(year, month - 1, 1))}
-              >
-                ‹
-              </button>
-              <strong aria-live="polite">
-                {visibleMonth.toLocaleDateString("en-US", {
-                  month: "long",
-                  year: "numeric",
-                })}
-              </strong>
-              <button
-                type="button"
-                aria-label="Next month"
-                onClick={() => setVisibleMonth(new Date(year, month + 1, 1))}
-              >
-                ›
-              </button>
-            </div>
-            <div
-              className="assign-calendar-grid"
-              role="group"
-              aria-label="Select a date"
-            >
-              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-                <span className="assign-calendar-weekday" key={day}>
-                  {day}
-                </span>
-              ))}
-              {calendarDates.map((date) => {
-                const selected =
-                  date.getFullYear() === selectedDate.getFullYear() &&
-                  date.getMonth() === selectedDate.getMonth() &&
-                  date.getDate() === selectedDate.getDate();
-                return (
-                  <button
-                    type="button"
-                    key={`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`}
-                    className={`${date.getMonth() !== month ? "outside " : ""}${selected ? "selected" : ""}`}
-                    aria-label={date.toLocaleDateString("en-US", {
-                      weekday: "long",
-                      month: "long",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setSelectedDate(date);
-                      setVisibleMonth(
-                        new Date(date.getFullYear(), date.getMonth(), 1),
-                      );
-                    }}
-                  >
-                    {date.getDate()}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          <div className="shift-legend">
-            <strong>Available Shifts</strong>
-            {shift_types
-              .filter((s) => s.is_active)
-              .map((shift) => (
-                <div className="legend-row" key={shift.id}>
-                  <i style={{ backgroundColor: shift.color_code }} />
-                  <span>
-                    <b>{shift.name}</b>
-                    <small>
-                      {formatShiftTime(shift.start_time)} –{" "}
-                      {formatShiftTime(shift.end_time)}
-                    </small>
-                  </span>
-                </div>
-              ))}
-          </div>
-        </div>
-      </section>
-      <aside className="assign-side">
-        <section
-          className={`card conflict${visibleConflict ? " has-conflict" : ""}`}
-        >
-          <h3>
-            <Icon file="sidebar/shield-user.svg" /> Schedule Conflict Check
-          </h3>
-          <div
-            className={`success-banner${visibleConflict ? " conflict-banner" : ""}`}
-          >
-            <b>
-              {visibleConflict ? "!" : employeeId && selectedShift ? "✓" : "i"}
-            </b>
-            <span>
-              <strong>
-                {visibleConflict
-                  ? "Schedule conflict detected"
-                  : employeeId && selectedShift
-                    ? "No overlapping shift found"
-                    : "Conflict check"}
-              </strong>
-              <small>
-                {visibleConflict
-                  ? `${shift_types.find((shift) => shift.id === visibleConflict.shift_type)?.name ?? "Existing shift"} overlaps the selected shift on ${new Date(`${visibleConflict.schedule_date}T00:00:00`).toLocaleDateString()}.`
-                  : employeeId && selectedShift
-                    ? "The selected shift does not overlap this employee’s current assignments."
-                    : "Choose an employee and shift to check for overlapping assignments."}
-              </small>
-            </span>
-          </div>
-          <ul>
-            <li>
-              Checks assignments on the selected date and adjacent dates,
-              including overnight shifts.
-            </li>
-            <li>Overlapping assignments are blocked before they are added.</li>
-          </ul>
-        </section>
         <section className="card schedule-list">
-          <h3>
-            <Icon file="sidebar/calendar-days.svg" /> Assigned Schedule List{" "}
-            <b>{assignments.length}</b>
+          <h3 className="data-title-row">
+            <span className="office-actions">
+              <Icon file="sidebar/calendar-days.svg" /> Assigned Schedule List{" "}
+              <b>{assignments.length}</b>
+            </span>
+            <button
+              ref={clearTriggerRef}
+              onClick={() => setClearListRequested(true)}
+              disabled={assignments.length === 0}
+              type="button"
+              className="office-expand-all"
+            >
+              Clear List
+            </button>
           </h3>
           <div className="assigned-head">
             <span>Employee</span>
@@ -4805,10 +5280,15 @@ function AssignShifts() {
                         `${item.schedule_date}T00:00:00`,
                       ).toLocaleDateString()}
                     </span>
-                    <span className="shift-pill">
-                      <strong>{shift?.name ?? "Unknown shift"}</strong>
+                    <span className="flex flex-col items-start gap-1.5">
+                      <i className="dv-pill"
+                        style={{backgroundColor: shift?.color_code, color: "#111827",}}>
+                        {shift?.name ?? "Unknown shift"}
+                      </i>
                       <small>
-                        {shift ? `${shift.start_time} – ${shift.end_time}` : ""}
+                        {shift
+                          ? `${formatShiftTime(shift.start_time)} – ${formatShiftTime(shift.end_time)}`
+                          : ""}
                       </small>
                     </span>
                     <button
@@ -4934,25 +5414,80 @@ function AssignShifts() {
               <button
                 type="button"
                 className="shift-delete-confirm"
-                onClick={() => clearDialogRef.current?.close()}
+                onClick={async () => {
+                  for (const item of assignments) {
+                    const { error } = await supabase
+                      .from("shift_assignments")
+                      .delete()
+                      .eq("id", item.id);
+                    if (error) {
+                      toast.error(error.message);
+                      clearDialogRef.current?.close();
+                      return;
+                    }
+                  }
+                  await refresh();
+                  clearDialogRef.current?.close();
+                }}
               >
-                Close
+                Clear
               </button>
             </div>
           </dialog>
-          <div className="list-actions">
-            <button
-              ref={clearTriggerRef}
-              onClick={() => setClearListRequested(true)}
-              disabled={assignments.length === 0}
-              type="button"
-            >
-              Clear List
-            </button>
-            <button className="primary" type="button">
-              ✓ &nbsp; Assign Schedule
-            </button>
+        </section>
+      </section>
+      <aside className="assign-side">
+        <section className={`card conflict${visibleConflict ? " has-conflict" : ""}`}>
+          <h3>
+            <Icon file="sidebar/shield-user.svg" /> Schedule Conflict Check
+          </h3>
+          <div
+            className={`success-banner${visibleConflict ? " conflict-banner" : ""}`}
+          >
+            <b>
+              {visibleConflict ? "!" : employeeId && selectedShift ? "✓" : "i"}
+            </b>
+            <span>
+              <strong>
+                {visibleConflict
+                  ? "Schedule conflict detected"
+                  : employeeId && selectedShift
+                    ? "No overlapping shift found"
+                    : "Conflict check"}
+              </strong>
+              <small>
+                {visibleConflict
+                  ? `${shift_types.find((shift) => shift.id === visibleConflict.shift_type)?.name ?? "Existing shift"} overlaps the selected shift on ${new Date(`${visibleConflict.schedule_date}T00:00:00`).toLocaleDateString()}.`
+                  : employeeId && selectedShift
+                    ? "The selected shift does not overlap this employee’s current assignments."
+                    : "Choose an employee and shift to check for overlapping assignments."}
+              </small>
+            </span>
           </div>
+          <ul>
+            <li>
+              Checks assignments on the selected date and adjacent dates,
+              including overnight shifts.
+            </li>
+            <li>Overlapping assignments are blocked before they are added.</li>
+          </ul>
+        </section>
+        <section className="shift-legend">
+          <strong>Available Shifts</strong>
+          {shift_types
+            .filter((s) => s.is_active)
+            .map((shift) => (
+              <div className="legend-row" key={shift.id}>
+                <i style={{ backgroundColor: shift.color_code }} />
+                <span>
+                  <b>{shift.name}</b>
+                  <small>
+                    {formatShiftTime(shift.start_time)} –{" "}
+                    {formatShiftTime(shift.end_time)}
+                  </small>
+                </span>
+              </div>
+            ))}
         </section>
       </aside>
     </div>
@@ -5008,18 +5543,45 @@ function PersonLine({ name, id }: { name: string; id: string }) {
   );
 }
 
-function TablePagination({ label, pages }: { label: string; pages: number }) {
+function TablePagination({
+  label,
+  pages,
+  page = 1,
+  onPageChange,
+}: {
+  label: string;
+  pages: number;
+  page?: number;
+  onPageChange?: (page: number) => void;
+}) {
   return (
     <div className="pagination">
       <span>{label}</span>
       <div>
-        <button type="button">‹</button>
+        <button
+          type="button"
+          disabled={page <= 1}
+          onClick={() => onPageChange?.(page - 1)}
+        >
+          ‹
+        </button>
         {Array.from({ length: pages }, (_, i) => (
-          <button className={i === 0 ? "current" : ""} key={i} type="button">
+          <button
+            className={i + 1 === page ? "current" : ""}
+            key={i}
+            type="button"
+            onClick={() => onPageChange?.(i + 1)}
+          >
             {i + 1}
           </button>
         ))}
-        <button type="button">›</button>
+        <button
+          type="button"
+          disabled={page >= pages}
+          onClick={() => onPageChange?.(page + 1)}
+        >
+          ›
+        </button>
       </div>
     </div>
   );
@@ -5301,10 +5863,15 @@ function ScheduleReport() {
   return (
     <div className="report-page">
       <section className="card report-header">
-        <PanelTitle
-          title="Schedule Reports"
-          subtitle="View reports on employee schedules, staffing, and shift distribution."
-        />
+        <div className="title-row">
+          <div>
+            <h2>
+              <Icon file="c1b56.svg" />
+              Schedule Reports
+            </h2>
+            <p>View reports on employee schedules, staffing, and shift distribution.</p>
+          </div>
+        </div>
         <div className="report-actions">
           <div className="report-range">
             <button
@@ -5737,10 +6304,8 @@ function SettingsPage({
     ["Status", me?.status ?? "Active"],
   ];
 
-  //for backend:
-  //the admin table shows the email from the
-  // profiles table, needed backend change like a trigger that syncs it
-
+  // for backend
+  // auth email change does not sync to profiles.email; needs a trigger or an update on profiles
   const changeEmail = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const value = newEmail.trim().toLowerCase();
@@ -5879,7 +6444,8 @@ function ChangePasswordPage({ onBack }: { onBack: () => void }) {
       return;
     }
 
-    // supabase doesnt check the current password on update, pls verify
+    // for backend
+    // supabase.auth.updateUser does not verify the current password; signInWithPassword checks it first
     const { error: verifyError } = await supabase.auth.signInWithPassword({
       email: user.email,
       password: current,
