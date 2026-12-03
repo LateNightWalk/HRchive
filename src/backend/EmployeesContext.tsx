@@ -9,43 +9,52 @@ import {
 import { supabase } from "../lib/supabaseClient";
 
 export type Employee = {
-  id: string; // uuid, used for keys and selection
-  agency_employee_no: string; // agency_employee_no, shown in the UI
-  name: string;
-  office_name: string;
-  position: string;
-  status: string;
-  email: string | null;
-  mobile: string | null;
-  position_id: string | null;
-};
-
-type Row = {
   id: string;
   agency_employee_no: string;
-  first_name: string;
   surname: string;
+  first_name: string;
+  middle_name: string | null;
   name_extension: string | null;
-  employee_status: string;
+  name: string;
+  birth_date: string;
+  birth_place: string | null;
+  sex: string;
+  civil_status: string;
+  civil_status_other: string | null;
+  height_m: number | null;
+  weight_kg: number | null;
+  blood_type: string | null;
+  gsis_id_no: string | null;
+  pagibig_id_no: string | null;
+  philhealth_no: string | null;
+  sss_no: string | null;
+  tin: string | null;
+  umid_no: string | null;
+  philsys_no: string | null;
+  citizenship: string;
+  is_dual_citizen: boolean;
+  dual_citizenship_basis: string | null;
+  dual_citizenship_country: string | null;
+  telephone_no: string | null;
   mobile_no: string | null;
   email: string | null;
+  photo_path: string | null;
+  employee_status: string;
+  status: string;
+  date_hired: string | null;
+  date_separated: string | null;
+  created_at: string;
   updated_at: string;
-  position_title: string | null;
-  office_name: string | null;
+  deleted_at: string | null;
+  office_id: string | null;
   position_id: string | null;
+  office_name: string;
+  position: string;
 };
 
-const toEmployee = (r: Row): Employee => ({
-  id: r.id,
-  agency_employee_no: r.agency_employee_no,
-  name: [r.first_name, r.surname, r.name_extension].filter(Boolean).join(" "),
-  office_name: r.office_name ?? "Unassigned",
-  position: r.position_title ?? "No position",
-  status: r.employee_status,
-  email: r.email,
-  mobile: r.mobile_no,
-  position_id: r.position_id,
-});
+type EmployeeRow = Omit<Employee, "name" | "status" | "office_name" | "position">;
+type OfficeRow = { id: string; name: string };
+type PositionRow = { id: string; title: string; office_id: string | null };
 
 type Ctx = {
   employees: Employee[];
@@ -68,23 +77,37 @@ export function EmployeesProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("employee_directory")
-      .select("*")
-      .order("surname");
+    const [employeeResult, officeResult, positionResult] = await Promise.all([
+      supabase.from("employees").select("*").is("deleted_at", null).order("surname"),
+      supabase.from("offices").select("id, name"),
+      supabase.from("positions").select("id, title, office_id"),
+    ]);
 
-    if (error) {
-      console.error(error.code, error.message);
-      setError(error.message);
+    const loadError = employeeResult.error ?? officeResult.error ?? positionResult.error;
+    if (loadError) {
+      console.error(loadError.code, loadError.message);
+      setError(loadError.message);
     } else {
+      const offices = new Map(((officeResult.data ?? []) as OfficeRow[]).map((office) => [office.id, office.name]));
+      const positions = new Map(((positionResult.data ?? []) as PositionRow[]).map((position) => [position.id, position]));
       setError(null);
-      setEmployees((data as Row[]).map(toEmployee));
+      setEmployees(((employeeResult.data ?? []) as EmployeeRow[]).map((row) => {
+        const position = row.position_id ? positions.get(row.position_id) : undefined;
+        const assignedOfficeId = row.office_id ?? position?.office_id ?? null;
+        return {
+          ...row,
+          name: [row.first_name, row.middle_name, row.surname, row.name_extension].filter(Boolean).join(" "),
+          status: row.employee_status,
+          office_name: (assignedOfficeId && offices.get(assignedOfficeId)) || "Unassigned",
+          position: position?.title ?? "No position",
+        };
+      }));
     }
     setLoading(false);
   }, []);
 
   useEffect(() => {
-    refresh();
+    void refresh();
   }, [refresh]);
 
   return (

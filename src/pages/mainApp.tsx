@@ -2208,17 +2208,43 @@ function EmployeeDetails({
     onBack();
   }
 
+  const detailValue = (value: string | number | boolean | null | undefined) =>
+    value === null || value === undefined || value === "" ? "—" : String(value);
   const info = [
-    ["employee-details/phone.svg", "Contact No.", employee.mobile ?? "-"],
-    ["employee-details/mail.svg", "Email", employee.email ?? "-"],
-    ["employee-details/building-2.svg", "Department", employee.office_name],
+    ["employee-details/badge-check.svg", "Agency Employee No.", employee.agency_employee_no],
+    ["employee-details/badge-check.svg", "Surname", employee.surname],
+    ["employee-details/badge-check.svg", "First Name", employee.first_name],
+    ["employee-details/badge-check.svg", "Middle Name", employee.middle_name],
+    ["employee-details/badge-check.svg", "Name Extension", employee.name_extension],
+    ["employee-details/badge-check.svg", "Birth Date", employee.birth_date],
+    ["employee-details/building-2.svg", "Birth Place", employee.birth_place],
+    ["employee-details/badge-check.svg", "Sex", employee.sex],
+    ["employee-details/badge-check.svg", "Civil Status", employee.civil_status],
+    ["employee-details/badge-check.svg", "Other Civil Status", employee.civil_status_other],
+    ["employee-details/badge-check.svg", "Height (m)", employee.height_m],
+    ["employee-details/badge-check.svg", "Weight (kg)", employee.weight_kg],
+    ["employee-details/badge-check.svg", "Blood Type", employee.blood_type],
+    ["employee-details/badge-check.svg", "GSIS ID No.", employee.gsis_id_no],
+    ["employee-details/badge-check.svg", "Pag-IBIG ID No.", employee.pagibig_id_no],
+    ["employee-details/badge-check.svg", "PhilHealth No.", employee.philhealth_no],
+    ["employee-details/badge-check.svg", "SSS No.", employee.sss_no],
+    ["employee-details/badge-check.svg", "TIN", employee.tin],
+    ["employee-details/badge-check.svg", "UMID No.", employee.umid_no],
+    ["employee-details/badge-check.svg", "PhilSys No.", employee.philsys_no],
+    ["employee-details/badge-check.svg", "Citizenship", employee.citizenship],
+    ["employee-details/badge-check.svg", "Dual Citizen", employee.is_dual_citizen ? "Yes" : "No"],
+    ["employee-details/badge-check.svg", "Citizenship Basis", employee.dual_citizenship_basis],
+    ["employee-details/badge-check.svg", "Citizenship Country", employee.dual_citizenship_country],
+    ["employee-details/phone.svg", "Telephone No.", employee.telephone_no],
+    ["employee-details/phone.svg", "Mobile No.", employee.mobile_no],
+    ["employee-details/mail.svg", "Email", employee.email],
+    ["employee-details/badge-check.svg", "Photo Path", employee.photo_path],
+    ["employee-details/building-2.svg", "Office", employee.office_name],
     ["employee-details/briefcase-business.svg", "Position", employee.position],
-    [
-      "employee-details/badge-check.svg",
-      "Status",
-      formatStatusLabel(employee.status),
-    ],
-  ];
+    ["employee-details/badge-check.svg", "Status", formatStatusLabel(employee.status)],
+    ["employee-details/badge-check.svg", "Date Hired", employee.date_hired],
+    ["employee-details/badge-check.svg", "Date Separated", employee.date_separated],
+  ] as const;
   return (
     <aside className="detail-card employee-detail-card card">
       <dialog
@@ -2303,7 +2329,7 @@ function EmployeeDetails({
           <div key={label}>
             <Icon file={icon} />
             <b>{label}</b>
-            <span>{value}</span>
+            <span>{detailValue(value)}</span>
           </div>
         ))}
         {error && (
@@ -2887,6 +2913,9 @@ function Field({
   type = "text",
   wide = false,
   defaultValue,
+  min,
+  max,
+  step,
 }: {
   label: string;
   placeholder: string;
@@ -2894,6 +2923,9 @@ function Field({
   type?: string;
   wide?: boolean;
   defaultValue?: string;
+  min?: string;
+  max?: string;
+  step?: string;
 }) {
   const numberRef = useRef<HTMLInputElement>(null);
   if (name === "birth_date" && type === "date") {
@@ -2929,6 +2961,9 @@ function Field({
             type={type}
             placeholder={placeholder}
             defaultValue={defaultValue}
+            min={min}
+            max={max}
+            step={step}
             required={label.includes("*")}
           />
           <div className="weight-stepper">
@@ -2968,6 +3003,9 @@ function Field({
         type={type}
         placeholder={placeholder}
         defaultValue={defaultValue}
+        min={min}
+        max={max}
+        step={step}
         required={label.includes("*")}
       />
     </label>
@@ -3215,6 +3253,8 @@ function AddEmployee({
     event.preventDefault();
     const formE1 = event.currentTarget;
     const form = new FormData(formE1);
+    const optionalText = (name: string) => text(form.get(name)) || null;
+    const dualCitizen = form.get("is_dual_citizen") === "on";
 
     setError(null);
     setSaved(false);
@@ -3224,23 +3264,35 @@ function AddEmployee({
       agency_employee_no: text(form.get("agency_employee_no")),
       surname: text(form.get("surname")),
       first_name: text(form.get("first_name")),
-      middle_name: text(form.get("middle_name")),
-      name_extension: text(form.get("name_extension")),
+      middle_name: optionalText("middle_name"),
+      name_extension: optionalText("name_extension"),
       birth_date: date(form.get("birth_date")),
-      birth_place: text(form.get("birth_place")),
+      birth_place: optionalText("birth_place"),
       sex: text(form.get("sex")),
       civil_status: text(form.get("civil_status")),
+      civil_status_other: text(form.get("civil_status")) === "other" ? optionalText("civil_status_other") : null,
       height_m: num(form.get("height_m")),
       weight_kg: num(form.get("weight_kg")),
-      blood_type: text(form.get("blood_type")),
-      pagibig_id_no: text(form.get("pagibig_id_no")),
-      philhealth_no: text(form.get("philhealth_no")),
-      philsys_no: text(form.get("philsys_no")),
-      tin: text(form.get("tin")),
-      employee_status: text(form.get("employee_status")),
-      email: text(form.get("email")),
-      mobile_no: text(form.get("mobile_no")),
-      position_id: text(form.get("position_id")),
+      blood_type: optionalText("blood_type"),
+      gsis_id_no: optionalText("gsis_id_no"),
+      pagibig_id_no: optionalText("pagibig_id_no"),
+      philhealth_no: optionalText("philhealth_no"),
+      sss_no: optionalText("sss_no"),
+      philsys_no: optionalText("philsys_no"),
+      tin: optionalText("tin"),
+      umid_no: optionalText("umid_no"),
+      citizenship: text(form.get("citizenship")) || "Filipino",
+      is_dual_citizen: dualCitizen,
+      dual_citizenship_basis: dualCitizen ? optionalText("dual_citizenship_basis") : null,
+      dual_citizenship_country: dualCitizen ? optionalText("dual_citizenship_country") : null,
+      telephone_no: optionalText("telephone_no"),
+      employee_status: text(form.get("employee_status")) || "active",
+      date_hired: optionalText("date_hired"),
+      date_separated: optionalText("date_separated"),
+      email: optionalText("email"),
+      mobile_no: optionalText("mobile_no"),
+      position_id: optionalText("position_id"),
+      office_id: optionalText("office_id"),
     };
     const currentPositionId = initial("position_id");
     const selectedPosition = positions.find((item) => item.id === values.position_id);
@@ -3388,6 +3440,10 @@ function AddEmployee({
               placeholder="Enter birthplace"
               defaultValue={initial("birth_place")}
             />
+            <Field name="citizenship" label="Citizenship*" placeholder="Filipino" defaultValue={initial("citizenship") || "Filipino"} />
+            <label className="wide"><span>Dual citizen</span><input name="is_dual_citizen" type="checkbox" defaultChecked={initial("is_dual_citizen") === "true"} /></label>
+            <SelectField name="dual_citizenship_basis" label="Dual citizenship basis" placeholder="Select basis" options={enums.citizenship_basis ?? []} defaultValue={initial("dual_citizenship_basis")} />
+            <Field name="dual_citizenship_country" label="Dual citizenship country" placeholder="Enter country" defaultValue={initial("dual_citizenship_country")} />
             <SelectField
               name="sex"
               label="Sex at Birth*"
@@ -3408,6 +3464,7 @@ function AddEmployee({
               placeholder="Enter height in meters"
               type="number"
               defaultValue={initial("height_m")}
+              min="0.50" max="2.80" step="0.01"
             />
             <Field
               name="weight_kg"
@@ -3415,6 +3472,7 @@ function AddEmployee({
               placeholder="Enter weight in kilograms"
               type="number"
               defaultValue={initial("weight_kg")}
+              min="0.01" step="0.01"
             />
             <SelectField
               name="blood_type"
@@ -3423,6 +3481,8 @@ function AddEmployee({
               options={enums.blood_type_enum ?? []}
               defaultValue={initial("blood_type")}
             />
+            <Field name="civil_status_other" label="Other civil status" placeholder="Describe civil status" defaultValue={initial("civil_status_other")} />
+            <Field name="gsis_id_no" label="GSIS ID number" placeholder="Enter GSIS ID number" defaultValue={initial("gsis_id_no")} />
             <Field
               name="pagibig_id_no"
               label="Pag-IBIG ID number"
@@ -3447,6 +3507,8 @@ function AddEmployee({
               placeholder="Enter TIN"
               defaultValue={initial("tin")}
             />
+            <Field name="sss_no" label="SSS Number" placeholder="Enter SSS number" defaultValue={initial("sss_no")} />
+            <Field name="umid_no" label="UMID Number" placeholder="Enter UMID number" defaultValue={initial("umid_no")} />
             <SelectField
               name="employee_status"
               label="Employement Status"
@@ -3467,6 +3529,9 @@ function AddEmployee({
               placeholder="Enter contact number"
               defaultValue={initial("mobile_no")}
             />
+            <Field name="telephone_no" label="Telephone No." placeholder="Enter telephone number" defaultValue={initial("telephone_no")} />
+            <Field name="date_hired" label="Date Hired" placeholder="Select date hired" type="date" defaultValue={initial("date_hired")} />
+            <Field name="date_separated" label="Date Separated" placeholder="Select date separated" type="date" defaultValue={initial("date_separated")} />
             <label>
               <span>Position</span>
               <Dropdown
