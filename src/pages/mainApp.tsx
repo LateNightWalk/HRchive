@@ -1741,7 +1741,13 @@ function OfficeDetails({
 
 function OfficePositions({ officeId }: { officeId: string }) {
   const { positions, loading, error } = usePositions();
-  const officePositions = positions.filter((position) => position.office_id === officeId);
+  const officePositions = positions
+    .filter((position) => position.office_id === officeId)
+    .sort(
+      (a, b) =>
+        Number(b.is_active) - Number(a.is_active) ||
+        a.title.localeCompare(b.title),
+    );
 
   return (
     <>
@@ -2656,14 +2662,20 @@ function PositionsRecordsPage() {
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return positions.filter(
-      (p) =>
-        (!officeFilter || p.office_id === officeFilter) &&
-        (!query ||
-          `${p.item_number ?? ""} ${p.title} ${officeName(p.office_id)}`
-            .toLowerCase()
-            .includes(query)),
-    );
+    return positions
+      .filter(
+        (p) =>
+          (!officeFilter || p.office_id === officeFilter) &&
+          (!query ||
+            `${p.item_number ?? ""} ${p.title} ${officeName(p.office_id)}`
+              .toLowerCase()
+              .includes(query)),
+      )
+      .sort(
+        (a, b) =>
+          Number(b.is_active) - Number(a.is_active) ||
+          a.title.localeCompare(b.title),
+      );
   }, [positions, search, officeFilter, officeList]);
 
   const [page, setPage] = useState(1);
@@ -3061,6 +3073,13 @@ function AddEmployee({
   }, [employee]);
 
   const initial = (key: string) => record?.[key] == null ? "" : String(record[key]);
+  const [selectedPositionId, setSelectedPositionId] = useState("");
+  const [selectedOfficeId, setSelectedOfficeId] = useState("");
+
+  useEffect(() => {
+    setSelectedPositionId(initial("position_id"));
+    setSelectedOfficeId(initial("office_id"));
+  }, [record]);
   // for backend
   // profile_image owner = employee.id (or "draft" before saving)
   // required_document owner = `${employee.id}:${docName}`; replace fileStorage with Storage + files table
@@ -3219,6 +3238,28 @@ function AddEmployee({
       position_id: text(form.get("position_id")),
       office_id: text(form.get("office_id")),
     };
+    const currentPositionId = initial("position_id");
+    const currentOfficeId = initial("office_id");
+    const selectedPosition = positions.find((item) => item.id === values.position_id);
+    const selectedOffice = offices.find((item) => item.id === values.office_id);
+    if (
+      values.position_id &&
+      (!selectedPosition ||
+        (!selectedPosition.is_active && values.position_id !== currentPositionId))
+    ) {
+      setLoading(false);
+      setError("Inactive positions cannot be assigned to employees.");
+      return;
+    }
+    if (
+      values.office_id &&
+      (!selectedOffice ||
+        (!selectedOffice.is_active && values.office_id !== currentOfficeId))
+    ) {
+      setLoading(false);
+      setError("Inactive offices cannot be assigned to employees.");
+      return;
+    }
     const { error: saveError } = employee
       ? await supabase.from("employees").update(values).eq("id", employee.id)
       : await supabase.from("employees").insert(values);
@@ -3436,23 +3477,32 @@ function AddEmployee({
               <span>Position</span>
               <Dropdown
                 name="position_id"
-                defaultValue={initial("position_id")}
+                value={selectedPositionId}
+                onChange={(event) => setSelectedPositionId(event.target.value)}
               >
                 <option value="">No position</option>
-                {positions.map((position) => (
+                {positions
+                  .filter((position) => position.is_active || position.id === initial("position_id"))
+                  .map((position) => (
                   <option key={position.id} value={position.id}>
-                    {position.title}
+                    {position.title}{!position.is_active ? " (Inactive, currently assigned)" : ""}
                   </option>
                 ))}
               </Dropdown>
             </label>
             <label>
               <span>Office</span>
-              <Dropdown name="office_id" defaultValue={initial("office_id")}>
+              <Dropdown
+                name="office_id"
+                value={selectedOfficeId}
+                onChange={(event) => setSelectedOfficeId(event.target.value)}
+              >
                 <option value="">No office</option>
-                {offices.map((office) => (
+                {offices
+                  .filter((office) => office.is_active || office.id === initial("office_id"))
+                  .map((office) => (
                   <option key={office.id} value={office.id}>
-                    {office.name}
+                    {office.name}{!office.is_active ? " (Inactive, currently assigned)" : ""}
                   </option>
                 ))}
               </Dropdown>
