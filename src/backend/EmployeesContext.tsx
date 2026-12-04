@@ -50,11 +50,15 @@ export type Employee = {
   position_id: string | null;
   office_name: string;
   position: string;
+  office_reference_missing: boolean;
+  position_reference_missing: boolean;
+  office_inactive: boolean;
+  position_inactive: boolean;
 };
 
 type EmployeeRow = Omit<Employee, "name" | "status" | "office_name" | "position">;
-type OfficeRow = { id: string; name: string };
-type PositionRow = { id: string; title: string; office_id: string | null };
+type OfficeRow = { id: string; name: string; is_active: boolean };
+type PositionRow = { id: string; title: string; office_id: string | null; is_active: boolean };
 
 type Ctx = {
   employees: Employee[];
@@ -79,8 +83,8 @@ export function EmployeesProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     const [employeeResult, officeResult, positionResult] = await Promise.all([
       supabase.from("employees").select("*").is("deleted_at", null).order("surname"),
-      supabase.from("offices").select("id, name"),
-      supabase.from("positions").select("id, title, office_id"),
+      supabase.from("offices").select("id, name, is_active"),
+      supabase.from("positions").select("id, title, office_id, is_active"),
     ]);
 
     const loadError = employeeResult.error ?? officeResult.error ?? positionResult.error;
@@ -88,18 +92,24 @@ export function EmployeesProvider({ children }: { children: ReactNode }) {
       console.error(loadError.code, loadError.message);
       setError(loadError.message);
     } else {
-      const offices = new Map(((officeResult.data ?? []) as OfficeRow[]).map((office) => [office.id, office.name]));
+      const offices = new Map(((officeResult.data ?? []) as OfficeRow[]).map((office) => [office.id, office]));
       const positions = new Map(((positionResult.data ?? []) as PositionRow[]).map((position) => [position.id, position]));
       setError(null);
       setEmployees(((employeeResult.data ?? []) as EmployeeRow[]).map((row) => {
         const position = row.position_id ? positions.get(row.position_id) : undefined;
         const assignedOfficeId = row.office_id ?? position?.office_id ?? null;
+        const hasOfficeReference = assignedOfficeId !== null;
+        const hasPositionReference = row.position_id !== null;
         return {
           ...row,
           name: [row.first_name, row.middle_name, row.surname, row.name_extension].filter(Boolean).join(" "),
           status: row.employee_status,
-          office_name: (assignedOfficeId && offices.get(assignedOfficeId)) || "Unassigned",
-          position: position?.title ?? "No position",
+          office_name: (assignedOfficeId && offices.get(assignedOfficeId)?.name) || (hasOfficeReference ? "Office missing / deleted" : "Unassigned"),
+          position: position?.title ?? (hasPositionReference ? "Position missing / deleted" : "No position"),
+          office_reference_missing: assignedOfficeId !== null && !offices.has(assignedOfficeId),
+          position_reference_missing: hasPositionReference && !position,
+          office_inactive: assignedOfficeId !== null && offices.has(assignedOfficeId) && !offices.get(assignedOfficeId)!.is_active,
+          position_inactive: !!position && !position.is_active,
         };
       }));
     }
