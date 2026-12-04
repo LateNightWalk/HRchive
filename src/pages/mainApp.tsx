@@ -345,12 +345,14 @@ const departmentColors = [
 //   return { day, label: day, inactive: false };
 // });
 
-type DocumentTab = "all" | "archived" | "types";
+type DocumentTab = "all" | "archived" | "missing" | "types";
 type DocumentCategory = "pre_employment" | "personnel_file" | "tax_benefits" | "clearance" | "other";
 type DocumentTypeRow = { id: string; code: string; name: string; category: DocumentCategory; is_required: boolean; has_expiry: boolean };
+type MissingDocumentRow = { employee_id: string; agency_employee_no: string; code: string; name: string };
 type DocumentRow = { id: string; employee_id: string; document_type_id: string; file_path: string | null; file_sha256: string | null; issued_on: string | null; expires_on: string | null; is_verified: boolean; remarks: string | null; created_at: string; archived_at: string | null; archived_by: string | null; name: string; employee: string; department: string; type: string; url?: string };
 const documentTabs: { id: DocumentTab; label: string; icon: string }[] = [
   { id: "all", label: "All Documents", icon: "add-employee/file-text.svg" },
+  { id: "missing", label: "Missing Documents", icon: "dashboard/file-warning.svg" },
   { id: "archived", label: "Archived", icon: "document-management/archive.svg" },
   { id: "types", label: "Document Types", icon: "document-management/archive.svg" },
 ];
@@ -3363,11 +3365,12 @@ function AddEmployee({
   );
 }
 
-function DocumentsPage() {
+function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
   const { employees } = useEmployees();
-  const [tab, setTab] = useState<DocumentTab>("all");
+  const [tab, setTab] = useState<DocumentTab>(initialTab);
   const [types, setTypes] = useState<DocumentTypeRow[]>([]);
   const [documents, setDocuments] = useState<DocumentRow[]>([]);
+  const [missingDocuments, setMissingDocuments] = useState<MissingDocumentRow[]>([]);
   const [employeeId, setEmployeeId] = useState("");
   const [typeId, setTypeId] = useState("");
   const [issuedOn, setIssuedOn] = useState("");
@@ -3379,12 +3382,14 @@ function DocumentsPage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const load = async () => {
     setLoading(true); setError("");
-    const [tr, activeResult, archivedResult] = await Promise.all([
+    const [tr, activeResult, archivedResult, missingResult] = await Promise.all([
       supabase.from("document_types").select("*").order("name"),
       supabase.from("employee_documents").select("*").is("archived_at", null).is("archived_by", null).order("created_at", { ascending: false }),
       supabase.from("employee_documents").select("*").not("archived_at", "is", null).not("archived_by", "is", null).order("created_at", { ascending: false }),
+      supabase.from("employee_missing_documents").select("employee_id, agency_employee_no, code, name").order("agency_employee_no").order("name"),
     ]);
-    if (tr.error || activeResult.error || archivedResult.error) { setError(tr.error?.message ?? activeResult.error?.message ?? archivedResult.error?.message ?? "Unable to load documents"); setLoading(false); return; }
+    if (tr.error || activeResult.error || archivedResult.error || missingResult.error) { setError(tr.error?.message ?? activeResult.error?.message ?? archivedResult.error?.message ?? missingResult.error?.message ?? "Unable to load documents"); setLoading(false); return; }
+    setMissingDocuments((missingResult.data ?? []) as MissingDocumentRow[]);
     const ts = (tr.data ?? []) as DocumentTypeRow[]; setTypes(ts);
     const em = new Map(employees.map(e => [e.id, e])); const tm = new Map(ts.map(t => [t.id, t]));
     const rows = await Promise.all([...(activeResult.data ?? []), ...(archivedResult.data ?? [])].map(async (d: any) => {
@@ -3456,6 +3461,7 @@ function DocumentsPage() {
       <input placeholder="Remarks (optional)" value={remarks} onChange={e=>setRemarks(e.target.value)}/>
       <button type="button" className="office-expand-all office-add-btn" disabled={!employeeId||!typeId} onClick={()=>inputRef.current?.click()}>+ Upload Document</button><input ref={inputRef} type="file" hidden onChange={upload}/>
     </div>}<div className="table-wrap docm-wrap"><table><thead><tr>{["Document","Employee","Type","Department","Issued","Expires","Verified",...(tab==="archived"?["Archived"]:[]),"Actions"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{visibleDocuments.map(d=><tr key={d.id}><td>{d.name}</td><td>{d.employee}</td><td>{d.type}</td><td>{d.department}</td><td>{d.issued_on??"—"}</td><td>{d.expires_on??"—"}</td><td>{d.is_verified?"Yes":"No"}</td>{tab==="archived"&&<td>{d.archived_at?new Date(d.archived_at).toLocaleString():"—"}</td>}<td>{d.url&&<button type="button" onClick={()=>window.open(d.url,"_blank","noopener,noreferrer")}>View</button>}{tab==="all"&&<> <button type="button" onClick={()=>void setVerified(d)}>{d.is_verified?"Unverify":"Verify"}</button> <button type="button" onClick={()=>void archive(d)}>Archive</button></>}</td></tr>)}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!visibleDocuments.length&&<p className="empty">{tab==="archived"?"No archived documents.":"No employee documents."}</p>}</div></section>
+    : tab==="missing" ? <section className="card docm-card"><div className="table-wrap docm-wrap"><table><thead><tr>{["Employee No.","Employee","Department","Missing Document","Code"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{missingDocuments.map((d,index)=>{const employee=employees.find(e=>e.id===d.employee_id);return <tr key={`${d.employee_id}-${d.code}-${index}`}><td>{d.agency_employee_no}</td><td>{employee?.name??"Unknown employee"}</td><td>{employee?.office_name??"—"}</td><td>{d.name}</td><td>{d.code}</td></tr>;})}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!missingDocuments.length&&<p className="empty">No missing required documents.</p>}</div></section>
     : <section className="card docm-card"><div className="docm-filters"><h2>Document Types</h2><button className="office-expand-all office-add-btn" type="button" onClick={()=>setDraft({id:"",code:"",name:"",category:"other",is_required:false,has_expiry:false})}>+ Add Document Type</button></div>
       <div className="table-wrap docm-wrap"><table><thead><tr>{["Code","Name","Category","Required","Expiry",""].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{types.map(t=><tr key={t.id}><td>{t.code}</td><td>{t.name}</td><td>{t.category.replace(/_/g," ")}</td><td>{t.is_required?"Yes":"No"}</td><td>{t.has_expiry?"Yes":"No"}</td><td><button type="button" onClick={()=>setDraft(t)}>Edit</button> <button type="button" onClick={()=>void removeType(t)}>Delete</button></td></tr>)}</tbody></table></div>
       {draft&&<form onSubmit={saveType}><h3>{draft.id?"Edit":"Create"} document type</h3><label>Code <input required value={draft.code} onChange={e=>setDraft({...draft,code:e.target.value})}/></label><label>Name <input required value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label><label>Category <select value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value as DocumentCategory})}>{categories.map(c=><option key={c} value={c}>{c.replace(/_/g," ")}</option>)}</select></label><label><input type="checkbox" checked={draft.is_required} onChange={e=>setDraft({...draft,is_required:e.target.checked})}/> Required</label><label><input type="checkbox" checked={draft.has_expiry} onChange={e=>setDraft({...draft,has_expiry:e.target.checked})}/> Has expiry</label><button type="button" onClick={()=>setDraft(null)}>Cancel</button><button type="submit">Save type</button></form>}</section>}
@@ -6855,6 +6861,7 @@ export default function App() {
   const [departmentFilter, setDepartmentFilter] = useState("All Departments");
   const [employeeSearch, setEmployeeSearch] = useState("");
   const [scheduleTab, setScheduleTab] = useState<ScheduleTab>("calendar");
+  const [documentTab, setDocumentTab] = useState<DocumentTab>("all");
   const [scheduleDate, setScheduleDate] = useState<string | null>(null);
   const [detailEmployee, setDetailEmployee] = useState<string | null>(null);
   const [page, setPage] = useState<Page>("dashboard");
@@ -6866,6 +6873,7 @@ export default function App() {
     setEmployeeFilter("all");
     setEmployeeSearch("");
     setDepartmentFilter("All Departments");
+    if (next === "documents") setDocumentTab("all");
     setPage(next);
     if (next !== "employees") setDetailEmployee(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -6929,7 +6937,12 @@ export default function App() {
                           }}
                           summary={
                             <DashboardMetrics
-                              onOpen={(tab, filter) => {
+                              onOpen={(tab, filter, documentView) => {
+                                if (tab === "documents") {
+                                  navigate("documents");
+                                  if (documentView) setDocumentTab(documentView);
+                                  return;
+                                }
                                 navigate("employees");
                                 setDetailEmployee(null);
                                 setRecordsTab(tab);
@@ -6963,7 +6976,7 @@ export default function App() {
                           <HistoryPage />
                         </AuditLogProvider>
                       )}
-                      {page === "documents" && <DocumentsPage />}
+                      {page === "documents" && <DocumentsPage initialTab={documentTab} />}
                       {page === "settings" && (
                         <SettingsPage isAdmin={isAdmin} onNavigate={navigate} />
                       )}

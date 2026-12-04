@@ -1,20 +1,48 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "../lib/supabaseClient";
 import { useEmployees } from "../backend/EmployeesContext";
 import { useOffices } from "../backend/OfficesContext";
 import { matchesEmployeeFilter, type EmployeeFilter } from "./employeeFilters";
 
-export default function DashboardMetrics({ onOpen }: { onOpen: (tab: "employees" | "offices", filter: EmployeeFilter) => void }) {
+export default function DashboardMetrics({ onOpen }: { onOpen: (tab: "employees" | "offices" | "documents", filter: EmployeeFilter, documentView?: "all" | "missing") => void }) {
   const employees = useEmployees();
   const offices = useOffices();
   const [notice, setNotice] = useState<string | null>(null);
+  const [documentCount, setDocumentCount] = useState<number | null>(null);
+  const [missingCount, setMissingCount] = useState<number | null>(null);
+  const [documentError, setDocumentError] = useState(false);
+  const loadDocuments = useCallback(async () => {
+    const [documentsResult, missingResult] = await Promise.all([
+      supabase.from("employee_documents").select("employee_id, document_type_id").is("archived_at", null).is("archived_by", null),
+      supabase.from("employee_missing_documents").select("employee_id"),
+    ]);
+    if (documentsResult.error || missingResult.error) {
+      setDocumentError(true);
+      return;
+    }
+    const docs = documentsResult.data ?? [];
+    setDocumentCount(docs.length);
+    setMissingCount((missingResult.data ?? []).length);
+    setDocumentError(false);
+  }, []);
+  useEffect(() => { void loadDocuments(); }, [loadDocuments]);
+  useEffect(() => {
+    const refreshWhenVisible = () => { if (document.visibilityState === "visible") void loadDocuments(); };
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [loadDocuments]);
   const employeeCount = (filter: EmployeeFilter) => employees.loading ? "…" : employees.error ? "—" : String(employees.employees.filter((employee) => matchesEmployeeFilter(employee, filter)).length);
   const cards = [
     { label: "Total Employees", value: employeeCount("all"), icon: "dashboard/users-round.svg", filter: "all" as EmployeeFilter },
     { label: "Total Departments", value: offices.loading ? "…" : offices.error ? "—" : String(offices.offices.length), icon: "employee-details/building-2.svg", tab: "offices" as const },
     { label: "Active Employees", value: employeeCount("active"), icon: "dashboard/user-round-check.svg", filter: "active" as EmployeeFilter },
-    { label: "Documents", value: "—", icon: "dashboard/files.svg", unavailable: "Document records are not connected yet. A verified total will appear once document uploads and records are connected." },
+    { label: "Documents", value: documentError ? "—" : documentCount === null ? "…" : String(documentCount), icon: "dashboard/files.svg", tab: "documents" as const },
     { label: "Pending Updates", value: "—", icon: "dashboard/clock.svg", kind: "warning", unavailable: "Pending update tracking is not configured yet. This count needs a defined review workflow and a connected source." },
-    { label: "Missing Documents", value: "—", icon: "dashboard/file-warning.svg", unavailable: "Missing document tracking needs uploaded document records and a required document checklist for each employee." },
+    { label: "Missing Documents", value: documentError ? "—" : missingCount === null ? "…" : String(missingCount), icon: "dashboard/file-warning.svg", tab: "documents" as const, documentView: "missing" as const },
     { label: "Unassigned Employees", value: employeeCount("unassigned"), icon: "employee-details/briefcase-business.svg", filter: "unassigned" as EmployeeFilter },
     { label: "Employees on Leave", value: employeeCount("leave"), icon: "dashboard/user-round-minus.svg", filter: "leave" as EmployeeFilter },
   ];
@@ -22,8 +50,8 @@ export default function DashboardMetrics({ onOpen }: { onOpen: (tab: "employees"
     <div className="stats">{cards.map((card) => <button type="button" className="stat-card stat-card-button" data-stat={card.label} key={card.label} aria-label={`${card.label}: ${card.value}. ${card.unavailable ? "View availability details" : "View records"}`} onClick={() => {
       if (card.unavailable) { setNotice(card.unavailable); return; }
       setNotice(null);
-      onOpen(card.tab ?? "employees", card.filter ?? "all");
+      onOpen(card.tab ?? "employees", card.filter ?? "all", card.documentView);
     }}><span className={`stat-icon ${card.kind ?? ""}`}><img className="icon" src={`/assets/${card.icon}`} alt="" /></span><span className="stat-copy"><small>{card.label}</small><strong className={card.kind ?? ""}>{card.value}</strong></span></button>)}</div>
-    {(notice || employees.error || offices.error) && <div className="dash-metric-notice" role="status"><p>{notice ?? "Some totals could not be loaded. Retry to refresh the records."}</p><button type="button" className="dash-link" onClick={() => { if (notice) setNotice(null); else { void employees.refresh(); void offices.refresh(); } }}>{notice ? "Dismiss" : "Retry"}</button></div>}
+    {(notice || employees.error || offices.error || documentError) && <div className="dash-metric-notice" role="status"><p>{notice ?? "Some totals could not be loaded. Retry to refresh the records."}</p><button type="button" className="dash-link" onClick={() => { if (notice) setNotice(null); else { void employees.refresh(); void offices.refresh(); void loadDocuments(); } }}>{notice ? "Dismiss" : "Retry"}</button></div>}
   </>;
 }
