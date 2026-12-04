@@ -2586,8 +2586,8 @@ function PositionsRecordsPage() {
                     </span>
                   </td>
                   <td>
-                    <div className="pos-actions">
-                      <button type="button" onClick={() => setEditing(p)}>
+                    <div className="admin-actions">
+                      <button className="admin-btn" type="button" onClick={() => setEditing(p)}>
                         Edit
                       </button>
                     </div>
@@ -2884,9 +2884,13 @@ function AddEmployee({
       );
   }, []);
 
-  const requiredDocs = documentTypes.length
-    ? documentTypes
-    : ["Resume", "Contract", "Certificate", "Medical License", "Government ID"];
+  const requiredDocs = useMemo(
+    () =>
+      documentTypes.length
+        ? documentTypes
+        : ["Resume", "Contract", "Certificate", "Medical License", "Government ID"],
+    [documentTypes],
+  );
   const [uploadedDocs, setUploadedDocs] = useState<Record<string, StoredFile>>(
     {},
   );
