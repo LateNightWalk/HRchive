@@ -139,7 +139,7 @@ const recordStats: Stat[] = [
   ["Total Employees", "123", "dashboard/users-round.svg", ""],
   ["Active Employees", "123", "dashboard/user-round-check.svg", ""],
   ["Documents", "123", "dashboard/files.svg", ""],
-  ["Pending Updates", "9", "dashboard/clock.svg", "warning"],
+  ["Unverified Documents", "—", "dashboard/file-warning.svg", "warning"],
   ["Employees on Leave", "9", "dashboard/user-round-minus.svg", ""],
   ["Missing Documents", "9", "dashboard/file-warning.svg", ""],
 ];
@@ -345,7 +345,7 @@ const departmentColors = [
 //   return { day, label: day, inactive: false };
 // });
 
-type DocumentTab = "all" | "archived" | "missing" | "types";
+type DocumentTab = "all" | "archived" | "missing" | "unverified" | "types";
 type DocumentCategory = "pre_employment" | "personnel_file" | "tax_benefits" | "clearance" | "other";
 const documentCategoryLabels: Record<DocumentCategory, string> = {
   pre_employment: "Pre-employment",
@@ -360,6 +360,7 @@ type DocumentRow = { id: string; employee_id: string; document_type_id: string; 
 const documentTabs: { id: DocumentTab; label: string; icon: string }[] = [
   { id: "all", label: "All Documents", icon: "add-employee/file-text.svg" },
   { id: "missing", label: "Missing Documents", icon: "dashboard/file-warning.svg" },
+  { id: "unverified", label: "Unverified Documents", icon: "dashboard/file-warning.svg" },
   { id: "archived", label: "Archived", icon: "document-management/archive.svg" },
   { id: "types", label: "Document Types", icon: "document-management/archive.svg" },
 ];
@@ -3556,11 +3557,11 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
     if (updateError) setError(updateError.message); else await load();
   };
   const categories: DocumentCategory[] = ["pre_employment","personnel_file","tax_benefits","clearance","other"];
-  const visibleDocuments = documents.filter(d => tab === "archived" ? d.archived_at !== null && d.archived_by !== null : d.archived_at === null && d.archived_by === null);
+  const visibleDocuments = documents.filter(d => tab === "archived" ? d.archived_at !== null && d.archived_by !== null : d.archived_at === null && d.archived_by === null && (tab !== "unverified" || !d.is_verified));
   return <div className="page-wrap document-management-page"><div className="page-heading compact"><div><h1>Document Management</h1></div></div>
     <div className="schedule-tabs docm-tabs" role="tablist">{documentTabs.map(x => <button key={x.id} type="button" role="tab" aria-selected={tab===x.id} className={tab===x.id?"active":""} onClick={()=>setTab(x.id)}><span className="docm-tab-content"><Icon file={x.icon}/><span>{x.label}</span></span></button>)}</div>
     {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-    {tab==="all" || tab==="archived" ? <section className="card docm-card">{tab==="all"&&<div className="docm-filters">
+    {tab==="all" || tab==="archived" || tab==="unverified" ? <section className="card docm-card">{tab==="all"&&<div className="docm-filters">
       <Dropdown aria-label="Employee" value={employeeId} onChange={e=>setEmployeeId(e.target.value)}><option value="">Choose employee</option>{employees.map(e=><option key={e.id} value={e.id}>{e.name} ({e.agency_employee_no})</option>)}</Dropdown>
       <Dropdown aria-label="Document type" value={typeId} onChange={e=>setTypeId(e.target.value)}><option value="">Choose type</option>{types.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</Dropdown>
       <label>Issued <input type="date" value={issuedOn} onChange={e=>setIssuedOn(e.target.value)}/></label><label>Expires <input type="date" value={expiresOn} onChange={e=>setExpiresOn(e.target.value)}/></label>
@@ -3572,7 +3573,7 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
     <td>
   <div className="admin-actions">
     {d.url&&<button className="admin-btn" type="button" onClick={()=>window.open(d.url,"_blank","noopener,noreferrer")}>View</button>}
-    {tab==="all"&&<>
+    {(tab==="all"||tab==="unverified")&&<>
       <button className="admin-btn admin-btn-warn" type="button" onClick={()=>void setVerified(d)}>{d.is_verified?"Unverify":"Verify"}</button>
       <button className="admin-btn admin-btn-danger" type="button" onClick={()=>void archive(d)}>Archive</button>
     </>}
