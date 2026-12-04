@@ -3511,7 +3511,7 @@ input::placeholder {
   padding: 12px 14px;
 }
 .docm-tabs {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 .docm-edit-dialog .admin-confirm-description {
   display: grid;
@@ -3596,6 +3596,44 @@ input::placeholder {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr 1fr 1.4fr auto;
   gap: 12px;
+}
+.docm-list-filters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid #edf0ee;
+}
+.docm-list-filters .docm-list-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  grid-column: span 2;
+  min-width: 0;
+  width: 100%;
+  height: 31px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid #e6e6e6;
+  border-radius: 5px;
+  background: #fff;
+}
+.docm-list-filters .docm-list-search > input {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.docm-list-filters label {
+  min-width: 0;
+  white-space: nowrap;
+}
+.docm-list-filters label input {
+  flex: 1;
+  width: 100%;
+}
+.docm-list-filters .doh-dropdown-trigger {
+  width: 100%;
+}
+.docm-list-filters > button {
+  white-space: nowrap;
 }
 .docm-types-filters {
   display: flex;
@@ -4571,6 +4609,17 @@ input::placeholder {
 
   .docm-filters {
     grid-template-columns: 1fr;
+  }
+  .docm-list-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .docm-list-filters .docm-list-search {
+    grid-column: 1 / -1;
+  }
+  .docm-list-filters label {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px;
   }
 }
 

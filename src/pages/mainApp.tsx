@@ -3471,6 +3471,12 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
   const [issuedOn, setIssuedOn] = useState("");
   const [expiresOn, setExpiresOn] = useState("");
   const [remarks, setRemarks] = useState("");
+  const [documentSearch, setDocumentSearch] = useState("");
+  const [filterEmployeeId, setFilterEmployeeId] = useState("");
+  const [filterTypeId, setFilterTypeId] = useState("");
+  const [verificationFilter, setVerificationFilter] = useState("all");
+  const [issuedFrom, setIssuedFrom] = useState("");
+  const [issuedTo, setIssuedTo] = useState("");
   const [draft, setDraft] = useState<DocumentTypeRow | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -3557,7 +3563,21 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
     if (updateError) setError(updateError.message); else await load();
   };
   const categories: DocumentCategory[] = ["pre_employment","personnel_file","tax_benefits","clearance","other"];
-  const visibleDocuments = documents.filter(d => tab === "archived" ? d.archived_at !== null && d.archived_by !== null : d.archived_at === null && d.archived_by === null && (tab !== "unverified" || !d.is_verified));
+  const visibleDocuments = documents.filter(d => {
+    const inTab = tab === "archived"
+      ? d.archived_at !== null && d.archived_by !== null
+      : d.archived_at === null && d.archived_by === null && (tab !== "unverified" || !d.is_verified);
+    const query = documentSearch.trim().toLowerCase();
+    const matchesSearch = !query || [d.name, d.employee, d.type, d.department, d.remarks ?? ""].some(value => value.toLowerCase().includes(query));
+    const matchesEmployee = !filterEmployeeId || d.employee_id === filterEmployeeId;
+    const matchesType = !filterTypeId || d.document_type_id === filterTypeId;
+    const matchesVerification = verificationFilter === "all" || (verificationFilter === "verified" ? d.is_verified : !d.is_verified);
+    const matchesIssuedRange = (!issuedFrom || (d.issued_on ?? "") >= issuedFrom) && (!issuedTo || (d.issued_on ?? "") <= issuedTo);
+    return inTab && matchesSearch && matchesEmployee && matchesType && matchesVerification && matchesIssuedRange;
+  });
+  const clearDocumentFilters = () => {
+    setDocumentSearch(""); setFilterEmployeeId(""); setFilterTypeId(""); setVerificationFilter("all"); setIssuedFrom(""); setIssuedTo("");
+  };
   return <div className="page-wrap document-management-page"><div className="page-heading compact"><div><h1>Document Management</h1></div></div>
     <div className="schedule-tabs docm-tabs" role="tablist">{documentTabs.map(x => <button key={x.id} type="button" role="tab" aria-selected={tab===x.id} className={tab===x.id?"active":""} onClick={()=>setTab(x.id)}><span className="docm-tab-content"><Icon file={x.icon}/><span>{x.label}</span></span></button>)}</div>
     {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
@@ -3568,6 +3588,15 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
       <input placeholder="Remarks (optional)" value={remarks} onChange={e=>setRemarks(e.target.value)}/>
       <button type="button" className="office-expand-all office-add-btn" disabled={!employeeId||!typeId} onClick={()=>inputRef.current?.click()}>+ Upload Document</button><input ref={inputRef} type="file" hidden onChange={upload}/>
     </div>}
+    <div className="docm-filters docm-list-filters">
+      <SearchInput className="docm-list-search" placeholder="Search documents, employees, or departments" value={documentSearch} onValueChange={setDocumentSearch}/>
+      <Dropdown aria-label="Filter by employee" value={filterEmployeeId} onChange={e=>setFilterEmployeeId(e.target.value)}><option value="">All employees</option>{employees.map(e=><option key={e.id} value={e.id}>{e.name}</option>)}</Dropdown>
+      <Dropdown aria-label="Filter by document type" value={filterTypeId} onChange={e=>setFilterTypeId(e.target.value)}><option value="">All document types</option>{types.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</Dropdown>
+      <Dropdown aria-label="Filter by verification status" value={verificationFilter} onChange={e=>setVerificationFilter(e.target.value)}><option value="all">Any verification status</option><option value="verified">Verified</option><option value="unverified">Unverified</option></Dropdown>
+      <label>Issued from <input aria-label="Issued from" type="date" value={issuedFrom} onChange={e=>setIssuedFrom(e.target.value)}/></label>
+      <label>Issued to <input aria-label="Issued to" type="date" value={issuedTo} onChange={e=>setIssuedTo(e.target.value)}/></label>
+      <button type="button" className="admin-btn" onClick={clearDocumentFilters}>Clear filters</button>
+    </div>
     {tab==="all"&&<p className="office-hint">Choose an <b>employee</b> and a <b>document type</b> first, then click <b>+ Upload Document</b>.</p>}
     <div className="table-wrap docm-wrap"><table><thead><tr>{["Document","Employee","Type","Department","Issued","Expires","Verified",...(tab==="archived"?["Archived"]:[]),"Actions"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{visibleDocuments.map(d=><tr key={d.id}><td>{d.name}</td><td>{d.employee}</td><td>{d.type}</td><td>{d.department}</td><td>{d.issued_on??"—"}</td><td>{d.expires_on??"—"}</td><td>{d.is_verified?"Yes":"No"}</td>{tab==="archived"&&<td>{d.archived_at?new Date(d.archived_at).toLocaleString():"—"}</td>}
     <td>
@@ -3581,7 +3610,15 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
   </div>
 </td>
     </tr>)}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!visibleDocuments.length&&<p className="empty">{tab==="archived"?"No archived documents.":"No employee documents."}</p>}</div></section>
-    : tab==="missing" ? <section className="card docm-card"><div className="table-wrap docm-wrap"><table><thead><tr>{["Employee No.","Employee","Department","Missing Document","Code"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{missingDocuments.map((d,index)=>{const employee=employees.find(e=>e.id===d.employee_id);return <tr key={`${d.employee_id}-${d.code}-${index}`}><td>{d.agency_employee_no}</td><td>{employee?.name??"Unknown employee"}</td><td>{employee?.office_name??"—"}</td><td>{d.name}</td><td>{d.code}</td></tr>;})}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!missingDocuments.length&&<p className="empty">No missing required documents.</p>}</div></section>
+    : tab==="missing" ? <section className="card docm-card"><div className="docm-filters docm-list-filters">
+      <SearchInput className="docm-list-search" placeholder="Search missing documents or employees" value={documentSearch} onValueChange={setDocumentSearch}/>
+      <Dropdown aria-label="Filter by employee" value={filterEmployeeId} onChange={e=>setFilterEmployeeId(e.target.value)}><option value="">All employees</option>{employees.map(e=><option key={e.id} value={e.id}>{e.name}</option>)}</Dropdown>
+      <Dropdown aria-label="Filter by missing document type" value={filterTypeId} onChange={e=>setFilterTypeId(e.target.value)}><option value="">All document types</option>{types.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</Dropdown>
+      <button type="button" className="admin-btn" onClick={clearDocumentFilters}>Clear filters</button>
+    </div><div className="table-wrap docm-wrap"><table><thead><tr>{["Employee No.","Employee","Department","Missing Document","Code"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{missingDocuments.filter(d=>{
+      const employee=employees.find(e=>e.id===d.employee_id); const query=documentSearch.trim().toLowerCase(); const type=types.find(t=>t.id===filterTypeId);
+      return (!filterEmployeeId||d.employee_id===filterEmployeeId)&&(!type||d.code===type.code)&&(!query||[d.agency_employee_no,d.name,d.code,employee?.name??"",employee?.office_name??""].some(value=>value.toLowerCase().includes(query)));
+    }).map((d,index)=>{const employee=employees.find(e=>e.id===d.employee_id);return <tr key={`${d.employee_id}-${d.code}-${index}`}><td>{d.agency_employee_no}</td><td>{employee?.name??"Unknown employee"}</td><td>{employee?.office_name??"—"}</td><td>{d.name}</td><td>{d.code}</td></tr>;})}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!missingDocuments.length&&<p className="empty">No missing required documents.</p>}</div></section>
     : <section className="card docm-card"><div className="docm-filters docm-types-filters"><h2>Document Types</h2><button className="office-expand-all office-add-btn" type="button" onClick={()=>setDraft({id:"",code:"",name:"",category:"other",is_required:false,has_expiry:false})}>+ Add Document Type</button></div>
       <div className="table-wrap docm-wrap"><table><thead><tr>{["Code","Name","Category","Required","Expiry",""].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{types.map(t=><tr key={t.id}><td>{t.code}</td><td>{t.name}</td><td>{documentCategoryLabels[t.category] ?? t.category}</td><td>{t.is_required?"Yes":"No"}</td><td>{t.has_expiry?"Yes":"No"}</td><td>
   <div className="admin-actions">
