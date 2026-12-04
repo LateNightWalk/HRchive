@@ -525,36 +525,60 @@ function VerifiedCard() {
 }
 
 function ForgotPasswordForm({ onLogin }: { onLogin: () => void }) {
+  const [showPasswords, setShowPasswords] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [updated, setUpdated] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    setLoading(true);
-
     const form = new FormData(event.currentTarget);
-    const { error } = await supabase.auth.resetPasswordForEmail(
-      String(form.get("email")).trim(),
-      { redirectTo: `${window.location.origin}/?reset=1` },
-    );
+    const email = String(form.get("email")).trim();
+    const currentPassword = String(form.get("currentPassword"));
+    const password = String(form.get("newPassword"));
 
-    setLoading(false);
-    if (error) {
-      setError(error.message);
+    if (password.length < 8) {
+      setError("New password must be at least 8 characters.");
       return;
     }
-    setSent(true);
+    if (password !== form.get("confirmPassword")) {
+      setError("New passwords do not match.");
+      return;
+    }
+    if (password === currentPassword) {
+      setError("New password must be different from the current password.");
+      return;
+    }
+
+    setLoading(true);
+    const { error: verifyError } = await supabase.auth.signInWithPassword({
+      email,
+      password: currentPassword,
+    });
+    if (verifyError) {
+      setLoading(false);
+      setError("Email or current password is incorrect.");
+      return;
+    }
+
+    const { error: updateError } = await supabase.auth.updateUser({ password });
+    setLoading(false);
+    if (updateError) {
+      setError(updateError.message);
+      return;
+    }
+    await supabase.auth.signOut();
+    setUpdated(true);
   }
 
-  if (sent) {
+  if (updated) {
     return (
       <div className="form-card login-card">
         <div className="section-content">
-          <h1 className="form-title">Check Your Email</h1>
+          <h1 className="form-title">Password Updated</h1>
           <p className="form-description">
-            We have sent a link to reset your password. The link expires after a while.
+            Your password has been changed. You can now sign in with your new password.
           </p>
         </div>
 
@@ -570,19 +594,46 @@ function ForgotPasswordForm({ onLogin }: { onLogin: () => void }) {
       <div className="section-content">
         <h1 className="form-title">Forgot Password</h1>
         <p className="form-description">
-          Enter the email address linked to your account and we
-          will send you a link to reset your password.
+          Verify your account with your current password, then choose a new password.
         </p>
       </div>
 
       <div className="form-fields">
         <Field
-          label="Account's Email Address"
+          label="Account Email Address"
           name="email"
           placeholder="e.g. alfonso.kaysuyo@ttrc.doh.gov.ph"
           type="email"
         />
+        <Field
+          label="Current Password"
+          name="currentPassword"
+          placeholder="Enter current password"
+          type={showPasswords ? "text" : "password"}
+        />
+        <Field
+          label="New Password"
+          name="newPassword"
+          placeholder="At least 8 characters"
+          type={showPasswords ? "text" : "password"}
+        />
+        <Field
+          label="Confirm New Password"
+          name="confirmPassword"
+          placeholder="Re-enter new password"
+          type={showPasswords ? "text" : "password"}
+        />
       </div>
+
+      <label className="checkbox-label">
+        <input
+          className="form-checkbox"
+          checked={showPasswords}
+          onChange={(event) => setShowPasswords(event.target.checked)}
+          type="checkbox"
+        />
+        Show passwords
+      </label>
 
       {error && (
         <p role="alert" className="text-sm text-red-600">
@@ -591,7 +642,7 @@ function ForgotPasswordForm({ onLogin }: { onLogin: () => void }) {
       )}
 
       <button className="submit-button" disabled={loading} type="submit">
-        {loading ? "Sending link..." : "Send Reset Link"}
+        {loading ? "Updating password..." : "Update Password"}
       </button>
 
       <div className="form-footer">
