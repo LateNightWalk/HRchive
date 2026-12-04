@@ -7191,6 +7191,7 @@ export default function App() {
                         <SchedulePage
                           key={scheduleTab}
                           initialTab={scheduleTab}
+                          initialDate={scheduleDate ?? undefined}
                         />
                       )}
                       {page === "history" && (
