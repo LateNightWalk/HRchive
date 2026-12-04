@@ -3162,7 +3162,7 @@ function AddEmployee({
               defaultValue={initial("birth_place")}
             />
             <Field name="citizenship" label="Citizenship*" placeholder="Filipino" defaultValue={initial("citizenship") || "Filipino"} />
-            <label className="wide"><span>Dual citizen</span><input name="is_dual_citizen" type="checkbox" defaultChecked={initial("is_dual_citizen") === "true"} /></label>
+            <label className="checkbox-field"><span>Dual citizen</span><input name="is_dual_citizen" type="checkbox" defaultChecked={initial("is_dual_citizen") === "true"} /></label>
             <SelectField name="dual_citizenship_basis" label="Dual citizenship basis" placeholder="Select basis" options={enums.citizenship_basis ?? []} defaultValue={initial("dual_citizenship_basis")} />
             <Field name="dual_citizenship_country" label="Dual citizenship country" placeholder="Enter country" defaultValue={initial("dual_citizenship_country")} />
             <SelectField
@@ -3542,11 +3542,27 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
       <label>Issued <input type="date" value={issuedOn} onChange={e=>setIssuedOn(e.target.value)}/></label><label>Expires <input type="date" value={expiresOn} onChange={e=>setExpiresOn(e.target.value)}/></label>
       <input placeholder="Remarks (optional)" value={remarks} onChange={e=>setRemarks(e.target.value)}/>
       <button type="button" className="office-expand-all office-add-btn" disabled={!employeeId||!typeId} onClick={()=>inputRef.current?.click()}>+ Upload Document</button><input ref={inputRef} type="file" hidden onChange={upload}/>
-    </div>}<div className="table-wrap docm-wrap"><table><thead><tr>{["Document","Employee","Type","Department","Issued","Expires","Verified",...(tab==="archived"?["Archived"]:[]),"Actions"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{visibleDocuments.map(d=><tr key={d.id}><td>{d.name}</td><td>{d.employee}</td><td>{d.type}</td><td>{d.department}</td><td>{d.issued_on??"—"}</td><td>{d.expires_on??"—"}</td><td>{d.is_verified?"Yes":"No"}</td>{tab==="archived"&&<td>{d.archived_at?new Date(d.archived_at).toLocaleString():"—"}</td>}<td>{d.url&&<button type="button" onClick={()=>window.open(d.url,"_blank","noopener,noreferrer")}>View</button>}{tab==="all"&&<> <button type="button" onClick={()=>void setVerified(d)}>{d.is_verified?"Unverify":"Verify"}</button> <button type="button" onClick={()=>void archive(d)}>Archive</button></>}{tab==="archived"&&<button type="button" onClick={()=>void restore(d)}>Restore</button>}</td></tr>)}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!visibleDocuments.length&&<p className="empty">{tab==="archived"?"No archived documents.":"No employee documents."}</p>}</div></section>
+    </div>}<div className="table-wrap docm-wrap"><table><thead><tr>{["Document","Employee","Type","Department","Issued","Expires","Verified",...(tab==="archived"?["Archived"]:[]),"Actions"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{visibleDocuments.map(d=><tr key={d.id}><td>{d.name}</td><td>{d.employee}</td><td>{d.type}</td><td>{d.department}</td><td>{d.issued_on??"—"}</td><td>{d.expires_on??"—"}</td><td>{d.is_verified?"Yes":"No"}</td>{tab==="archived"&&<td>{d.archived_at?new Date(d.archived_at).toLocaleString():"—"}</td>}
+    <td>
+  <div className="admin-actions">
+    {d.url&&<button className="admin-btn" type="button" onClick={()=>window.open(d.url,"_blank","noopener,noreferrer")}>View</button>}
+    {tab==="all"&&<>
+      <button className="admin-btn admin-btn-warn" type="button" onClick={()=>void setVerified(d)}>{d.is_verified?"Unverify":"Verify"}</button>
+      <button className="admin-btn admin-btn-danger" type="button" onClick={()=>void archive(d)}>Archive</button>
+    </>}
+    {tab==="archived"&&<button className="admin-btn admin-btn-approve" type="button" onClick={()=>void restore(d)}>Restore</button>}
+  </div>
+</td>
+    </tr>)}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!visibleDocuments.length&&<p className="empty">{tab==="archived"?"No archived documents.":"No employee documents."}</p>}</div></section>
     : tab==="missing" ? <section className="card docm-card"><div className="table-wrap docm-wrap"><table><thead><tr>{["Employee No.","Employee","Department","Missing Document","Code"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{missingDocuments.map((d,index)=>{const employee=employees.find(e=>e.id===d.employee_id);return <tr key={`${d.employee_id}-${d.code}-${index}`}><td>{d.agency_employee_no}</td><td>{employee?.name??"Unknown employee"}</td><td>{employee?.office_name??"—"}</td><td>{d.name}</td><td>{d.code}</td></tr>;})}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!missingDocuments.length&&<p className="empty">No missing required documents.</p>}</div></section>
-    : <section className="card docm-card"><div className="docm-filters"><h2>Document Types</h2><button className="office-expand-all office-add-btn" type="button" onClick={()=>setDraft({id:"",code:"",name:"",category:"other",is_required:false,has_expiry:false})}>+ Add Document Type</button></div>
-      <div className="table-wrap docm-wrap"><table><thead><tr>{["Code","Name","Category","Required","Expiry",""].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{types.map(t=><tr key={t.id}><td>{t.code}</td><td>{t.name}</td><td>{t.category.replace(/_/g," ")}</td><td>{t.is_required?"Yes":"No"}</td><td>{t.has_expiry?"Yes":"No"}</td><td><button type="button" onClick={()=>setDraft(t)}>Edit</button> <button type="button" onClick={()=>void removeType(t)}>Delete</button></td></tr>)}</tbody></table></div>
-      {draft&&<form onSubmit={saveType}><h3>{draft.id?"Edit":"Create"} document type</h3><label>Code <input required value={draft.code} onChange={e=>setDraft({...draft,code:e.target.value})}/></label><label>Name <input required value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label><label>Category <select value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value as DocumentCategory})}>{categories.map(c=><option key={c} value={c}>{c.replace(/_/g," ")}</option>)}</select></label><label><input type="checkbox" checked={draft.is_required} onChange={e=>setDraft({...draft,is_required:e.target.checked})}/> Required</label><label><input type="checkbox" checked={draft.has_expiry} onChange={e=>setDraft({...draft,has_expiry:e.target.checked})}/> Has expiry</label><button type="button" onClick={()=>setDraft(null)}>Cancel</button><button type="submit">Save type</button></form>}</section>}
+    : <section className="card docm-card"><div className="docm-filters docm-types-filters"><h2>Document Types</h2><button className="office-expand-all office-add-btn" type="button" onClick={()=>setDraft({id:"",code:"",name:"",category:"other",is_required:false,has_expiry:false})}>+ Add Document Type</button></div>
+      <div className="table-wrap docm-wrap"><table><thead><tr>{["Code","Name","Category","Required","Expiry",""].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{types.map(t=><tr key={t.id}><td>{t.code}</td><td>{t.name}</td><td>{t.category.replace(/_/g," ")}</td><td>{t.is_required?"Yes":"No"}</td><td>{t.has_expiry?"Yes":"No"}</td><td>
+  <div className="admin-actions">
+    <button className="admin-btn" type="button" onClick={()=>setDraft(t)}>Edit</button>
+    <button className="admin-btn admin-btn-danger" type="button" onClick={()=>void removeType(t)}>Delete</button>
+  </div>
+</td></tr>)}</tbody></table></div>
+      {draft&&<form className="docm-type-form" onSubmit={saveType}><h3>{draft.id?"Edit":"Create"} document type</h3><label>Code <input required value={draft.code} onChange={e=>setDraft({...draft,code:e.target.value})}/></label><label>Name <input required value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label><label>Category <select value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value as DocumentCategory})}>{categories.map(c=><option key={c} value={c}>{c.replace(/_/g," ")}</option>)}</select></label><label><input type="checkbox" checked={draft.is_required} onChange={e=>setDraft({...draft,is_required:e.target.checked})}/> Required</label><label><input type="checkbox" checked={draft.has_expiry} onChange={e=>setDraft({...draft,has_expiry:e.target.checked})}/> Has expiry</label><button type="button" onClick={()=>setDraft(null)}>Cancel</button><button type="submit">Save type</button></form>}</section>}
   </div>;
 }
 const formatAuditValue = (value: unknown) => {
@@ -3562,6 +3578,57 @@ const auditLocalDate = (value: string) => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
 
+const auditTableLabels: Record<string, string> = {
+  employees: "Employee record",
+  employee_documents: "Employee document",
+  document_types: "Document type",
+  shift_assignments: "Schedule assignment",
+  shift_types: "Shift type",
+  profiles: "User account",
+  positions: "Position",
+  offices: "Office",
+};
+
+const auditFieldLabels: Record<string, string> = {
+  agency_employee_no: "Agency employee no.",
+  first_name: "First name",
+  surname: "Last name",
+  middle_name: "Middle name",
+  name_extension: "Suffix",
+  birth_date: "Date of birth",
+  birth_place: "Place of birth",
+  sex: "Sex",
+  civil_status: "Civil status",
+  height_m: "Height (m)",
+  weight_kg: "Weight (kg)",
+  blood_type: "Blood type",
+  pagibig_id_no: "Pag-IBIG no.",
+  philhealth_no: "PhilHealth no.",
+  philsys_no: "PhilSys/PCN",
+  tin: "TIN",
+  employee_status: "Employment status",
+  mobile_no: "Contact number",
+  position_id: "Position",
+  office_id: "Office",
+  file_path: "File",
+  file_sha256: "File checksum",
+  issued_on: "Issued on",
+  expires_on: "Expires on",
+  is_verified: "Verified",
+  verified_by: "Verified by",
+  verified_at: "Verified at",
+  archived_at: "Archived at",
+  archived_by: "Archived by",
+  schedule_date: "Schedule date",
+  shift_type: "Shift type",
+  is_active: "Active",
+  start_time: "Start time",
+  end_time: "End time",
+  color_code: "Color",
+  created_at: "Created at",
+  updated_at: "Updated at",
+};
+
 function HistoryPage() {
   const {
     entries,
@@ -3573,6 +3640,7 @@ function HistoryPage() {
     loadOlderEntries,
   } = useAuditLog();
   const { profiles } = useProfiles();
+  const { employees } = useEmployees();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [action, setAction] = useState("ALL");
@@ -3597,6 +3665,91 @@ function HistoryPage() {
         (isUuid ? "User profile unavailable" : changedBy),
       email: profile?.email || null,
       employeeNumber: profile?.agency_employee_no || null,
+    };
+  };
+  const getAuditSubject = (entry: (typeof entries)[number]) => {
+    const data = entry.new_data ?? entry.old_data;
+    const name =
+      data?.name ??
+      data?.full_name ??
+      [data?.first_name, data?.surname].filter(Boolean).join(" ");
+    if (name) return String(name);
+    const employeeId = data?.employee_id ?? data?.employee;
+    if (employeeId) {
+      const employee = employees.find((item) => item.id === String(employeeId));
+      if (employee) return employee.name;
+    }
+    return (
+      employees.find((item) => item.id === entry.record_id)?.name ??
+      `Record ${entry.record_id || "—"}`
+    );
+  };
+  const formatAuditTime = (value: string) =>
+    new Date(value).toLocaleString("en-PH", {
+      timeZone: "Asia/Manila",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  const formatAuditWord = (value: unknown) => {
+    if (value === null || value === undefined || value === "" || value === "NULL")
+      return "none";
+    if (typeof value === "boolean") return value ? "Yes" : "No";
+    const text = String(value);
+    if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(text)) return "a record";
+    if (text.includes("/") || /\.(pdf|docx?|png|jpe?g)$/i.test(text))
+      return "a file";
+    return text
+      .replace(/[_-]+/g, " ")
+      .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  };
+  const getAuditSummary = (entry: (typeof entries)[number]) => {
+    const subject = getAuditSubject(entry);
+    const moduleName = (
+      auditTableLabels[entry.table_name] ?? entry.table_name
+    ).toLowerCase();
+    const title = subject.startsWith("Record ")
+      ? `The ${moduleName}`
+      : `${subject}'s ${moduleName}`;
+    const changedFields = Array.from(
+      new Set([
+        ...Object.keys(entry.old_data ?? {}),
+        ...Object.keys(entry.new_data ?? {}),
+      ]),
+    ).filter(
+      (field: string) =>
+        field !== "updated_at" &&
+        JSON.stringify(entry.old_data?.[field]) !==
+        JSON.stringify(entry.new_data?.[field]),
+    );
+    const changes = changedFields.map((field: string) => {
+      const label = auditFieldLabels[field] ?? field;
+      const isReference =
+        field.endsWith("_id") ||
+        ["employee", "shift_type", "verified_by", "archived_by"].includes(field);
+      const beforeValue = entry.old_data?.[field];
+      const afterValue = entry.new_data?.[field];
+      const before = isReference
+        ? beforeValue == null || beforeValue === ""
+          ? "none"
+          : "assigned"
+        : formatAuditWord(beforeValue);
+      const after = isReference
+        ? afterValue == null || afterValue === ""
+          ? "none"
+          : "assigned"
+        : formatAuditWord(afterValue);
+      return `${label}: ${before} to ${after}`;
+    });
+    if (entry.action === "DELETE")
+      return { headline: `${title} was deleted.`, changes: [] };
+    if (entry.action === "INSERT")
+      return { headline: `${title} was added.`, changes: [] };
+    return {
+      headline: `${title} was updated.`,
+      changes,
     };
   };
 
@@ -3637,6 +3790,7 @@ function HistoryPage() {
         ]),
       ]
     : [];
+  const auditSummary = selected ? getAuditSummary(selected) : null;
 
   return (
     <div className="page-wrap">
@@ -3713,17 +3867,17 @@ function HistoryPage() {
                     {entry.action}
                   </span>
                   <span className="audit-entry-main">
-                    <strong>{entry.table_name}</strong>
+                    <strong>{auditTableLabels[entry.table_name] ?? entry.table_name}</strong>
                     <span className="audit-actor-details">
                       <b>{actor.name}</b>
                       {actor.email && <small>{actor.email}</small>}
                       {actor.employeeNumber && (
                         <small>Agency No. {actor.employeeNumber}</small>
                       )}
-                      <small>Record {entry.record_id || "—"}</small>
+                      <small>{getAuditSubject(entry)}</small>
                     </span>
                   </span>
-                  <time>{new Date(entry.changed_at).toLocaleString()}</time>
+                  <time>{formatAuditTime(entry.changed_at)}</time>
                 </button>
               );
             })}
@@ -3753,14 +3907,14 @@ function HistoryPage() {
                   >
                     {selected.action}
                   </span>
-                  <h2>{selected.table_name}</h2>
+                  <h2>{auditTableLabels[selected.table_name] ?? selected.table_name}</h2>
                 </div>
-                <time>{new Date(selected.changed_at).toLocaleString()}</time>
+                <time>{formatAuditTime(selected.changed_at)}</time>
               </header>
               <dl className="audit-meta">
                 <div>
-                  <dt>Record ID</dt>
-                  <dd>{selected.record_id || "—"}</dd>
+                  <dt>Affected record</dt>
+                  <dd>{getAuditSubject(selected)}</dd>
                 </div>
                 <div>
                   <dt>Changed by</dt>
@@ -3779,6 +3933,18 @@ function HistoryPage() {
                   <dd>#{selected.id}</dd>
                 </div>
               </dl>
+              {auditSummary && (
+                <div className="audit-summary">
+                  <strong>{auditSummary.headline}</strong>
+                  {auditSummary.changes.length > 0 && (
+                    <ul>
+                      {auditSummary.changes.map((change, index) => (
+                        <li key={index}>{change}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
               <div className="audit-comparison">
                 <div className="audit-comparison-head">
                   <span>Property</span>
@@ -3800,7 +3966,7 @@ function HistoryPage() {
                         className={`audit-comparison-row ${changed ? "changed" : ""}`}
                         key={field}
                       >
-                        <code>{field}</code>
+                        <code>{auditFieldLabels[field] ?? field}</code>
                         <pre>{formatAuditValue(before)}</pre>
                         <pre>{formatAuditValue(after)}</pre>
                       </div>
