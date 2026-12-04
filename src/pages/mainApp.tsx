@@ -1713,6 +1713,42 @@ function EmployeeList({
   onClearFilter?: () => void;
 }) {
   const { employees, loading, error } = useEmployees();
+  const [documentCounts, setDocumentCounts] = useState<Record<string, number>>({});
+  const [documentLabels, setDocumentLabels] = useState<Record<string, string[]>>({});
+  const [documentsLoading, setDocumentsLoading] = useState(true);
+  const loadDocumentCounts = async () => {
+    const [documentsResult, typesResult] = await Promise.all([
+      supabase.from("employee_documents").select("employee_id, document_type_id, file_path").is("archived_at", null).is("archived_by", null),
+      supabase.from("document_types").select("id, name"),
+    ]);
+    if (documentsResult.error || typesResult.error) {
+      setDocumentsLoading(false);
+      return;
+    }
+    const counts: Record<string, number> = {};
+    const types = new Map((typesResult.data ?? []).map((type) => [type.id, type.name]));
+    const labels: Record<string, string[]> = {};
+    for (const row of documentsResult.data ?? []) {
+      counts[row.employee_id] = (counts[row.employee_id] ?? 0) + 1;
+      const label = row.file_path?.split("/").pop()?.replace(/^[0-9a-f-]+_[a-f0-9]{12}_/, "") ?? types.get(row.document_type_id) ?? "Document";
+      (labels[row.employee_id] ??= []).push(label);
+    }
+    setDocumentCounts(counts);
+    setDocumentLabels(labels);
+    setDocumentsLoading(false);
+  };
+  useEffect(() => {
+    void loadDocumentCounts();
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void loadDocumentCounts();
+    };
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, []);
   const [recordFilter, setRecordFilter] =
     useState<EmployeeFilter>(initialFilter);
   const [department, setDepartment] = useState(initialDepartment);
@@ -1824,6 +1860,13 @@ function EmployeeList({
               <span>
                 {employee.office_name} · {employee.position}
               </span>
+              <small>
+                {documentsLoading
+                  ? "Loading attached documents…"
+                  : documentCounts[employee.id]
+                    ? `Attached: ${(documentLabels[employee.id] ?? []).slice(0, 3).join(", ")}${documentCounts[employee.id] > 3 ? ` +${documentCounts[employee.id] - 3} more` : ""}`
+                    : "No attached documents"}
+              </small>
             </span>
             <span className="status">{formatStatusLabel(employee.status)}</span>
             <b className="chevron">›</b>
@@ -3443,6 +3486,12 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
     const r = await supabase.from("employee_documents").update({ archived_at: new Date().toISOString(), archived_by: user.id }).eq("id", doc.id).is("archived_at", null).is("archived_by", null);
     if (r.error) setError(r.error.message); else await load();
   };
+  const restore = async (doc: DocumentRow) => {
+    const { error: restoreError } = await supabase.from("employee_documents")
+      .update({ archived_at: null, archived_by: null })
+      .eq("id", doc.id).not("archived_at", "is", null).not("archived_by", "is", null);
+    if (restoreError) setError(restoreError.message); else await load();
+  };
   const setVerified = async (doc: DocumentRow) => {
     const { data: { user } } = await supabase.auth.getUser();
     const verifierId = user && employees.some((employee) => employee.id === user.id) ? user.id : null;
@@ -3460,7 +3509,7 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
       <label>Issued <input type="date" value={issuedOn} onChange={e=>setIssuedOn(e.target.value)}/></label><label>Expires <input type="date" value={expiresOn} onChange={e=>setExpiresOn(e.target.value)}/></label>
       <input placeholder="Remarks (optional)" value={remarks} onChange={e=>setRemarks(e.target.value)}/>
       <button type="button" className="office-expand-all office-add-btn" disabled={!employeeId||!typeId} onClick={()=>inputRef.current?.click()}>+ Upload Document</button><input ref={inputRef} type="file" hidden onChange={upload}/>
-    </div>}<div className="table-wrap docm-wrap"><table><thead><tr>{["Document","Employee","Type","Department","Issued","Expires","Verified",...(tab==="archived"?["Archived"]:[]),"Actions"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{visibleDocuments.map(d=><tr key={d.id}><td>{d.name}</td><td>{d.employee}</td><td>{d.type}</td><td>{d.department}</td><td>{d.issued_on??"—"}</td><td>{d.expires_on??"—"}</td><td>{d.is_verified?"Yes":"No"}</td>{tab==="archived"&&<td>{d.archived_at?new Date(d.archived_at).toLocaleString():"—"}</td>}<td>{d.url&&<button type="button" onClick={()=>window.open(d.url,"_blank","noopener,noreferrer")}>View</button>}{tab==="all"&&<> <button type="button" onClick={()=>void setVerified(d)}>{d.is_verified?"Unverify":"Verify"}</button> <button type="button" onClick={()=>void archive(d)}>Archive</button></>}</td></tr>)}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!visibleDocuments.length&&<p className="empty">{tab==="archived"?"No archived documents.":"No employee documents."}</p>}</div></section>
+    </div>}<div className="table-wrap docm-wrap"><table><thead><tr>{["Document","Employee","Type","Department","Issued","Expires","Verified",...(tab==="archived"?["Archived"]:[]),"Actions"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{visibleDocuments.map(d=><tr key={d.id}><td>{d.name}</td><td>{d.employee}</td><td>{d.type}</td><td>{d.department}</td><td>{d.issued_on??"—"}</td><td>{d.expires_on??"—"}</td><td>{d.is_verified?"Yes":"No"}</td>{tab==="archived"&&<td>{d.archived_at?new Date(d.archived_at).toLocaleString():"—"}</td>}<td>{d.url&&<button type="button" onClick={()=>window.open(d.url,"_blank","noopener,noreferrer")}>View</button>}{tab==="all"&&<> <button type="button" onClick={()=>void setVerified(d)}>{d.is_verified?"Unverify":"Verify"}</button> <button type="button" onClick={()=>void archive(d)}>Archive</button></>}{tab==="archived"&&<button type="button" onClick={()=>void restore(d)}>Restore</button>}</td></tr>)}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!visibleDocuments.length&&<p className="empty">{tab==="archived"?"No archived documents.":"No employee documents."}</p>}</div></section>
     : tab==="missing" ? <section className="card docm-card"><div className="table-wrap docm-wrap"><table><thead><tr>{["Employee No.","Employee","Department","Missing Document","Code"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{missingDocuments.map((d,index)=>{const employee=employees.find(e=>e.id===d.employee_id);return <tr key={`${d.employee_id}-${d.code}-${index}`}><td>{d.agency_employee_no}</td><td>{employee?.name??"Unknown employee"}</td><td>{employee?.office_name??"—"}</td><td>{d.name}</td><td>{d.code}</td></tr>;})}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!missingDocuments.length&&<p className="empty">No missing required documents.</p>}</div></section>
     : <section className="card docm-card"><div className="docm-filters"><h2>Document Types</h2><button className="office-expand-all office-add-btn" type="button" onClick={()=>setDraft({id:"",code:"",name:"",category:"other",is_required:false,has_expiry:false})}>+ Add Document Type</button></div>
       <div className="table-wrap docm-wrap"><table><thead><tr>{["Code","Name","Category","Required","Expiry",""].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{types.map(t=><tr key={t.id}><td>{t.code}</td><td>{t.name}</td><td>{t.category.replace(/_/g," ")}</td><td>{t.is_required?"Yes":"No"}</td><td>{t.has_expiry?"Yes":"No"}</td><td><button type="button" onClick={()=>setDraft(t)}>Edit</button> <button type="button" onClick={()=>void removeType(t)}>Delete</button></td></tr>)}</tbody></table></div>
