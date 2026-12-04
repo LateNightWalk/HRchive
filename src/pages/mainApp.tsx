@@ -355,7 +355,7 @@ const documentCategoryLabels: Record<DocumentCategory, string> = {
   other: "Other",
 };
 type DocumentTypeRow = { id: string; code: string; name: string; category: DocumentCategory; is_required: boolean; has_expiry: boolean };
-type MissingDocumentRow = { employee_id: string; agency_employee_no: string; code: string; name: string };
+type MissingDocumentRow = { employee_id: string; agency_employee_no: string; code: string; name: string; is_required: boolean };
 type DocumentRow = { id: string; employee_id: string; document_type_id: string; file_path: string | null; file_sha256: string | null; issued_on: string | null; expires_on: string | null; is_verified: boolean; remarks: string | null; created_at: string; archived_at: string | null; archived_by: string | null; name: string; employee: string; department: string; type: string; url?: string };
 const documentTabs: { id: DocumentTab; label: string; icon: string }[] = [
   { id: "all", label: "All Documents", icon: "add-employee/file-text.svg" },
@@ -3465,6 +3465,7 @@ function DocumentsPage({ initialTab = "all", initialVerificationFilter = "all" }
   const [types, setTypes] = useState<DocumentTypeRow[]>([]);
   const [documents, setDocuments] = useState<DocumentRow[]>([]);
   const [missingDocuments, setMissingDocuments] = useState<MissingDocumentRow[]>([]);
+  const [missingRequirementFilter, setMissingRequirementFilter] = useState("required");
   const [employeeId, setEmployeeId] = useState("");
   const [typeId, setTypeId] = useState("");
   const [issuedOn, setIssuedOn] = useState("");
@@ -3488,15 +3489,18 @@ function DocumentsPage({ initialTab = "all", initialVerificationFilter = "all" }
   }, [draft]);
   const load = async () => {
     setLoading(true); setError("");
-    const [tr, activeResult, archivedResult, missingResult] = await Promise.all([
+    const [tr, activeResult, archivedResult] = await Promise.all([
       supabase.from("document_types").select("*").order("name"),
       supabase.from("employee_documents").select("*").is("archived_at", null).is("archived_by", null).order("created_at", { ascending: false }),
       supabase.from("employee_documents").select("*").not("archived_at", "is", null).not("archived_by", "is", null).order("created_at", { ascending: false }),
-      supabase.from("employee_missing_documents").select("employee_id, agency_employee_no, code, name").order("agency_employee_no").order("name"),
     ]);
-    if (tr.error || activeResult.error || archivedResult.error || missingResult.error) { setError(tr.error?.message ?? activeResult.error?.message ?? archivedResult.error?.message ?? missingResult.error?.message ?? "Unable to load documents"); setLoading(false); return; }
-    setMissingDocuments((missingResult.data ?? []) as MissingDocumentRow[]);
+    if (tr.error || activeResult.error || archivedResult.error) { setError(tr.error?.message ?? activeResult.error?.message ?? archivedResult.error?.message ?? "Unable to load documents"); setLoading(false); return; }
     const ts = (tr.data ?? []) as DocumentTypeRow[]; setTypes(ts);
+    const uploadedPairs = new Set((activeResult.data ?? []).map((d: any) => `${d.employee_id}:${d.document_type_id}`));
+    setMissingDocuments(employees.flatMap(employee => ts
+      .filter(type => !uploadedPairs.has(`${employee.id}:${type.id}`))
+      .map(type => ({ employee_id: employee.id, agency_employee_no: employee.agency_employee_no, code: type.code, name: type.name, is_required: type.is_required })))
+      .sort((a, b) => a.agency_employee_no.localeCompare(b.agency_employee_no) || a.name.localeCompare(b.name)));
     const em = new Map(employees.map(e => [e.id, e])); const tm = new Map(ts.map(t => [t.id, t]));
     const rows = await Promise.all([...(activeResult.data ?? []), ...(archivedResult.data ?? [])].map(async (d: any) => {
       const path = d.file_path as string | null; let url: string | undefined;
@@ -3575,8 +3579,15 @@ function DocumentsPage({ initialTab = "all", initialVerificationFilter = "all" }
     return inTab && matchesSearch && matchesEmployee && matchesType && matchesVerification && matchesIssuedRange;
   });
   const clearDocumentFilters = () => {
-    setDocumentSearch(""); setFilterEmployeeId(""); setFilterTypeId(""); setVerificationFilter("all"); setIssuedFrom(""); setIssuedTo("");
+    setDocumentSearch(""); setFilterEmployeeId(""); setFilterTypeId(""); setVerificationFilter("all"); setIssuedFrom(""); setIssuedTo(""); setMissingRequirementFilter("required");
   };
+  const visibleMissingDocuments = missingDocuments.filter(d => {
+    const employee = employees.find(e => e.id === d.employee_id);
+    const query = documentSearch.trim().toLowerCase();
+    const type = types.find(t => t.id === filterTypeId);
+    const matchesRequirement = missingRequirementFilter === "all" || (missingRequirementFilter === "required" ? d.is_required : !d.is_required);
+    return matchesRequirement && (!filterEmployeeId || d.employee_id === filterEmployeeId) && (!type || d.code === type.code) && (!query || [d.agency_employee_no, d.name, d.code, employee?.name ?? "", employee?.office_name ?? ""].some(value => value.toLowerCase().includes(query)));
+  });
   return <div className="page-wrap document-management-page"><div className="page-heading compact"><div><h1>Document Management</h1></div></div>
     <div className="schedule-tabs docm-tabs" role="tablist">{documentTabs.map(x => <button key={x.id} type="button" role="tab" aria-selected={tab===x.id} className={tab===x.id?"active":""} onClick={()=>setTab(x.id)}><span className="docm-tab-content"><Icon file={x.icon}/><span>{x.label}</span></span></button>)}</div>
     {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
@@ -3613,11 +3624,9 @@ function DocumentsPage({ initialTab = "all", initialVerificationFilter = "all" }
       <SearchInput className="docm-list-search" placeholder="Search missing documents or employees" value={documentSearch} onValueChange={setDocumentSearch}/>
       <Dropdown aria-label="Filter by employee" value={filterEmployeeId} onChange={e=>setFilterEmployeeId(e.target.value)}><option value="">All employees</option>{employees.map(e=><option key={e.id} value={e.id}>{e.name}</option>)}</Dropdown>
       <Dropdown aria-label="Filter by missing document type" value={filterTypeId} onChange={e=>setFilterTypeId(e.target.value)}><option value="">All document types</option>{types.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</Dropdown>
+      <Dropdown aria-label="Filter by required status" value={missingRequirementFilter} onChange={e=>setMissingRequirementFilter(e.target.value)}><option value="required">Required documents</option><option value="all">All documents</option><option value="not_required">Not required</option></Dropdown>
       <button type="button" className="admin-btn" onClick={clearDocumentFilters}>Clear filters</button>
-    </div><div className="table-wrap docm-wrap"><table><thead><tr>{["Employee No.","Employee","Department","Missing Document","Code"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{missingDocuments.filter(d=>{
-      const employee=employees.find(e=>e.id===d.employee_id); const query=documentSearch.trim().toLowerCase(); const type=types.find(t=>t.id===filterTypeId);
-      return (!filterEmployeeId||d.employee_id===filterEmployeeId)&&(!type||d.code===type.code)&&(!query||[d.agency_employee_no,d.name,d.code,employee?.name??"",employee?.office_name??""].some(value=>value.toLowerCase().includes(query)));
-    }).map((d,index)=>{const employee=employees.find(e=>e.id===d.employee_id);return <tr key={`${d.employee_id}-${d.code}-${index}`}><td>{d.agency_employee_no}</td><td>{employee?.name??"Unknown employee"}</td><td>{employee?.office_name??"—"}</td><td>{d.name}</td><td>{d.code}</td></tr>;})}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!missingDocuments.length&&<p className="empty">No missing required documents.</p>}</div></section>
+    </div><div className="table-wrap docm-wrap"><table><thead><tr>{["Employee No.","Employee","Department","Missing Document","Code","Required"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{visibleMissingDocuments.map((d,index)=>{const employee=employees.find(e=>e.id===d.employee_id);return <tr key={`${d.employee_id}-${d.code}-${index}`}><td>{d.agency_employee_no}</td><td>{employee?.name??"Unknown employee"}</td><td>{employee?.office_name??"—"}</td><td>{d.name}</td><td>{d.code}</td><td>{d.is_required?"Yes":"No"}</td></tr>;})}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!visibleMissingDocuments.length&&<p className="empty">{missingRequirementFilter === "not_required" ? "No missing non-required documents." : missingRequirementFilter === "all" ? "No missing documents." : "No missing required documents."}</p>}</div></section>
     : <section className="card docm-card"><div className="docm-filters docm-types-filters"><h2>Document Types</h2><button className="office-expand-all office-add-btn" type="button" onClick={()=>setDraft({id:"",code:"",name:"",category:"other",is_required:false,has_expiry:false})}>+ Add Document Type</button></div>
       <div className="table-wrap docm-wrap"><table><thead><tr>{["Code","Name","Category","Required","Expiry",""].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{types.map(t=><tr key={t.id}><td>{t.code}</td><td>{t.name}</td><td>{documentCategoryLabels[t.category] ?? t.category}</td><td>{t.is_required?"Yes":"No"}</td><td>{t.has_expiry?"Yes":"No"}</td><td>
   <div className="admin-actions">
