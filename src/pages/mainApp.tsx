@@ -347,6 +347,13 @@ const departmentColors = [
 
 type DocumentTab = "all" | "archived" | "missing" | "types";
 type DocumentCategory = "pre_employment" | "personnel_file" | "tax_benefits" | "clearance" | "other";
+const documentCategoryLabels: Record<DocumentCategory, string> = {
+  pre_employment: "Pre-employment",
+  personnel_file: "Personnel file",
+  tax_benefits: "Tax & benefits",
+  clearance: "Clearance",
+  other: "Other",
+};
 type DocumentTypeRow = { id: string; code: string; name: string; category: DocumentCategory; is_required: boolean; has_expiry: boolean };
 type MissingDocumentRow = { employee_id: string; agency_employee_no: string; code: string; name: string };
 type DocumentRow = { id: string; employee_id: string; document_type_id: string; file_path: string | null; file_sha256: string | null; issued_on: string | null; expires_on: string | null; is_verified: boolean; remarks: string | null; created_at: string; archived_at: string | null; archived_by: string | null; name: string; employee: string; department: string; type: string; url?: string };
@@ -3575,7 +3582,7 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
     </tr>)}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!visibleDocuments.length&&<p className="empty">{tab==="archived"?"No archived documents.":"No employee documents."}</p>}</div></section>
     : tab==="missing" ? <section className="card docm-card"><div className="table-wrap docm-wrap"><table><thead><tr>{["Employee No.","Employee","Department","Missing Document","Code"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{missingDocuments.map((d,index)=>{const employee=employees.find(e=>e.id===d.employee_id);return <tr key={`${d.employee_id}-${d.code}-${index}`}><td>{d.agency_employee_no}</td><td>{employee?.name??"Unknown employee"}</td><td>{employee?.office_name??"—"}</td><td>{d.name}</td><td>{d.code}</td></tr>;})}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!missingDocuments.length&&<p className="empty">No missing required documents.</p>}</div></section>
     : <section className="card docm-card"><div className="docm-filters docm-types-filters"><h2>Document Types</h2><button className="office-expand-all office-add-btn" type="button" onClick={()=>setDraft({id:"",code:"",name:"",category:"other",is_required:false,has_expiry:false})}>+ Add Document Type</button></div>
-      <div className="table-wrap docm-wrap"><table><thead><tr>{["Code","Name","Category","Required","Expiry",""].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{types.map(t=><tr key={t.id}><td>{t.code}</td><td>{t.name}</td><td>{t.category.replace(/_/g," ")}</td><td>{t.is_required?"Yes":"No"}</td><td>{t.has_expiry?"Yes":"No"}</td><td>
+      <div className="table-wrap docm-wrap"><table><thead><tr>{["Code","Name","Category","Required","Expiry",""].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{types.map(t=><tr key={t.id}><td>{t.code}</td><td>{t.name}</td><td>{documentCategoryLabels[t.category] ?? t.category}</td><td>{t.is_required?"Yes":"No"}</td><td>{t.has_expiry?"Yes":"No"}</td><td>
   <div className="admin-actions">
     <button className="admin-btn" type="button" onClick={()=>setDraft(t)}>Edit</button>
     <button className="admin-btn admin-btn-danger" type="button" onClick={()=>void removeType(t)}>Delete</button>
@@ -3590,7 +3597,7 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
           <h3>{draft?.id?"Edit":"Create"} document type</h3>
           <label>Code <input required value={draft?.code??""} onChange={e=>setDraft(current=>current?{...current,code:e.target.value}:current)}/></label>
           <label>Name <input required value={draft?.name??""} onChange={e=>setDraft(current=>current?{...current,name:e.target.value}:current)}/></label>
-          <label>Category <select value={draft?.category??"other"} onChange={e=>setDraft(current=>current?{...current,category:e.target.value as DocumentCategory}:current)}>{categories.map(c=><option key={c} value={c}>{c.replace(/_/g," ")}</option>)}</select></label>
+          <label>Category <select value={draft?.category??"other"} onChange={e=>setDraft(current=>current?{...current,category:e.target.value as DocumentCategory}:current)}>{categories.map(c=><option key={c} value={c}>{documentCategoryLabels[c]}</option>)}</select></label>
           <label><input type="checkbox" checked={draft?.is_required??false} onChange={e=>setDraft(current=>current?{...current,is_required:e.target.checked}:current)}/> Required document (appears in Add Employee)</label>
           <label><input type="checkbox" checked={draft?.has_expiry??false} onChange={e=>setDraft(current=>current?{...current,has_expiry:e.target.checked}:current)}/> Has expiry</label>
           <button type="button" onClick={()=>typeDialogRef.current?.close()}>Cancel</button>
