@@ -3659,6 +3659,12 @@ input::placeholder {
   border-radius: 5px;
   background: #f8faf9;
 }
+.docm-type-dialog .docm-type-form {
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
 .docm-type-form h3 {
   margin: 0;
   color: #0f5b3c;
@@ -3669,6 +3675,17 @@ input::placeholder {
   gap: 6px;
   color: #333;
   font-size: 11px;
+}
+.docm-type-form label {
+  display: grid;
+  gap: 6px;
+  color: #333;
+  font-size: 11px;
+}
+.docm-type-form label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .docm-type-form :is(input:not([type="checkbox"]), select) {
   height: 31px;

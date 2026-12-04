@@ -2862,13 +2862,24 @@ function AddEmployee({
     setPhotoRemoved(false);
     setPhotoUrl(URL.createObjectURL(file));
   };
-  const requiredDocs = [
-    "Resume",
-    "Contract",
-    "Certificate",
-    "Medical License",
-    "Government ID",
-  ];
+  const [documentTypes, setDocumentTypes] = useState<string[]>([]);
+  // for backend
+  // required document names come from document_types where is_required = true
+  // keeps Add Employee aligned with Document Management and employee_missing_documents
+  useEffect(() => {
+    supabase
+      .from("document_types")
+      .select("name")
+      .eq("is_required", true)
+      .order("name")
+      .then(({ data }) =>
+        setDocumentTypes((data ?? []).map((item) => String(item.name))),
+      );
+  }, []);
+
+  const requiredDocs = documentTypes.length
+    ? documentTypes
+    : ["Resume", "Contract", "Certificate", "Medical License", "Government ID"];
   const [uploadedDocs, setUploadedDocs] = useState<Record<string, StoredFile>>(
     {},
   );
@@ -2887,7 +2898,7 @@ function AddEmployee({
       });
       setUploadedDocs(next);
     });
-  }, [employee, record]);
+  }, [employee, record, requiredDocs]);
   const [docError, setDocError] = useState<string | null>(null);
 
   const changeDoc = async (
@@ -3456,6 +3467,12 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const typeDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (draft && typeDialogRef.current && !typeDialogRef.current.open)
+      typeDialogRef.current.showModal();
+  }, [draft]);
   const load = async () => {
     setLoading(true); setError("");
     const [tr, activeResult, archivedResult, missingResult] = await Promise.all([
@@ -3505,7 +3522,7 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
     ev.preventDefault(); if (!draft) return;
     const vals = { code: draft.code.trim().toUpperCase(), name: draft.name.trim(), category: draft.category, is_required: draft.is_required, has_expiry: draft.has_expiry };
     const result = draft.id ? await supabase.from("document_types").update(vals).eq("id", draft.id) : await supabase.from("document_types").insert(vals);
-    if (result.error) setError(result.error.message); else { setDraft(null); await load(); }
+    if (result.error) setError(result.error.message); else { typeDialogRef.current?.close(); setDraft(null); await load(); }
   };
   const removeType = async (type: DocumentTypeRow) => {
     if (!window.confirm(`Delete document type ${type.name}? Types already used by an employee document cannot be deleted.`)) return;
@@ -3542,7 +3559,9 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
       <label>Issued <input type="date" value={issuedOn} onChange={e=>setIssuedOn(e.target.value)}/></label><label>Expires <input type="date" value={expiresOn} onChange={e=>setExpiresOn(e.target.value)}/></label>
       <input placeholder="Remarks (optional)" value={remarks} onChange={e=>setRemarks(e.target.value)}/>
       <button type="button" className="office-expand-all office-add-btn" disabled={!employeeId||!typeId} onClick={()=>inputRef.current?.click()}>+ Upload Document</button><input ref={inputRef} type="file" hidden onChange={upload}/>
-    </div>}<div className="table-wrap docm-wrap"><table><thead><tr>{["Document","Employee","Type","Department","Issued","Expires","Verified",...(tab==="archived"?["Archived"]:[]),"Actions"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{visibleDocuments.map(d=><tr key={d.id}><td>{d.name}</td><td>{d.employee}</td><td>{d.type}</td><td>{d.department}</td><td>{d.issued_on??"—"}</td><td>{d.expires_on??"—"}</td><td>{d.is_verified?"Yes":"No"}</td>{tab==="archived"&&<td>{d.archived_at?new Date(d.archived_at).toLocaleString():"—"}</td>}
+    </div>}
+    {tab==="all"&&<p className="office-hint">Choose an <b>employee</b> and a <b>document type</b> first, then click <b>+ Upload Document</b>.</p>}
+    <div className="table-wrap docm-wrap"><table><thead><tr>{["Document","Employee","Type","Department","Issued","Expires","Verified",...(tab==="archived"?["Archived"]:[]),"Actions"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{visibleDocuments.map(d=><tr key={d.id}><td>{d.name}</td><td>{d.employee}</td><td>{d.type}</td><td>{d.department}</td><td>{d.issued_on??"—"}</td><td>{d.expires_on??"—"}</td><td>{d.is_verified?"Yes":"No"}</td>{tab==="archived"&&<td>{d.archived_at?new Date(d.archived_at).toLocaleString():"—"}</td>}
     <td>
   <div className="admin-actions">
     {d.url&&<button className="admin-btn" type="button" onClick={()=>window.open(d.url,"_blank","noopener,noreferrer")}>View</button>}
@@ -3562,7 +3581,22 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
     <button className="admin-btn admin-btn-danger" type="button" onClick={()=>void removeType(t)}>Delete</button>
   </div>
 </td></tr>)}</tbody></table></div>
-      {draft&&<form className="docm-type-form" onSubmit={saveType}><h3>{draft.id?"Edit":"Create"} document type</h3><label>Code <input required value={draft.code} onChange={e=>setDraft({...draft,code:e.target.value})}/></label><label>Name <input required value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label><label>Category <select value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value as DocumentCategory})}>{categories.map(c=><option key={c} value={c}>{c.replace(/_/g," ")}</option>)}</select></label><label><input type="checkbox" checked={draft.is_required} onChange={e=>setDraft({...draft,is_required:e.target.checked})}/> Required</label><label><input type="checkbox" checked={draft.has_expiry} onChange={e=>setDraft({...draft,has_expiry:e.target.checked})}/> Has expiry</label><button type="button" onClick={()=>setDraft(null)}>Cancel</button><button type="submit">Save type</button></form>}</section>}
+      <dialog
+        className="shift-delete-dialog docm-type-dialog"
+        ref={typeDialogRef}
+        onClose={() => setDraft(null)}
+      >
+        <form className="docm-type-form" onSubmit={saveType}>
+          <h3>{draft?.id?"Edit":"Create"} document type</h3>
+          <label>Code <input required value={draft?.code??""} onChange={e=>setDraft(current=>current?{...current,code:e.target.value}:current)}/></label>
+          <label>Name <input required value={draft?.name??""} onChange={e=>setDraft(current=>current?{...current,name:e.target.value}:current)}/></label>
+          <label>Category <select value={draft?.category??"other"} onChange={e=>setDraft(current=>current?{...current,category:e.target.value as DocumentCategory}:current)}>{categories.map(c=><option key={c} value={c}>{c.replace(/_/g," ")}</option>)}</select></label>
+          <label><input type="checkbox" checked={draft?.is_required??false} onChange={e=>setDraft(current=>current?{...current,is_required:e.target.checked}:current)}/> Required document (appears in Add Employee)</label>
+          <label><input type="checkbox" checked={draft?.has_expiry??false} onChange={e=>setDraft(current=>current?{...current,has_expiry:e.target.checked}:current)}/> Has expiry</label>
+          <button type="button" onClick={()=>typeDialogRef.current?.close()}>Cancel</button>
+          <button type="submit">Save type</button>
+        </form>
+      </dialog></section>}
   </div>;
 }
 const formatAuditValue = (value: unknown) => {
