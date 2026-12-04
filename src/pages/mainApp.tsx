@@ -1244,7 +1244,7 @@ function OfficeDetails({
   office: Office;
   onBack: () => void;
 }) {
-  const { offices, refresh } = useOffices();
+  const { offices, refresh, defaultAddress } = useOffices();
   const { employees } = useEmployees();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -1292,7 +1292,7 @@ function OfficeDetails({
   const info = [
     ["656b4.svg", "Parent Office", office.parent_office_name ?? "-"],
     ["40bd9.svg", "Head", office.head_employee ?? "-"],
-    ["40bd9.svg", "Address", office.address ?? "-"],
+    ["40bd9.svg", "Address", office.address?.trim() || defaultAddress || "-"],
     ["8f4bb.svg", "Created at", formatOfficeDate(office.created_at)],
     ["8bd69.svg", "Last updated at", formatOfficeDate(office.updated_at)],
     ["5c01a.svg", "Status", office.is_active ? "Active" : "Inactive"],
@@ -6872,13 +6872,12 @@ function SettingsPage({
   onNavigate: (page: Page) => void;
 }) {
   const { profiles } = useProfiles();
+  const { defaultAddress, setDefaultAddress } = useOffices();
   const [email, setEmail] = useState("");
-  const [newEmail, setNewEmail] = useState("");
-  const [savingEmail, setSavingEmail] = useState(false);
+  const [addressInput, setAddressInput] = useState(defaultAddress);
 
-  // for backend
-  // the auth email is matched against profiles.email to show the current account
-  // keep the two in sync when email changes (see changeEmail below)
+  useEffect(() => setAddressInput(defaultAddress), [defaultAddress]);
+
   useEffect(() => {
     supabase.auth
       .getUser()
@@ -6895,31 +6894,6 @@ function SettingsPage({
     ["Role", role],
     ["Status", me?.status ?? "Active"],
   ];
-
-  // for backend
-  // auth email change does not sync to profiles.email; needs a trigger or an update on profiles
-  const changeEmail = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const value = newEmail.trim().toLowerCase();
-    if (value === email.toLowerCase()) {
-      toast.error("That is already your current email address.");
-      return;
-    }
-    setSavingEmail(true);
-    const { error } = await supabase.auth.updateUser(
-      { email: value },
-      { emailRedirectTo: window.location.origin },
-    );
-    setSavingEmail(false);
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    setNewEmail("");
-    toast.success(
-      `Confirmation link sent to ${value}. Check your inbox to finish the change.`,
-    );
-  };
 
   return (
     <div className="page-wrap">
@@ -6948,33 +6922,39 @@ function SettingsPage({
 
         <section className="card settings-card">
           <h2>
-            <Icon file="employee-details/mail.svg" /> Default Email Address
+            <Icon file="40bd9.svg" /> Default Address for Offices
           </h2>
           <p className="settings-lead">
-            The email address you use to log in and receive account messages.
+            Used in office details when an office has no address of its own.
           </p>
-          <div className="settings-row">
-            <span>Current email</span>
-            <span>{email || "-"}</span>
-          </div>
-          <form className="settings-form" onSubmit={changeEmail}>
+          <form
+            className="settings-form"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              try {
+                await setDefaultAddress(addressInput.trim());
+                toast.success("Default office address saved.");
+              } catch (error) {
+                toast.error(
+                  error instanceof Error
+                    ? error.message
+                    : "Could not save the default office address.",
+                );
+              }
+            }}
+          >
             <label>
-              <span>New email address</span>
+              <span>Default office address</span>
               <input
-                type="email"
-                value={newEmail}
-                onChange={(event) => setNewEmail(event.target.value)}
-                placeholder="e.g. juan.delacruz@ttrc.doh.gov.ph"
-                required
+                name="default-address"
+                value={addressInput}
+                onChange={(event) => setAddressInput(event.target.value)}
+                placeholder="Enter the default office address"
               />
             </label>
             <div className="settings-actions">
-              <button
-                className="settings-btn primary"
-                disabled={savingEmail || !newEmail.trim()}
-                type="submit"
-              >
-                {savingEmail ? "Sending..." : "Change Email"}
+              <button className="settings-btn primary" type="submit">
+                Save Address
               </button>
             </div>
           </form>

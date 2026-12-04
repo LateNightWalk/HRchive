@@ -51,13 +51,20 @@ type OfficeCtx = {
   offices: Office[];
   loading: boolean;
   error: string | null;
+  defaultAddress: string;
+  setDefaultAddress: (address: string) => Promise<void>;
   refresh: () => Promise<void>;
 };
+
+const configBucket = "app-config";
+const configPath = "config.json";
 
 const OfficesContext = createContext<OfficeCtx>({
   offices: [],
   loading: true,
   error: null,
+  defaultAddress: "",
+  setDefaultAddress: async () => {},
   refresh: async () => {},
 });
 
@@ -65,6 +72,43 @@ export function OfficesProvider({ children }: { children: ReactNode }) {
   const [offices, setOffices] = useState<Office[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [defaultAddress, setDefaultAddressState] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    supabase.storage
+      .from(configBucket)
+      .download(configPath)
+      .then(async ({ data, error }) => {
+        if (error) {
+          if (error.statusCode !== "404") console.error(error.message);
+          return;
+        }
+        try {
+          const config = JSON.parse(await data.text()) as {
+            defaultOfficeAddress?: unknown;
+          };
+          if (active && typeof config.defaultOfficeAddress === "string") {
+            setDefaultAddressState(config.defaultOfficeAddress);
+          }
+        } catch (parseError) {
+          console.error("Could not parse Supabase config.json", parseError);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const setDefaultAddress = useCallback(async (address: string) => {
+    const { error } = await supabase.storage.from(configBucket).upload(
+      configPath,
+      JSON.stringify({ defaultOfficeAddress: address }, null, 2),
+      { contentType: "application/json", upsert: true },
+    );
+    if (error) throw error;
+    setDefaultAddressState(address);
+  }, []);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -88,7 +132,9 @@ export function OfficesProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   return (
-    <OfficesContext.Provider value={{ offices, loading, error, refresh }}>
+    <OfficesContext.Provider
+      value={{ offices, loading, error, defaultAddress, setDefaultAddress, refresh }}
+    >
       {children}
     </OfficesContext.Provider>
   );
