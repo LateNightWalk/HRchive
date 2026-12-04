@@ -1693,6 +1693,18 @@ function DepartmentFilter({
   );
 }
 
+function EmployeeAvatar({ employee, large = false }: { employee: Employee; large?: boolean }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (!employee.photo_path) { setUrl(null); return; }
+    supabase.storage.from("employee-documents").createSignedUrl(employee.photo_path, 3600)
+      .then(({ data }) => { if (active) setUrl(data?.signedUrl ?? null); });
+    return () => { active = false; };
+  }, [employee.photo_path]);
+  return <span className={`avatar${large ? " large" : ""}`}>{url ? <img className="size-full rounded-full object-cover" src={url} alt={`${employee.name} profile`} /> : <Icon file="employee-records/user-round.svg" />}</span>;
+}
+
 function EmployeeList({
   selected,
   setSelected,
@@ -1851,9 +1863,7 @@ function EmployeeList({
             onClick={() => setSelected(employee.id)}
             type="button"
           >
-            <span className="avatar">
-              <Icon file="employee-records/user-round.svg" />
-            </span>
+            <EmployeeAvatar employee={employee} />
             <span className="employee-copy">
               <small>{employee.agency_employee_no}</small>
               <strong>{employee.name}</strong>
@@ -1950,7 +1960,16 @@ function EmployeeDetails({
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [removeRequested, setRemoveRequested] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const removeDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!employee.photo_path) { setPhotoUrl(null); return; }
+    supabase.storage.from("employee-documents").createSignedUrl(employee.photo_path, 3600)
+      .then(({ data }) => { if (active) setPhotoUrl(data?.signedUrl ?? null); });
+    return () => { active = false; };
+  }, [employee.photo_path]);
 
   useEffect(() => {
     if (
@@ -2032,7 +2051,6 @@ function EmployeeDetails({
       ["employee-details/badge-check.svg", "Status", formatStatusLabel(employee.status)],
       ["employee-details/badge-check.svg", "Date Hired", employee.date_hired],
       ["employee-details/badge-check.svg", "Date Separated", employee.date_separated],
-      ["employee-details/badge-check.svg", "Photo Path", employee.photo_path],
     ] },
   ];
   return (
@@ -2087,7 +2105,7 @@ function EmployeeDetails({
       </dialog>
       <div className="detail-person">
         <span className="avatar large">
-          <Icon file="add-employee/user-round-muted.svg" />
+          {photoUrl ? <img className="size-full rounded-full object-cover" src={photoUrl} alt={`${employee.name} profile`} /> : <Icon file="add-employee/user-round-muted.svg" />}
         </span>
         <div>
           <small>{employee.agency_employee_no}</small>
@@ -2815,18 +2833,19 @@ function AddEmployee({
   // profile_image owner = employee.id (or "draft" before saving)
   // required_document owner = `${employee.id}:${docName}`; replace fileStorage with Storage + files table
   const fileOwner = employee?.id ?? "draft";
-  const [photo, setPhoto] = useState<StoredFile | null>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
 
-  const removePhoto = async () => {
-    if (photo) await fileStorage.remove("profile_image", fileOwner, photo.id);
+  const removePhoto = () => {
     setPhoto(null);
     setPhotoUrl(null);
+    setPhotoRemoved(true);
     setPhotoError(null);
     if (photoInputRef.current) photoInputRef.current.value = "";
   };
+  const [photoRemoved, setPhotoRemoved] = useState(false);
 
   const changePhoto = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
@@ -2839,9 +2858,9 @@ function AddEmployee({
       return;
     }
     setPhotoError(null);
-    const stored = await fileStorage.add("profile_image", fileOwner, file);
-    setPhoto(stored);
-    setPhotoUrl(stored.url);
+    setPhoto(file);
+    setPhotoRemoved(false);
+    setPhotoUrl(URL.createObjectURL(file));
   };
   const requiredDocs = [
     "Resume",
@@ -2856,12 +2875,7 @@ function AddEmployee({
 
   useEffect(() => {
     if (!employee) return;
-    fileStorage.list("profile_image", employee.id).then((files) => {
-      if (files[0]) {
-        setPhoto(files[0]);
-        setPhotoUrl(files[0].url);
-      }
-    });
+    if (record?.photo_path) supabase.storage.from("employee-documents").createSignedUrl(String(record.photo_path), 3600).then(({ data }) => setPhotoUrl(data?.signedUrl ?? null));
     Promise.all(
       requiredDocs.map((doc) =>
         fileStorage.list("required_document", `${employee.id}:${doc}`),
@@ -2873,7 +2887,7 @@ function AddEmployee({
       });
       setUploadedDocs(next);
     });
-  }, [employee]);
+  }, [employee, record]);
   const [docError, setDocError] = useState<string | null>(null);
 
   const changeDoc = async (
@@ -2981,6 +2995,7 @@ function AddEmployee({
       mobile_no: optionalText("mobile_no"),
       position_id: optionalText("position_id"),
       office_id: optionalText("office_id"),
+      photo_path: photoRemoved ? null : initial("photo_path") || null,
     };
     const currentPositionId = initial("position_id");
     const selectedPosition = positions.find((item) => item.id === values.position_id);
@@ -2994,9 +3009,15 @@ function AddEmployee({
       setError("Choose an active position under the selected office.");
       return;
     }
-    const { error: saveError } = employee
-      ? await supabase.from("employees").update(values).eq("id", employee.id)
-      : await supabase.from("employees").insert(values);
+    let employeeId = employee?.id;
+    let saveError;
+    if (employee) {
+      ({ error: saveError } = await supabase.from("employees").update(values).eq("id", employee.id));
+    } else {
+      const result = await supabase.from("employees").insert(values).select("id").single();
+      saveError = result.error;
+      employeeId = result.data?.id;
+    }
 
     setLoading(false);
 
@@ -3006,13 +3027,24 @@ function AddEmployee({
       return;
     }
 
+    if (employeeId && photo) {
+      const path = `employee-photos/${employeeId}/${crypto.randomUUID()}.${photo.type === "image/png" ? "png" : "jpg"}`;
+      const { error: uploadError } = await supabase.storage.from("employee-documents").upload(path, photo, { contentType: photo.type, upsert: false });
+      if (uploadError) { setLoading(false); setError(uploadError.message); return; }
+      const { error: pathError } = await supabase.from("employees").update({ photo_path: path }).eq("id", employeeId);
+      if (pathError) { await supabase.storage.from("employee-documents").remove([path]); setLoading(false); setError(pathError.message); return; }
+      const oldPath = initial("photo_path");
+      if (oldPath) await supabase.storage.from("employee-documents").remove([oldPath]);
+    } else if (employee && photoRemoved && initial("photo_path")) {
+      await supabase.storage.from("employee-documents").remove([initial("photo_path")]);
+    }
+
     if (employee) onClose();
     else {
       formE1.reset();
       // for backend
       // draft files live under the "draft" owner; clear them after a successful add
       // replace fileStorage.remove with Supabase Storage deletes + files table cleanup
-      if (photo) await fileStorage.remove("profile_image", fileOwner, photo.id);
       for (const [doc, file] of Object.entries(uploadedDocs))
         await fileStorage.remove(
           "required_document",
@@ -3020,6 +3052,7 @@ function AddEmployee({
           file.id,
         );
       setPhoto(null);
+      setPhotoRemoved(false);
       setPhotoUrl(null);
       setUploadedDocs({});
       setPhotoError(null);
