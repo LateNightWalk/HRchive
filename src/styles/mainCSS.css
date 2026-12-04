@@ -3510,8 +3510,11 @@ input::placeholder {
   margin: 0 8px;
   padding: 12px 14px;
 }
+.docm-upload-card {
+  margin-bottom: 12px;
+}
 .docm-tabs {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .docm-edit-dialog .admin-confirm-description {
   display: grid;

@@ -345,7 +345,7 @@ const departmentColors = [
 //   return { day, label: day, inactive: false };
 // });
 
-type DocumentTab = "all" | "archived" | "missing" | "unverified" | "types";
+type DocumentTab = "all" | "archived" | "missing" | "types";
 type DocumentCategory = "pre_employment" | "personnel_file" | "tax_benefits" | "clearance" | "other";
 const documentCategoryLabels: Record<DocumentCategory, string> = {
   pre_employment: "Pre-employment",
@@ -360,7 +360,6 @@ type DocumentRow = { id: string; employee_id: string; document_type_id: string; 
 const documentTabs: { id: DocumentTab; label: string; icon: string }[] = [
   { id: "all", label: "All Documents", icon: "add-employee/file-text.svg" },
   { id: "missing", label: "Missing Documents", icon: "dashboard/file-warning.svg" },
-  { id: "unverified", label: "Unverified Documents", icon: "dashboard/file-warning.svg" },
   { id: "archived", label: "Archived", icon: "document-management/archive.svg" },
   { id: "types", label: "Document Types", icon: "document-management/archive.svg" },
 ];
@@ -3460,7 +3459,7 @@ function AddEmployee({
   );
 }
 
-function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
+function DocumentsPage({ initialTab = "all", initialVerificationFilter = "all" }: { initialTab?: DocumentTab; initialVerificationFilter?: string }) {
   const { employees } = useEmployees();
   const [tab, setTab] = useState<DocumentTab>(initialTab);
   const [types, setTypes] = useState<DocumentTypeRow[]>([]);
@@ -3474,7 +3473,7 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
   const [documentSearch, setDocumentSearch] = useState("");
   const [filterEmployeeId, setFilterEmployeeId] = useState("");
   const [filterTypeId, setFilterTypeId] = useState("");
-  const [verificationFilter, setVerificationFilter] = useState("all");
+  const [verificationFilter, setVerificationFilter] = useState(initialVerificationFilter);
   const [issuedFrom, setIssuedFrom] = useState("");
   const [issuedTo, setIssuedTo] = useState("");
   const [draft, setDraft] = useState<DocumentTypeRow | null>(null);
@@ -3566,7 +3565,7 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
   const visibleDocuments = documents.filter(d => {
     const inTab = tab === "archived"
       ? d.archived_at !== null && d.archived_by !== null
-      : d.archived_at === null && d.archived_by === null && (tab !== "unverified" || !d.is_verified);
+      : d.archived_at === null && d.archived_by === null;
     const query = documentSearch.trim().toLowerCase();
     const matchesSearch = !query || [d.name, d.employee, d.type, d.department, d.remarks ?? ""].some(value => value.toLowerCase().includes(query));
     const matchesEmployee = !filterEmployeeId || d.employee_id === filterEmployeeId;
@@ -3581,13 +3580,14 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
   return <div className="page-wrap document-management-page"><div className="page-heading compact"><div><h1>Document Management</h1></div></div>
     <div className="schedule-tabs docm-tabs" role="tablist">{documentTabs.map(x => <button key={x.id} type="button" role="tab" aria-selected={tab===x.id} className={tab===x.id?"active":""} onClick={()=>setTab(x.id)}><span className="docm-tab-content"><Icon file={x.icon}/><span>{x.label}</span></span></button>)}</div>
     {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-    {tab==="all" || tab==="archived" || tab==="unverified" ? <section className="card docm-card">{tab==="all"&&<div className="docm-filters">
+    {tab==="all" || tab==="archived" ? <>{tab==="all"&&<section className="card docm-card docm-upload-card"><div className="docm-filters">
       <Dropdown aria-label="Employee" value={employeeId} onChange={e=>setEmployeeId(e.target.value)}><option value="">Choose employee</option>{employees.map(e=><option key={e.id} value={e.id}>{e.name} ({e.agency_employee_no})</option>)}</Dropdown>
       <Dropdown aria-label="Document type" value={typeId} onChange={e=>setTypeId(e.target.value)}><option value="">Choose type</option>{types.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</Dropdown>
       <label>Issued <input type="date" value={issuedOn} onChange={e=>setIssuedOn(e.target.value)}/></label><label>Expires <input type="date" value={expiresOn} onChange={e=>setExpiresOn(e.target.value)}/></label>
       <input placeholder="Remarks (optional)" value={remarks} onChange={e=>setRemarks(e.target.value)}/>
       <button type="button" className="office-expand-all office-add-btn" disabled={!employeeId||!typeId} onClick={()=>inputRef.current?.click()}>+ Upload Document</button><input ref={inputRef} type="file" hidden onChange={upload}/>
-    </div>}
+    </div><p className="office-hint">Choose an <b>employee</b> and a <b>document type</b> first, then click <b>+ Upload Document</b>.</p></section>}
+    <section className="card docm-card docm-list-card">
     <div className="docm-filters docm-list-filters">
       <SearchInput className="docm-list-search" placeholder="Search documents, employees, or departments" value={documentSearch} onValueChange={setDocumentSearch}/>
       <Dropdown aria-label="Filter by employee" value={filterEmployeeId} onChange={e=>setFilterEmployeeId(e.target.value)}><option value="">All employees</option>{employees.map(e=><option key={e.id} value={e.id}>{e.name}</option>)}</Dropdown>
@@ -3597,19 +3597,18 @@ function DocumentsPage({ initialTab = "all" }: { initialTab?: DocumentTab }) {
       <label>Issued to <input aria-label="Issued to" type="date" value={issuedTo} onChange={e=>setIssuedTo(e.target.value)}/></label>
       <button type="button" className="admin-btn" onClick={clearDocumentFilters}>Clear filters</button>
     </div>
-    {tab==="all"&&<p className="office-hint">Choose an <b>employee</b> and a <b>document type</b> first, then click <b>+ Upload Document</b>.</p>}
     <div className="table-wrap docm-wrap"><table><thead><tr>{["Document","Employee","Type","Department","Issued","Expires","Verified",...(tab==="archived"?["Archived"]:[]),"Actions"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{visibleDocuments.map(d=><tr key={d.id}><td>{d.name}</td><td>{d.employee}</td><td>{d.type}</td><td>{d.department}</td><td>{d.issued_on??"—"}</td><td>{d.expires_on??"—"}</td><td>{d.is_verified?"Yes":"No"}</td>{tab==="archived"&&<td>{d.archived_at?new Date(d.archived_at).toLocaleString():"—"}</td>}
     <td>
   <div className="admin-actions">
     {d.url&&<button className="admin-btn" type="button" onClick={()=>window.open(d.url,"_blank","noopener,noreferrer")}>View</button>}
-    {(tab==="all"||tab==="unverified")&&<>
+    {tab==="all"&&<>
       <button className="admin-btn admin-btn-warn" type="button" onClick={()=>void setVerified(d)}>{d.is_verified?"Unverify":"Verify"}</button>
       <button className="admin-btn admin-btn-danger" type="button" onClick={()=>void archive(d)}>Archive</button>
     </>}
     {tab==="archived"&&<button className="admin-btn admin-btn-approve" type="button" onClick={()=>void restore(d)}>Restore</button>}
   </div>
 </td>
-    </tr>)}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!visibleDocuments.length&&<p className="empty">{tab==="archived"?"No archived documents.":"No employee documents."}</p>}</div></section>
+    </tr>)}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!visibleDocuments.length&&<p className="empty">{tab==="archived"?"No archived documents.":"No employee documents."}</p>}</div></section></>
     : tab==="missing" ? <section className="card docm-card"><div className="docm-filters docm-list-filters">
       <SearchInput className="docm-list-search" placeholder="Search missing documents or employees" value={documentSearch} onValueChange={setDocumentSearch}/>
       <Dropdown aria-label="Filter by employee" value={filterEmployeeId} onChange={e=>setFilterEmployeeId(e.target.value)}><option value="">All employees</option>{employees.map(e=><option key={e.id} value={e.id}>{e.name}</option>)}</Dropdown>
@@ -7189,6 +7188,7 @@ export default function App() {
   const [employeeSearch, setEmployeeSearch] = useState("");
   const [scheduleTab, setScheduleTab] = useState<ScheduleTab>("calendar");
   const [documentTab, setDocumentTab] = useState<DocumentTab>("all");
+  const [documentVerificationFilter, setDocumentVerificationFilter] = useState("all");
   const [scheduleDate, setScheduleDate] = useState<string | null>(null);
   const [detailEmployee, setDetailEmployee] = useState<string | null>(null);
   const [page, setPage] = useState<Page>("dashboard");
@@ -7200,7 +7200,7 @@ export default function App() {
     setEmployeeFilter("all");
     setEmployeeSearch("");
     setDepartmentFilter("All Departments");
-    if (next === "documents") setDocumentTab("all");
+    if (next === "documents") { setDocumentTab("all"); setDocumentVerificationFilter("all"); }
     setPage(next);
     if (next !== "employees") setDetailEmployee(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -7267,7 +7267,8 @@ export default function App() {
                               onOpen={(tab, filter, documentView) => {
                                 if (tab === "documents") {
                                   navigate("documents");
-                                  if (documentView) setDocumentTab(documentView);
+                                  if (documentView === "missing") setDocumentTab("missing");
+                                  setDocumentVerificationFilter(documentView === "unverified" ? "unverified" : "all");
                                   return;
                                 }
                                 navigate("employees");
@@ -7303,7 +7304,7 @@ export default function App() {
                           <HistoryPage />
                         </AuditLogProvider>
                       )}
-                      {page === "documents" && <DocumentsPage initialTab={documentTab} />}
+                      {page === "documents" && <DocumentsPage initialTab={documentTab} initialVerificationFilter={documentVerificationFilter} />}
                       {page === "settings" && (
                         <SettingsPage isAdmin={isAdmin} onNavigate={navigate} />
                       )}
