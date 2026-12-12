@@ -1,5 +1,5 @@
-import { supabase } from "../lib/supabaseClient";
-import { AuditLogProvider, useAuditLog } from "../backend/AuditLogContext";
+import { supabase } from "../lib/supabaseClient"
+import { AuditLogProvider, useAuditLog } from "../backend/AuditLogContext"
 import {
   ChangeEvent,
   FormEvent,
@@ -8,9 +8,9 @@ import {
   useMemo,
   useRef,
   useState,
-} from "react";
-import { Toaster, toast } from "react-hot-toast";
-import { useEnums } from "../backend/EnumsContext";
+} from "react"
+import { Toaster, toast } from "react-hot-toast"
+import { useEnums } from "../backend/EnumsContext"
 import {
   useTable,
   tableFeatures,
@@ -18,67 +18,59 @@ import {
   // columnSizingFeature,
   // columnResizingFeature,
   type ColumnDef,
-} from "@tanstack/react-table";
-import DashboardOverview from "../components/DashboardOverview";
-import DashboardMetrics from "../components/DashboardMetrics";
+} from "@tanstack/react-table"
+import DashboardOverview from "../components/DashboardOverview"
+import DashboardMetrics from "../components/DashboardMetrics"
 import {
   matchesEmployeeFilter,
   employeeFilterLabels,
   type EmployeeFilter,
-} from "../components/employeeFilters";
-import SearchInput from "../components/SearchInput";
-import Dropdown from "../components/Dropdown";
-import DatePicker from "../components/DatePicker";
+} from "../components/employeeFilters"
+import SearchInput from "../components/SearchInput"
+import Dropdown from "../components/Dropdown"
+import DatePicker from "../components/DatePicker"
 import {
   useEmployees,
   type Employee,
   EmployeesProvider,
-} from "@/backend/EmployeesContext";
+} from "@/backend/EmployeesContext"
 import {
   useProfiles,
   type Profile,
   ProfilesProvider,
-} from "@/backend/ProfilesContext";
-import { TypesProvider, useShiftTypes } from "@/backend/ShiftTypesContext";
+} from "@/backend/ProfilesContext"
+import { TypesProvider, useShiftTypes } from "@/backend/ShiftTypesContext"
 import {
   SchedulesProvider,
   useShiftAssignments,
-} from "@/backend/ShiftAssignmentsContext";
+} from "@/backend/ShiftAssignmentsContext"
 import {
   useOffices,
   type Office,
   OfficesProvider,
-} from "@/backend/OfficesContext";
+} from "@/backend/OfficesContext"
 import {
   usePositions,
   type Position,
   PositionsProvider,
-} from "@/backend/PositionsContext";
-import { fileStorage, type StoredFile } from "../backend/FileStorage";
+} from "@/backend/PositionsContext"
+import { fileStorage, type StoredFile } from "../backend/FileStorage"
 
-const A = "/assets";
+const A = "/assets"
 
-type Page =
-  | "dashboard"
-  | "employees"
-  | "documents"
-  | "schedule"
-  | "history"
-  | "settings"
-  | "admin"
-  | "password";
+type Page = "dashboard" | "employees" | "documents" | "schedule" | "history" | "settings" | "admin" | "password"
 
-type ScheduleTab =
-  // "calendar" | "shifts" | "assign" | "requests" | "history" | "report"; Deprecated requests tab
-  "calendar" | "shifts" | "assign" | "history" | "report";
+type ScheduleTab = // "calendar" | "shifts" | "assign" | "requests" | "history" | "report"; Deprecated requests tab
 
-type RecordsTab = "employees" | "offices" | "positions";
+"calendar" | "shifts" | "assign" | "history" | "report"
 
-type Tone = "mint" | "blue" | "purple" | "yellow" | "red" | "gray";
+type RecordsTab = "employees" | "offices" | "positions"
+
+type Tone = "mint" | "blue" | "purple" | "yellow" | "red" | "gray"
 
 // type ShiftName = "Morning" | "Afternoon" | "Night";
 
-type Stat = [label: string, value: string, icon: string, kind: string];
+type Stat = [label: string, value: string, icon: string, kind: string]
 
 // type ShiftType = {
 //   id: number;
@@ -90,7 +82,6 @@ type Stat = [label: string, value: string, icon: string, kind: string];
 //   tone: Tone;
 //   active: boolean;
 // };
-
 // type Assignment = {
 //   name: string;
 //   id: string;
@@ -99,27 +90,31 @@ type Stat = [label: string, value: string, icon: string, kind: string];
 // };
 
 const text = (v: FormDataEntryValue | null): string | null => {
-  const s = typeof v === "string" ? v.trim() : "";
-  return s === "" ? null : s;
-};
+  const s = typeof v === "string" ? v.trim() : ""
+  return s === "" ? null : s
+}
 
 const num = (v: FormDataEntryValue | null): number | null => {
-  const s = text(v);
-  if (s === null) return null;
-  const n = Number(s);
-  return Number.isFinite(n) ? n : null;
-};
+  const s = text(v)
+  if (s === null) return null
+  const n = Number(s)
+  return Number.isFinite(n) ? n : null
+}
 
-const date = text;
+const date = text
 
 // const bool = (v: FormDataEntryValue | null): boolean => v === "on";
 
 const formatStatusLabel = (value: string) =>
   String(value ?? "")
+
     .trim()
+
     .replace(/[_-]+/g, " ")
+
     .toLowerCase()
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+    .replace(/\b\w/g, (letter) => letter.toUpperCase())
 
 const navItems: { page: Page; label: string; icon: string }[] = [
   { page: "dashboard", label: "Dashboard", icon: "sidebar/house.svg" },
@@ -133,7 +128,7 @@ const navItems: { page: Page; label: string; icon: string }[] = [
   { page: "schedule", label: "Schedules", icon: "sidebar/calendar-days.svg" },
   { page: "history", label: "Activity History", icon: "sidebar/history.svg" },
   { page: "settings", label: "Settings", icon: "sidebar/settings.svg" },
-];
+]
 
 const recordStats: Stat[] = [
   ["Total Employees", "123", "dashboard/users-round.svg", ""],
@@ -142,7 +137,7 @@ const recordStats: Stat[] = [
   ["Unverified Documents", "—", "dashboard/file-warning.svg", "warning"],
   ["Employees on Leave", "9", "dashboard/user-round-minus.svg", ""],
   ["Missing Documents", "9", "dashboard/file-warning.svg", ""],
-];
+]
 
 // const scheduleStats: Stat[] = [
 //   ["Total Employees", "123", "sidebar/users-round.svg", ""],
@@ -179,15 +174,15 @@ const scheduleTabs: { id: ScheduleTab; label: string; icon: string }[] = [
     label: "Schedule Report",
     icon: "schedule-management/chart-no-axes-column.svg",
   },
-];
+]
 
 const recordsTabs: { id: RecordsTab; label: string; icon: string }[] = [
   { id: "employees", label: "Employees", icon: "11617.svg" },
   { id: "offices", label: "Offices", icon: "team-svgrepo-com.svg" },
   { id: "positions", label: "Positions", icon: "ac5b0.svg" },
-];
+]
 
-const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 // const dayShifts: [string, Tone][] = [
 //   ["Morning", "mint"],
@@ -197,7 +192,7 @@ const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 //   ["Leave", "red"],
 // ];
 
-const tones: Tone[] = ["mint", "blue", "purple", "yellow", "red", "gray"];
+const tones: Tone[] = ["mint", "blue", "purple", "yellow", "red", "gray"]
 
 const toneColors: Record<Tone, string> = {
   mint: "#22c55e",
@@ -206,16 +201,17 @@ const toneColors: Record<Tone, string> = {
   yellow: "#eab308",
   red: "#ef4444",
   gray: "#6b7280",
-};
+}
+
 const formatShiftTime = (value: string) => {
-  const [hour = "00", minute = "00"] = value.split(":");
-  const date = new Date();
-  date.setHours(Number(hour), Number(minute), 0, 0);
+  const [hour = "00", minute = "00"] = value.split(":")
+  const date = new Date()
+  date.setHours(Number(hour), Number(minute), 0, 0)
   return date.toLocaleTimeString("en-US", {
     hour: "numeric",
     minute: "2-digit",
-  });
-};
+  })
+}
 
 // const initialShifts: ShiftType[] = [
 //   {
@@ -279,13 +275,11 @@ const formatShiftTime = (value: string) => {
 //     active: false,
 //   },
 // ];
-
 // const shiftTimes: Record<string, string> = {
 //   Morning: "6:00 AM – 2:00 PM",
 //   Afternoon: "2:00 PM – 10:00 PM",
 //   Night: "10:00 PM – 6:00 AM",
 // };
-
 // const shiftLegend = [
 //   ["Morning Shift", "6:00 AM – 2:00 PM", "green"],
 //   ["Afternoon Shift", "2:00 PM – 10:00 PM", "blue"],
@@ -293,7 +287,6 @@ const formatShiftTime = (value: string) => {
 //   ["Rest Day", "", "gray"],
 //   ["Leave", "", "red"],
 // ];
-
 // const initialAssignments: Assignment[] = [
 //   {
 //     name: "Juan Dela Cruz",
@@ -314,15 +307,12 @@ const formatShiftTime = (value: string) => {
 //     shift: "Night",
 //   },
 // ];
-
 // const dailyShifts = ["Morning", "Afternoon", "Night"] as const;
-
 // const shiftTone: Record<ShiftName, Tone> = {
 //   Morning: "mint",
 //   Afternoon: "blue",
 //   Night: "purple",
 // };
-
 // const shiftIcons: Record<ShiftName, string> = {
 //   Morning: "888b0.svg",
 //   Afternoon: "5517c.svg",
@@ -336,7 +326,7 @@ const departmentColors = [
   "#86efac",
   "#eab308",
   "#f97316",
-];
+]
 
 // const monthCells = Array.from({ length: 35 }, (_, i) => {
 //   const day = i - 1;
@@ -345,29 +335,77 @@ const departmentColors = [
 //   return { day, label: day, inactive: false };
 // });
 
-type DocumentTab = "all" | "archived" | "missing" | "types";
-type DocumentCategory = "pre_employment" | "personnel_file" | "tax_benefits" | "clearance" | "other";
+type DocumentTab = "all" | "archived" | "missing" | "types"
+
+type DocumentCategory = "pre_employment" | "personnel_file" | "tax_benefits" | "clearance" | "other"
+
 const documentCategoryLabels: Record<DocumentCategory, string> = {
   pre_employment: "Pre-employment",
   personnel_file: "Personnel file",
   tax_benefits: "Tax & benefits",
   clearance: "Clearance",
   other: "Other",
-};
-type DocumentTypeRow = { id: string; code: string; name: string; category: DocumentCategory; is_required: boolean; has_expiry: boolean };
-type MissingDocumentRow = { employee_id: string; agency_employee_no: string; code: string; name: string; is_required: boolean };
-type DocumentRow = { id: string; employee_id: string; document_type_id: string; file_path: string | null; file_sha256: string | null; issued_on: string | null; expires_on: string | null; is_verified: boolean; remarks: string | null; created_at: string; archived_at: string | null; archived_by: string | null; name: string; employee: string; department: string; type: string; url?: string };
-const documentTabs: { id: DocumentTab; label: string; icon: string }[] = [
-  { id: "all", label: "All Documents", icon: "add-employee/file-text.svg" },
-  { id: "missing", label: "Missing Documents", icon: "dashboard/file-warning.svg" },
-  { id: "archived", label: "Archived", icon: "document-management/archive.svg" },
-  { id: "types", label: "Document Types", icon: "document-management/archive.svg" },
-];
-
-function Icon({ file, alt = "" }: { file: string; alt?: string }) {
-  return <img className="icon" src={`${A}/${file}`} alt={alt} />;
 }
 
+type DocumentTypeRow = {
+  id: string
+  code: string
+  name: string
+  category: DocumentCategory
+  is_required: boolean
+  has_expiry: boolean
+}
+
+type MissingDocumentRow = {
+  employee_id: string
+  agency_employee_no: string
+  code: string
+  name: string
+  is_required: boolean
+}
+
+type DocumentRow = {
+  id: string
+  employee_id: string
+  document_type_id: string
+  file_path: string | null
+  file_sha256: string | null
+  issued_on: string | null
+  expires_on: string | null
+  is_verified: boolean
+  remarks: string | null
+  created_at: string
+  archived_at: string | null
+  archived_by: string | null
+  name: string
+  employee: string
+  department: string
+  type: string
+  url?: string
+}
+
+const documentTabs: { id: DocumentTab; label: string; icon: string }[] = [
+  { id: "all", label: "All Documents", icon: "add-employee/file-text.svg" },
+  {
+    id: "missing",
+    label: "Missing Documents",
+    icon: "dashboard/file-warning.svg",
+  },
+  {
+    id: "archived",
+    label: "Archived",
+    icon: "document-management/archive.svg",
+  },
+  {
+    id: "types",
+    label: "Document Types",
+    icon: "document-management/archive.svg",
+  },
+]
+
+function Icon({ file, alt = "" }: { file: string; alt?: string }) {
+  return <img className="icon" src={`${A}/${file}`} alt={alt} />
+}
 function Header({ isAdmin }: { isAdmin: boolean }) {
   return (
     <>
@@ -377,7 +415,6 @@ function Header({ isAdmin }: { isAdmin: boolean }) {
           <p className="topbar-label">XYZ Government Agency</p>
         </div>
       </div>
-
       <header className="header">
         <div className="header-content">
           <div className="agency-info">
@@ -386,14 +423,12 @@ function Header({ isAdmin }: { isAdmin: boolean }) {
               src={`${A}/018a4.png`}
               alt="XYZ Government Agency seal"
             />
-
             <div className="agency-text">
               <p className="agency-label">Republic of the Philippines</p>
               <p className="agency-name">XYZ Government Agency</p>
               <p className="agency-subtitle">Department of Health</p>
             </div>
           </div>
-
           <div className="header-info">
             <span className="header-badge">
               {isAdmin ? "Administrator" : "HR User"}
@@ -403,9 +438,8 @@ function Header({ isAdmin }: { isAdmin: boolean }) {
         </div>
       </header>
     </>
-  );
+  )
 }
-
 function Sidebar({
   page,
   setPage,
@@ -413,11 +447,11 @@ function Sidebar({
   search,
   onSearch,
 }: {
-  page: Page;
-  setPage: (page: Page) => void;
-  isAdmin: boolean;
-  search: string;
-  onSearch: (value: string) => void;
+  page: Page
+  setPage: (page: Page) => void
+  isAdmin: boolean
+  search: string
+  onSearch: (value: string) => void
 }) {
   return (
     <aside className="sidebar">
@@ -445,18 +479,16 @@ function Sidebar({
         <Icon file="sidebar/log-out.svg" /> Log Out
       </a>
     </aside>
-  );
+  )
 }
-
 async function onLogout(event: React.MouseEvent) {
-  event.preventDefault();
+  event.preventDefault()
   // for backend
   // signOut clears the session through the custom authStorage in supabaseClient.ts
   // verify both localStorage and sessionStorage tokens are removed on logout
-  const { error } = await supabase.auth.signOut();
-  if (error) console.error(error);
+  const { error } = await supabase.auth.signOut()
+  if (error) console.error(error)
 }
-
 function Footer({ request = false }: { request?: boolean }) {
   return (
     <footer className={`footer ${request ? "footer-request" : ""}`}>
@@ -465,7 +497,6 @@ function Footer({ request = false }: { request?: boolean }) {
           <div className="footer-info">
             <div className="footer-info-header">
               <img alt="" className="footer-logo" src={`${A}/018a4.png`} />
-
               <div className="flex flex-col gap-0.5">
                 <p className="footer-title">XYZ Government Agency</p>
                 <p className="footer-subtitle">
@@ -473,14 +504,12 @@ function Footer({ request = false }: { request?: boolean }) {
                 </p>
               </div>
             </div>
-
             <p className="footer-description">
               {request
                 ? "XYZ Government Agency is a specialized facility, serving patients and staff in the surrounding areas."
                 : "XYZ Government Agency provides specialized care and support services. This portal is for authorized Human Resource staff only."}
             </p>
           </div>
-
           <div className="footer-systems">
             <div className="footer-system">
               <p className="footer-system-title">HRchive</p>
@@ -492,7 +521,6 @@ function Footer({ request = false }: { request?: boolean }) {
             </div>
           </div>
         </div>
-
         <div className="footer-bottom">
           <div className="footer-text">
             <p>
@@ -503,7 +531,6 @@ function Footer({ request = false }: { request?: boolean }) {
               ABC, XYZ, Philippines, 1234 • 099 555 5555 • ABC@ttrc.doh.gov.ph
             </p>
           </div>
-
           <div className="access-label">
             <img alt="" className="size-3.5" src={`${A}/5e1f2.svg`} />
             <p>Restricted Access</p>
@@ -511,22 +538,21 @@ function Footer({ request = false }: { request?: boolean }) {
         </div>
       </div>
     </footer>
-  );
+  )
 }
-
 function StatCards({
   stats = recordStats,
   interactive = false,
   onStatClick,
 }: {
-  stats?: Stat[];
-  interactive?: boolean;
-  onStatClick?: (label: string) => void;
+  stats?: Stat[]
+  interactive?: boolean
+  onStatClick?: (label: string) => void
 }) {
   return (
     <div className="stats">
       {stats.map(([label, value, icon, kind]) => {
-        const Card = interactive ? "button" : "div";
+        const Card = interactive ? "button" : "div"
         return (
           <Card
             className={`stat-card${interactive ? " stat-card-button" : ""}`}
@@ -543,52 +569,47 @@ function StatCards({
               <strong className={kind}>{value}</strong>
             </span>
           </Card>
-        );
+        )
       })}
     </div>
-  );
+  )
 }
-
 function ProfileList({
   selected,
   setSelected,
   search,
   setSearch,
 }: {
-  selected: string | null;
-  setSelected: (id: string) => void;
-  search: string;
-  setSearch: (value: string) => void;
+  selected: string | null
+  setSelected: (id: string) => void
+  search: string
+  setSearch: (value: string) => void
 }) {
-  const { profiles, loading, error, refresh } = useProfiles();
+  const { profiles, loading, error, refresh } = useProfiles()
   const [pendingAction, setPendingAction] = useState<{
-    mode: "approve" | "deactivate" | "reject" | "remove";
-    row: Profile;
-  } | null>(null);
-  const confirmDialogRef = useRef<HTMLDialogElement>(null);
-
+    mode: "approve" | "deactivate" | "reject" | "remove"
+    row: Profile
+  } | null>(null)
+  const confirmDialogRef = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     if (
       pendingAction &&
       confirmDialogRef.current &&
       !confirmDialogRef.current.open
     )
-      confirmDialogRef.current.showModal();
-  }, [pendingAction]);
-
+      confirmDialogRef.current.showModal()
+  }, [pendingAction])
   const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return profiles;
+    const query = search.trim().toLowerCase()
+    if (!query) return profiles
     return profiles.filter((profile) =>
       `${profile.agency_employee_no} ${profile.full_name} ${profile.office} ${profile.email}`
         .toLowerCase()
         .includes(query),
-    );
-  }, [search, profiles]);
-
+    )
+  }, [search, profiles])
   // Tanstack variables
-  const features = tableFeatures({});
-
+  const features = tableFeatures({})
   // for backend
   // runAction updates profiles.status ("approved" | "rejected") by id, or deletes the row for "remove"
   // it calls refresh() after saving; the dialog only collects confirmation
@@ -604,37 +625,31 @@ function ProfileList({
       },
       reject: { success: "Rejected Successfully", error: "Rejection failed" },
       remove: { success: "Removed Successfully", error: "Removal failed" },
-    };
-    const status = mode === "approve" ? "approved" : "rejected";
+    }
+    const status = mode === "approve" ? "approved" : "rejected"
     const request = (async () => {
       const { error } =
         mode === "remove"
           ? await supabase.from("profiles").delete().eq("id", row.id)
-          : await supabase.from("profiles").update({ status }).eq("id", row.id);
-
-      if (error) throw error;
-      await refresh();
-    })();
-
+          : await supabase.from("profiles").update({ status }).eq("id", row.id)
+      if (error) throw error
+      await refresh()
+    })()
     toast.promise(request, {
       loading: "Loading...",
       success: labels[mode].success,
       error: (err) => `${labels[mode].error}: ${err.message}`,
-    });
-  };
-
+    })
+  }
   const handleApprove = (row: Profile) =>
     setPendingAction({
       mode: row.status.toLowerCase() === "approved" ? "deactivate" : "approve",
       row,
-    });
-
+    })
   const handleReject = (row: Profile) =>
-    setPendingAction({ mode: "reject", row });
-
+    setPendingAction({ mode: "reject", row })
   const handleRemove = (row: Profile) =>
-    setPendingAction({ mode: "remove", row });
-
+    setPendingAction({ mode: "remove", row })
   const columns: Array<ColumnDef<typeof features, Profile>> = [
     {
       accessorKey: "full_name",
@@ -660,12 +675,12 @@ function ProfileList({
       accessorKey: "status",
       header: "Status",
       cell: (info) => {
-        const value = String(info.getValue() ?? "");
+        const value = String(info.getValue() ?? "")
         return (
           <span className={`request-status capitalize ${value.toLowerCase()}`}>
             {value}
           </span>
-        );
+        )
       },
     },
     {
@@ -689,7 +704,7 @@ function ProfileList({
       id: "actions",
       header: "Actions",
       cell: ({ row }) => {
-        const status = row.original.status.toLowerCase();
+        const status = row.original.status.toLowerCase()
         return (
           <div className="admin-actions">
             {status === "pending" && (
@@ -722,18 +737,16 @@ function ProfileList({
               Remove
             </button>
           </div>
-        );
+        )
       },
     },
-  ];
-
+  ]
   const table = useTable({
     key: "admin-table",
     features,
     columns,
     data: filtered,
-  });
-
+  })
   return (
     <section className="card data-card sched-pane admin-card">
       <div className="data-title-row">
@@ -845,9 +858,9 @@ function ProfileList({
                 ? `Reject request with email, ${pendingAction.row.email}, of employee, ${pendingAction.row.full_name}?`
                 : pendingAction.mode === "deactivate"
                   ? `Deactivate account with email, ${pendingAction.row.email}, of employee, ${pendingAction.row.full_name}?`
-                : pendingAction.row.status.toLowerCase() === "rejected"
-                  ? `Activate account with email, ${pendingAction.row.email}, of employee, ${pendingAction.row.full_name}?`
-                  : `Approve request with email, ${pendingAction.row.email}, of employee, ${pendingAction.row.full_name}?`}
+                  : pendingAction.row.status.toLowerCase() === "rejected"
+                    ? `Activate account with email, ${pendingAction.row.email}, of employee, ${pendingAction.row.full_name}?`
+                    : `Approve request with email, ${pendingAction.row.email}, of employee, ${pendingAction.row.full_name}?`}
         </p>
         <div className="shift-delete-actions">
           <button
@@ -865,10 +878,10 @@ function ProfileList({
                 : "shift-delete-confirm"
             }
             onClick={() => {
-              if (!pendingAction) return;
-              const action = pendingAction;
-              confirmDialogRef.current?.close();
-              void runAction(action.mode, action.row);
+              if (!pendingAction) return
+              const action = pendingAction
+              confirmDialogRef.current?.close()
+              void runAction(action.mode, action.row)
             }}
           >
             {pendingAction?.mode === "remove"
@@ -884,11 +897,9 @@ function ProfileList({
         </div>
       </dialog>
     </section>
-  );
+  )
 }
-
-type OfficeNode = Office & { children: OfficeNode[] };
-
+type OfficeNode = Office & { children: OfficeNode[] }
 // remove this once the offices table is implemented
 const MOCK_OFFICES: Office[] = [
   {
@@ -999,52 +1010,45 @@ const MOCK_OFFICES: Office[] = [
     updated_at: "2025-05-09",
     is_active: true,
   },
-];
-
+]
 function buildOfficeTree(offices: Office[]): OfficeNode[] {
-  const nodes = new Map<string, OfficeNode>();
-  const kids = new Map<string, OfficeNode[]>();
-
-  offices.forEach((o) => nodes.set(String(o.code), { ...o, children: [] }));
+  const nodes = new Map<string, OfficeNode>()
+  const kids = new Map<string, OfficeNode[]>()
+  offices.forEach((o) => nodes.set(String(o.code), { ...o, children: [] }))
   offices.forEach((o) => {
-    const code = String(o.code);
-    const parent = o.parent_office_code ? String(o.parent_office_code) : "";
+    const code = String(o.code)
+    const parent = o.parent_office_code ? String(o.parent_office_code) : ""
     const key =
-      !parent || parent === code || !nodes.has(parent) ? "__root__" : parent;
-    kids.set(key, [...(kids.get(key) ?? []), nodes.get(code)!]);
-  });
-
+      !parent || parent === code || !nodes.has(parent) ? "__root__" : parent
+    kids.set(key, [...(kids.get(key) ?? []), nodes.get(code)!])
+  })
   const attach = (list: OfficeNode[], seen = new Set<string>()) => {
     list.forEach((n) => {
-      if (seen.has(String(n.code))) return; // cycle guard
-      seen.add(String(n.code));
-      n.children = kids.get(String(n.code)) ?? [];
-      attach(n.children, seen);
-    });
-  };
-
-  const roots = kids.get("__root__") ?? [];
-  attach(roots);
-  return roots;
+      if (seen.has(String(n.code))) return // cycle guard
+      seen.add(String(n.code))
+      n.children = kids.get(String(n.code)) ?? []
+      attach(n.children, seen)
+    })
+  }
+  const roots = kids.get("__root__") ?? []
+  attach(roots)
+  return roots
 }
-
 function filterOfficeTree(nodes: OfficeNode[], query: string): OfficeNode[] {
   return nodes.flatMap((node) => {
-    const matches = `${node.code} ${node.name}`.toLowerCase().includes(query);
-    if (matches) return [node];
-    const children = filterOfficeTree(node.children, query);
-    return children.length ? [{ ...node, children }] : [];
-  });
+    const matches = `${node.code} ${node.name}`.toLowerCase().includes(query)
+    if (matches) return [node]
+    const children = filterOfficeTree(node.children, query)
+    return children.length ? [{ ...node, children }] : []
+  })
 }
-
 function collectParentCodes(nodes: OfficeNode[]): string[] {
   return nodes.flatMap((node) =>
     node.children.length
       ? [String(node.code), ...collectParentCodes(node.children)]
       : [],
-  );
+  )
 }
-
 function OfficeTreeNode({
   node,
   expanded,
@@ -1053,35 +1057,35 @@ function OfficeTreeNode({
   onSelect,
   forceOpen,
 }: {
-  node: OfficeNode;
-  expanded: Set<string>;
-  onToggle: (code: string) => void;
-  selected: string | null;
-  onSelect: (id: string) => void;
-  forceOpen: boolean;
+  node: OfficeNode
+  expanded: Set<string>
+  onToggle: (code: string) => void
+  selected: string | null
+  onSelect: (id: string) => void
+  forceOpen: boolean
 }) {
-  const hasChildren = node.children.length > 0;
-  const code = String(node.code);
-  const manualOpen = expanded.has(code);
-  const open = forceOpen || manualOpen;
-
+  const hasChildren = node.children.length > 0
+  const code = String(node.code)
+  const manualOpen = expanded.has(code)
+  const open = forceOpen || manualOpen
   // When the user opens a branch, scroll so its children are visible
-  const childrenRef = useRef<HTMLDivElement>(null);
-  const wasOpen = useRef(manualOpen);
+  const childrenRef = useRef<HTMLDivElement>(null)
+  const wasOpen = useRef(manualOpen)
   useEffect(() => {
     if (manualOpen && !wasOpen.current) {
       childrenRef.current?.scrollIntoView({
         block: "nearest",
         behavior: "smooth",
-      });
+      })
     }
-    wasOpen.current = manualOpen;
-  }, [manualOpen]);
-
+    wasOpen.current = manualOpen
+  }, [manualOpen])
   return (
     <div className="office-node">
       <div
-        className={`employee-row office-node-row ${selected === node.id ? "selected" : ""}`}
+        className={`employee-row office-node-row ${
+          selected === node.id ? "selected" : ""
+        }`}
       >
         {hasChildren ? (
           <button
@@ -1097,7 +1101,6 @@ function OfficeTreeNode({
         ) : (
           <span className="office-toggle-spacer" />
         )}
-
         <button
           type="button"
           className="office-node-main"
@@ -1109,7 +1112,9 @@ function OfficeTreeNode({
             <strong>{node.name}</strong>
             <span>
               {hasChildren
-                ? `${node.children.length} sub-office${node.children.length > 1 ? "s" : ""}`
+                ? `${node.children.length} sub-office${
+                    node.children.length > 1 ? "s" : ""
+                  }`
                 : (node.parent_office_name ?? "—")}
             </span>
           </span>
@@ -1117,7 +1122,6 @@ function OfficeTreeNode({
             {node.is_active ? "Active" : "Inactive"}
           </span>
         </button>
-
         <button
           type="button"
           className="office-view-btn"
@@ -1127,7 +1131,6 @@ function OfficeTreeNode({
           Details ›
         </button>
       </div>
-
       {hasChildren && open && (
         <div className="office-children" ref={childrenRef}>
           {node.children.map((child) => (
@@ -1144,9 +1147,8 @@ function OfficeTreeNode({
         </div>
       )}
     </div>
-  );
+  )
 }
-
 function OfficeList({
   selected,
   setSelected,
@@ -1157,28 +1159,25 @@ function OfficeList({
   onSetExpanded,
   onAdd,
 }: {
-  selected: string | null;
-  setSelected: (id: string) => void;
-  search: string;
-  setSearch: (value: string) => void;
-  expanded: Set<string>;
-  onToggle: (code: string) => void;
-  onSetExpanded: (next: Set<string>) => void;
-  onAdd: () => void;
+  selected: string | null
+  setSelected: (id: string) => void
+  search: string
+  setSearch: (value: string) => void
+  expanded: Set<string>
+  onToggle: (code: string) => void
+  onSetExpanded: (next: Set<string>) => void
+  onAdd: () => void
 }) {
-  const { offices } = useOffices();
-
-  const live = offices ?? [];
-  const source = live.length ? live : MOCK_OFFICES;
-
-  const query = search.trim().toLowerCase();
-  const tree = useMemo(() => buildOfficeTree(source), [source]);
+  const { offices } = useOffices()
+  const live = offices ?? []
+  const source = live.length ? live : MOCK_OFFICES
+  const query = search.trim().toLowerCase()
+  const tree = useMemo(() => buildOfficeTree(source), [source])
   const visible = useMemo(
     () => (query ? filterOfficeTree(tree, query) : tree),
     [tree, query],
-  );
-  const forceOpen = query !== "";
-
+  )
+  const forceOpen = query !== ""
   return (
     <section className="employee-list office-list card">
       <div className="list-filters office-filters">
@@ -1211,12 +1210,10 @@ function OfficeList({
           </button>
         </div>
       </div>
-
       <p className="office-hint">
         Click <b>›</b> to expand or collapse sub-offices · Click a department
         name or <b>Details</b> to view its details
       </p>
-
       <div className="employee-rows">
         {visible.map((node) => (
           <OfficeTreeNode
@@ -1234,28 +1231,26 @@ function OfficeList({
         )}
       </div>
     </section>
-  );
+  )
 }
-
 function OfficeDetails({
   office,
   onBack,
 }: {
-  office: Office;
-  onBack: () => void;
+  office: Office
+  onBack: () => void
 }) {
-  const { offices, refresh, defaultAddress } = useOffices();
-  const { employees } = useEmployees();
-  const [editing, setEditing] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [parentOfficeId, setParentOfficeId] = useState("");
-  const [headEmployeeId, setHeadEmployeeId] = useState("");
-  const [isActive, setIsActive] = useState(office.is_active ? "true" : "false");
-  const formId = "office-edit-form";
-
+  const { offices, refresh, defaultAddress } = useOffices()
+  const { employees } = useEmployees()
+  const [editing, setEditing] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [parentOfficeId, setParentOfficeId] = useState("")
+  const [headEmployeeId, setHeadEmployeeId] = useState("")
+  const [isActive, setIsActive] = useState(office.is_active ? "true" : "false")
+  const formId = "office-edit-form"
   const formatOfficeDate = (value: string) => {
-    const parsed = new Date(value);
+    const parsed = new Date(value)
     return Number.isNaN(parsed.getTime())
       ? "—"
       : parsed.toLocaleString("en-PH", {
@@ -1265,30 +1260,27 @@ function OfficeDetails({
           year: "numeric",
           hour: "numeric",
           minute: "2-digit",
-        });
-  };
-
-  const officeList = offices;
-
+        })
+  }
+  const officeList = offices
   // office cant be its own parent or child of one of its own sub office
-  const blocked = new Set<string>([String(office.code)]);
-  let grew = true;
+  const blocked = new Set<string>([String(office.code)])
+  let grew = true
   while (grew) {
-    grew = false;
+    grew = false
     for (const item of officeList) {
       const parent = item.parent_office_code
         ? String(item.parent_office_code)
-        : "";
+        : ""
       if (parent && blocked.has(parent) && !blocked.has(String(item.code))) {
-        blocked.add(String(item.code));
-        grew = true;
+        blocked.add(String(item.code))
+        grew = true
       }
     }
   }
   const parentOptions = officeList.filter(
     (item) => !blocked.has(String(item.code)),
-  );
-
+  )
   const info = [
     ["656b4.svg", "Parent Office", office.parent_office_name ?? "-"],
     ["40bd9.svg", "Head", office.head_employee ?? "-"],
@@ -1296,20 +1288,13 @@ function OfficeDetails({
     ["8f4bb.svg", "Created at", formatOfficeDate(office.created_at)],
     ["8bd69.svg", "Last updated at", formatOfficeDate(office.updated_at)],
     ["5c01a.svg", "Status", office.is_active ? "Active" : "Inactive"],
-  ];
-
-  const subOffices = officeList.filter(
-    (item) => String(item.parent_office_code ?? "") === String(office.code),
-  );
-
+  ]
   async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    form.set("is_active", isActive);
-
-    setError(null);
-    setSaving(true);
-
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    form.set("is_active", isActive)
+    setError(null)
+    setSaving(true)
     const { data, error: updateError } = await supabase
       .from("offices")
       .update({
@@ -1320,42 +1305,37 @@ function OfficeDetails({
         is_active: form.get("is_active") === "true",
       })
       .eq("id", office.id)
-      .select("id");
-
-    setSaving(false);
-
+      .select("id")
+    setSaving(false)
     if (updateError) {
-      console.error(updateError.code, updateError.message);
-      setError(updateError.message);
-      return;
+      console.error(updateError.code, updateError.message)
+      setError(updateError.message)
+      return
     }
     if (!data?.length) {
       setError(
         "Nothing was updated. You may not have permission, or the record no longer exists.",
-      );
-      return;
+      )
+      return
     }
-
-    await refresh();
-    setEditing(false);
+    await refresh()
+    setEditing(false)
   }
-
   async function beginEdit() {
-    setError(null);
+    setError(null)
     const { data, error: loadError } = await supabase
       .from("offices")
       .select("parent_office_id, head_employee_id")
       .eq("id", office.id)
-      .single();
+      .single()
     if (loadError) {
-      setError(loadError.message);
-      return;
+      setError(loadError.message)
+      return
     }
-    setParentOfficeId(data.parent_office_id ?? "");
-    setHeadEmployeeId(data.head_employee_id ?? "");
-    setEditing(true);
+    setParentOfficeId(data.parent_office_id ?? "")
+    setHeadEmployeeId(data.head_employee_id ?? "")
+    setEditing(true)
   }
-
   return (
     <aside className="detail-card card">
       <form id={formId} hidden onSubmit={save} />
@@ -1374,8 +1354,8 @@ function OfficeDetails({
                 className="back-button"
                 disabled={saving}
                 onClick={() => {
-                  setEditing(false);
-                  setError(null);
+                  setEditing(false)
+                  setError(null)
                 }}
                 type="button"
               >
@@ -1395,11 +1375,7 @@ function OfficeDetails({
               <button className="back-button" onClick={onBack} type="button">
                 ‹ Back to list
               </button>
-              <button
-                className="back-button"
-                onClick={beginEdit}
-                type="button"
-              >
+              <button className="back-button" onClick={beginEdit} type="button">
                 Edit
               </button>
             </>
@@ -1513,19 +1489,17 @@ function OfficeDetails({
       </div>
       <OfficePositions officeId={office.id} />
     </aside>
-  );
+  )
 }
-
 function OfficePositions({ officeId }: { officeId: string }) {
-  const { positions, loading, error } = usePositions();
+  const { positions, loading, error } = usePositions()
   const officePositions = positions
     .filter((position) => position.office_id === officeId)
     .sort(
       (a, b) =>
         Number(b.is_active) - Number(a.is_active) ||
         a.title.localeCompare(b.title),
-    );
-
+    )
   return (
     <>
       <div className="linked-title">
@@ -1533,59 +1507,65 @@ function OfficePositions({ officeId }: { officeId: string }) {
       </div>
       <div className="documents office-positions">
         {loading && <p className="empty">Loading positions…</p>}
-        {error && <p className="empty" role="alert">{error}</p>}
-        {!loading && !error && officePositions.map((position) => (
-          <div key={position.id}>
-            <span className="doc-icon"><Icon file="employee-details/briefcase-business.svg" /></span>
-            <span>
-              <strong>{position.title}</strong>
-              <small>Item No. {position.item_number ?? "—"} · Salary Grade {position.salary_grade ?? "—"}</small>
-            </span>
-            <span className={`status ${position.is_active ? "" : "inactive"}`}>
-              {position.is_active ? "Active" : "Inactive"}
-            </span>
-          </div>
-        ))}
+        {error && (
+          <p className="empty" role="alert">
+            {error}
+          </p>
+        )}
+        {!loading &&
+          !error &&
+          officePositions.map((position) => (
+            <div key={position.id}>
+              <span className="doc-icon">
+                <Icon file="employee-details/briefcase-business.svg" />
+              </span>
+              <span>
+                <strong>{position.title}</strong>
+                <small>
+                  Item No. {position.item_number ?? "—"} · Salary Grade{" "}
+                  {position.salary_grade ?? "—"}
+                </small>
+              </span>
+              <span
+                className={`status ${position.is_active ? "" : "inactive"}`}
+              >
+                {position.is_active ? "Active" : "Inactive"}
+              </span>
+            </div>
+          ))}
         {!loading && !error && officePositions.length === 0 && (
           <p className="empty">No positions are assigned to this office.</p>
         )}
       </div>
     </>
-  );
+  )
 }
-
 function AddOffice({ onClose }: { onClose: () => void }) {
-  const { offices, refresh } = useOffices();
-  const { employees } = useEmployees();
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const live = offices ?? [];
-  const officeList = live.length ? live : MOCK_OFFICES;
-
+  const { offices, refresh } = useOffices()
+  const { employees } = useEmployees()
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const live = offices ?? []
+  const officeList = live.length ? live : MOCK_OFFICES
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const code = text(form.get("code"))?.toUpperCase();
-    const name = text(form.get("name"));
-
-    setError(null);
-
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const code = text(form.get("code"))?.toUpperCase()
+    const name = text(form.get("name"))
+    setError(null)
     if (!code || !name) {
-      setError("Office code and name are required.");
-      return;
+      setError("Office code and name are required.")
+      return
     }
     if (
       officeList.some(
         (item) => String(item.code).toLowerCase() === code.toLowerCase(),
       )
     ) {
-      setError(`Office code ${code} already exists.`);
-      return;
+      setError(`Office code ${code} already exists.`)
+      return
     }
-
-    setSaving(true);
-
+    setSaving(true)
     const { error: insertError } = await supabase.from("offices").insert({
       code,
       name,
@@ -1593,20 +1573,16 @@ function AddOffice({ onClose }: { onClose: () => void }) {
       head_employee_id: text(form.get("head_employee_id")),
       address: text(form.get("address")),
       is_active: form.get("is_active") === "true",
-    });
-
-    setSaving(false);
-
+    })
+    setSaving(false)
     if (insertError) {
-      console.error(insertError.code, insertError.message);
-      setError(insertError.message);
-      return;
+      console.error(insertError.code, insertError.message)
+      setError(insertError.message)
+      return
     }
-
-    await refresh();
-    onClose();
+    await refresh()
+    onClose()
   }
-
   return (
     <form className="employee-form card office-add-form" onSubmit={submit}>
       <FormSection title="Add Office" icon="team-svgrepo-com.svg">
@@ -1667,23 +1643,21 @@ function AddOffice({ onClose }: { onClose: () => void }) {
         </div>
       )}
     </form>
-  );
+  )
 }
-
 const departmentOptions = [
   "All Departments",
   "Medical Services",
   "Administrative",
-];
-
+]
 function DepartmentFilter({
   value,
   onChange,
   options = departmentOptions,
 }: {
-  value: string;
-  onChange: (value: string) => void;
-  options?: string[];
+  value: string
+  onChange: (value: string) => void
+  options?: string[]
 }) {
   return (
     <Dropdown
@@ -1697,21 +1671,46 @@ function DepartmentFilter({
         </option>
       ))}
     </Dropdown>
-  );
+  )
 }
-
-function EmployeeAvatar({ employee, large = false }: { employee: Employee; large?: boolean }) {
-  const [url, setUrl] = useState<string | null>(null);
+function EmployeeAvatar({
+  employee,
+  large = false,
+}: {
+  employee: Employee
+  large?: boolean
+}) {
+  const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
-    let active = true;
-    if (!employee.photo_path) { setUrl(null); return; }
-    supabase.storage.from("employee-documents").createSignedUrl(employee.photo_path, 3600)
-      .then(({ data }) => { if (active) setUrl(data?.signedUrl ?? null); });
-    return () => { active = false; };
-  }, [employee.photo_path]);
-  return <span className={`avatar${large ? " large" : ""}`}>{url ? <img className="size-full rounded-full object-cover" src={url} alt={`${employee.name} profile`} /> : <Icon file="employee-records/user-round.svg" />}</span>;
+    let active = true
+    if (!employee.photo_path) {
+      setUrl(null)
+      return
+    }
+    supabase.storage
+      .from("employee-documents")
+      .createSignedUrl(employee.photo_path, 3600)
+      .then(({ data }) => {
+        if (active) setUrl(data?.signedUrl ?? null)
+      })
+    return () => {
+      active = false
+    }
+  }, [employee.photo_path])
+  return (
+    <span className={`avatar${large ? " large" : ""}`}>
+      {url ? (
+        <img
+          className="size-full rounded-full object-cover"
+          src={url}
+          alt={`${employee.name} profile`}
+        />
+      ) : (
+        <Icon file="employee-records/user-round.svg" />
+      )}
+    </span>
+  )
 }
-
 function EmployeeList({
   selected,
   setSelected,
@@ -1722,56 +1721,70 @@ function EmployeeList({
   initialDepartment = "All Departments",
   onClearFilter,
 }: {
-  selected: string | null;
-  setSelected: (id: string) => void;
-  search: string;
-  setSearch: (value: string) => void;
-  onAdd: () => void;
-  initialFilter?: EmployeeFilter;
-  initialDepartment?: string;
-  onClearFilter?: () => void;
+  selected: string | null
+  setSelected: (id: string) => void
+  search: string
+  setSearch: (value: string) => void
+  onAdd: () => void
+  initialFilter?: EmployeeFilter
+  initialDepartment?: string
+  onClearFilter?: () => void
 }) {
-  const { employees, loading, error } = useEmployees();
-  const [documentCounts, setDocumentCounts] = useState<Record<string, number>>({});
-  const [documentLabels, setDocumentLabels] = useState<Record<string, string[]>>({});
-  const [documentsLoading, setDocumentsLoading] = useState(true);
+  const { employees, loading, error } = useEmployees()
+  const [documentCounts, setDocumentCounts] = useState<Record<string, number>>(
+    {},
+  )
+  const [documentLabels, setDocumentLabels] =
+    useState<Record<string, string[]>>({})
+  const [documentsLoading, setDocumentsLoading] = useState(true)
   const loadDocumentCounts = async () => {
     const [documentsResult, typesResult] = await Promise.all([
-      supabase.from("employee_documents").select("employee_id, document_type_id, file_path").is("archived_at", null).is("archived_by", null),
+      supabase
+        .from("employee_documents")
+        .select("employee_id, document_type_id, file_path")
+        .is("archived_at", null)
+        .is("archived_by", null),
       supabase.from("document_types").select("id, name"),
-    ]);
+    ])
     if (documentsResult.error || typesResult.error) {
-      setDocumentsLoading(false);
-      return;
+      setDocumentsLoading(false)
+      return
     }
-    const counts: Record<string, number> = {};
-    const types = new Map((typesResult.data ?? []).map((type) => [type.id, type.name]));
-    const labels: Record<string, string[]> = {};
+    const counts: Record<string, number> = {}
+    const types = new Map(
+      (typesResult.data ?? []).map((type) => [type.id, type.name]),
+    )
+    const labels: Record<string, string[]> = {}
     for (const row of documentsResult.data ?? []) {
-      counts[row.employee_id] = (counts[row.employee_id] ?? 0) + 1;
-      const label = row.file_path?.split("/").pop()?.replace(/^[0-9a-f-]+_[a-f0-9]{12}_/, "") ?? types.get(row.document_type_id) ?? "Document";
-      (labels[row.employee_id] ??= []).push(label);
+      counts[row.employee_id] = (counts[row.employee_id] ?? 0) + 1
+      const label =
+        row.file_path
+          ?.split("/")
+          .pop()
+          ?.replace(/^[0-9a-f-]+_[a-f0-9]{12}_/, "") ??
+        types.get(row.document_type_id) ??
+        "Document"
+      ;(labels[row.employee_id] ??= []).push(label)
     }
-    setDocumentCounts(counts);
-    setDocumentLabels(labels);
-    setDocumentsLoading(false);
-  };
+    setDocumentCounts(counts)
+    setDocumentLabels(labels)
+    setDocumentsLoading(false)
+  }
   useEffect(() => {
-    void loadDocumentCounts();
+    void loadDocumentCounts()
     const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") void loadDocumentCounts();
-    };
-    window.addEventListener("focus", refreshWhenVisible);
-    document.addEventListener("visibilitychange", refreshWhenVisible);
+      if (document.visibilityState === "visible") void loadDocumentCounts()
+    }
+    window.addEventListener("focus", refreshWhenVisible)
+    document.addEventListener("visibilitychange", refreshWhenVisible)
     return () => {
-      window.removeEventListener("focus", refreshWhenVisible);
-      document.removeEventListener("visibilitychange", refreshWhenVisible);
-    };
-  }, []);
+      window.removeEventListener("focus", refreshWhenVisible)
+      document.removeEventListener("visibilitychange", refreshWhenVisible)
+    }
+  }, [])
   const [recordFilter, setRecordFilter] =
-    useState<EmployeeFilter>(initialFilter);
-  const [department, setDepartment] = useState(initialDepartment);
-
+    useState<EmployeeFilter>(initialFilter)
+  const [department, setDepartment] = useState(initialDepartment)
   // for backend
   // department choices come from the already-loaded employees (useEmployees -> employees table)
   // no new Supabase query is needed for this filter
@@ -1783,26 +1796,24 @@ function EmployeeList({
         ...(department !== "All Departments" ? [department] : []),
       ]),
     ).sort(),
-  ];
-  const rowsRef = useRef<HTMLDivElement>(null);
-
+  ]
+  const rowsRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const rows = rowsRef.current;
-    if (!rows) return;
+    const rows = rowsRef.current
+    if (!rows) return
     const alignScrollbar = () => {
       rows.style.setProperty(
         "--employee-scrollbar-width",
         `${rows.offsetWidth - rows.clientWidth}px`,
-      );
-    };
-    const observer = new ResizeObserver(alignScrollbar);
-    observer.observe(rows);
-    alignScrollbar();
-    return () => observer.disconnect();
-  }, []);
-
+      )
+    }
+    const observer = new ResizeObserver(alignScrollbar)
+    observer.observe(rows)
+    alignScrollbar()
+    return () => observer.disconnect()
+  }, [])
   const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = search.trim().toLowerCase()
     return employees.filter(
       (employee) =>
         matchesEmployeeFilter(employee, recordFilter) &&
@@ -1811,9 +1822,8 @@ function EmployeeList({
         `${employee.agency_employee_no} ${employee.name} ${employee.office_name}`
           .toLowerCase()
           .includes(query),
-    );
-  }, [search, employees, department, recordFilter]);
-
+    )
+  }, [search, employees, department, recordFilter])
   return (
     <section className="employee-list employee-record-list card">
       {recordFilter !== "all" && (
@@ -1825,8 +1835,8 @@ function EmployeeList({
             type="button"
             className="dash-link"
             onClick={() => {
-              setRecordFilter("all");
-              onClearFilter?.();
+              setRecordFilter("all")
+              onClearFilter?.()
             }}
           >
             Show all employees
@@ -1881,7 +1891,11 @@ function EmployeeList({
                 {documentsLoading
                   ? "Loading attached documents…"
                   : documentCounts[employee.id]
-                    ? `Attached: ${(documentLabels[employee.id] ?? []).slice(0, 3).join(", ")}${documentCounts[employee.id] > 3 ? ` +${documentCounts[employee.id] - 3} more` : ""}`
+                    ? `Attached: ${(documentLabels[employee.id] ?? []).slice(0, 3).join(", ")}${
+                        documentCounts[employee.id] > 3
+                          ? ` +${documentCounts[employee.id] - 3} more`
+                          : ""
+                      }`
                     : "No attached documents"}
               </small>
             </span>
@@ -1894,35 +1908,87 @@ function EmployeeList({
         )}
       </div>
     </section>
-  );
+  )
 }
 
-function AttachedDocuments({ employeeId, owner }: { employeeId: string; owner: string }) {
-  const [docs, setDocs] = useState<DocumentRow[]>([]);
-  const [error, setError] = useState("");
+function AttachedDocuments({
+  employeeId,
+  owner,
+}: {
+  employeeId: string
+  owner: string
+}) {
+  const [docs, setDocs] = useState<DocumentRow[]>([])
+
+  const [error, setError] = useState("")
 
   const load = async () => {
-    const { data, error: queryError } = await supabase.from("employee_documents").select("*")
-      .eq("employee_id", employeeId).is("archived_at", null).is("archived_by", null)
-      .order("created_at", { ascending: false });
-    if (queryError) { setError(queryError.message); return; }
-    const rows = await Promise.all((data ?? []).map(async (doc: any) => {
-      const path = doc.file_path as string | null;
-      const signed = path ? await supabase.storage.from("employee-documents").createSignedUrl(path, 300) : null;
-      return { ...doc, name: path?.split("/").pop()?.replace(/^[0-9a-f-]+_[a-f0-9]{12}_/, "") ?? "Document record", employee: owner, department: "", type: "", url: signed?.data?.signedUrl } as DocumentRow;
-    }));
-    setDocs(rows);
-  };
+    const { data, error: queryError } = await supabase
+      .from("employee_documents")
+      .select("*")
+      .eq("employee_id", employeeId)
+      .is("archived_at", null)
+      .is("archived_by", null)
+      .order("created_at", { ascending: false })
 
-  useEffect(() => { void load(); }, [employeeId]);
+    if (queryError) {
+      setError(queryError.message)
+      return
+    }
+
+    const rows = await Promise.all(
+      (data ?? []).map(async (doc: any) => {
+        const path = doc.file_path as string | null
+
+        const signed = path
+          ? await supabase.storage
+              .from("employee-documents")
+              .createSignedUrl(path, 300)
+          : null
+
+        return {
+          ...doc,
+          name:
+            path
+              ?.split("/")
+              .pop()
+              ?.replace(/^[0-9a-f-]+_[a-f0-9]{12}_/, "") ?? "Document record",
+          employee: owner,
+          department: "",
+          type: "",
+          url: signed?.data?.signedUrl,
+        } as DocumentRow
+      }),
+    )
+
+    setDocs(rows)
+  }
+
+  useEffect(() => {
+    void load()
+  }, [employeeId])
 
   const archive = async (doc: DocumentRow) => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setError("Unable to identify the current user."); return; }
-    const { error: updateError } = await supabase.from("employee_documents").update({ archived_at: new Date().toISOString(), archived_by: user.id })
-      .eq("id", doc.id).is("archived_at", null).is("archived_by", null);
-    if (updateError) setError(updateError.message); else await load();
-  };
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
+    if (!user) {
+      setError("Unable to identify the current user.")
+      return
+    }
+
+    const { error: updateError } = await supabase
+      .from("employee_documents")
+      .update({ archived_at: new Date().toISOString(), archived_by: user.id })
+
+      .eq("id", doc.id)
+      .is("archived_at", null)
+      .is("archived_by", null)
+
+    if (updateError) setError(updateError.message)
+    else await load()
+  }
 
   return (
     <>
@@ -1937,9 +2003,17 @@ function AttachedDocuments({ employeeId, owner }: { employeeId: string; owner: s
             </span>
             <span>
               <strong>{doc.name}</strong>
-              <small>Uploaded on {new Date(doc.created_at).toLocaleDateString()}</small>
+              <small>
+                Uploaded on {new Date(doc.created_at).toLocaleDateString()}
+              </small>
             </span>
-            <button onClick={() => doc.url && window.open(doc.url, "_blank", "noopener,noreferrer")} type="button" disabled={!doc.url}>
+            <button
+              onClick={() =>
+                doc.url && window.open(doc.url, "_blank", "noopener,noreferrer")
+              }
+              type="button"
+              disabled={!doc.url}
+            >
               <Icon file="employee-details/eye.svg" /> View
             </button>
             <button onClick={() => void archive(doc)} type="button">
@@ -1947,11 +2021,17 @@ function AttachedDocuments({ employeeId, owner }: { employeeId: string; owner: s
             </button>
           </div>
         ))}
-        {error && <p role="alert" className="edit-error">{error}</p>}
-        {!docs.length && !error && <p className="empty">No attached documents.</p>}
+        {error && (
+          <p role="alert" className="edit-error">
+            {error}
+          </p>
+        )}
+        {!docs.length && !error && (
+          <p className="empty">No attached documents.</p>
+        )}
       </div>
     </>
-  );
+  )
 }
 
 function EmployeeDetails({
@@ -1959,24 +2039,36 @@ function EmployeeDetails({
   onBack,
   onEdit,
 }: {
-  employee: Employee;
-  onBack: () => void;
-  onEdit: () => void;
+  employee: Employee
+  onBack: () => void
+  onEdit: () => void
 }) {
-  const { refresh } = useEmployees();
-  const [removing, setRemoving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [removeRequested, setRemoveRequested] = useState(false);
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const removeDialogRef = useRef<HTMLDialogElement>(null);
+  const { refresh } = useEmployees()
+  const [removing, setRemoving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [removeRequested, setRemoveRequested] = useState(false)
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  const removeDialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
-    let active = true;
-    if (!employee.photo_path) { setPhotoUrl(null); return; }
-    supabase.storage.from("employee-documents").createSignedUrl(employee.photo_path, 3600)
-      .then(({ data }) => { if (active) setPhotoUrl(data?.signedUrl ?? null); });
-    return () => { active = false; };
-  }, [employee.photo_path]);
+    let active = true
+
+    if (!employee.photo_path) {
+      setPhotoUrl(null)
+      return
+    }
+
+    supabase.storage
+      .from("employee-documents")
+      .createSignedUrl(employee.photo_path, 3600)
+      .then(({ data }) => {
+        if (active) setPhotoUrl(data?.signedUrl ?? null)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [employee.photo_path])
 
   useEffect(() => {
     if (
@@ -1984,82 +2076,177 @@ function EmployeeDetails({
       removeDialogRef.current &&
       !removeDialogRef.current.open
     )
-      removeDialogRef.current.showModal();
-  }, [removeRequested]);
+      removeDialogRef.current.showModal()
+  }, [removeRequested])
 
   // for backend
   // deletes from employees by id
   // employee_directory is a view, so the write goes to employees
+
   async function remove() {
-    setError(null);
-    setRemoving(true);
+    setError(null)
+    setRemoving(true)
     const { data, error: deleteError } = await supabase
       .from("employees")
       .delete()
       .eq("id", employee.id)
-      .select("id");
-    setRemoving(false);
+      .select("id")
+    setRemoving(false)
 
     if (deleteError) {
-      console.error(deleteError.code, deleteError.message);
-      setError(deleteError.message);
-      return;
+      console.error(deleteError.code, deleteError.message)
+      setError(deleteError.message)
+      return
     }
+
     if (!data?.length) {
       setError(
         "Nothing was removed. You may not have permission, or the record no longer exists.",
-      );
-      return;
+      )
+      return
     }
-    await refresh();
-    removeDialogRef.current?.close();
-    onBack();
+
+    await refresh()
+    removeDialogRef.current?.close()
+    onBack()
   }
 
   const detailValue = (value: string | number | boolean | null | undefined) =>
-    value === null || value === undefined || value === "" ? "—" : String(value);
-  type DetailField = readonly [string, string, string | number | boolean | null | undefined];
+    value === null || value === undefined || value === "" ? "—" : String(value)
+  type DetailField = readonly [string, string, string | number | boolean | null | undefined]
+
   const groups: { title: string; fields: DetailField[] }[] = [
-    { title: "Personal Information", fields: [
-      ["employee-details/badge-check.svg", "Agency Employee No.", employee.agency_employee_no],
-      ["employee-details/badge-check.svg", "Full Name", [employee.first_name, employee.middle_name, employee.surname, employee.name_extension].filter(Boolean).join(" ")],
-      ["employee-details/badge-check.svg", "Birth Date", employee.birth_date],
-      ["employee-details/building-2.svg", "Birth Place", employee.birth_place],
-      ["employee-details/badge-check.svg", "Sex", employee.sex],
-      ["employee-details/badge-check.svg", "Civil Status", employee.civil_status],
-      ["employee-details/badge-check.svg", "Other Civil Status", employee.civil_status_other],
-      ["employee-details/badge-check.svg", "Height (m)", employee.height_m],
-      ["employee-details/badge-check.svg", "Weight (kg)", employee.weight_kg],
-      ["employee-details/badge-check.svg", "Blood Type", employee.blood_type],
-    ] },
-    { title: "Contact Information", fields: [
-      ["employee-details/phone.svg", "Telephone No.", employee.telephone_no],
-      ["employee-details/phone.svg", "Mobile No.", employee.mobile_no],
-      ["employee-details/mail.svg", "Email", employee.email],
-    ] },
-    { title: "Government Identifiers", fields: [
-      ["employee-details/badge-check.svg", "GSIS ID No.", employee.gsis_id_no],
-      ["employee-details/badge-check.svg", "Pag-IBIG ID No.", employee.pagibig_id_no],
-      ["employee-details/badge-check.svg", "PhilHealth No.", employee.philhealth_no],
-      ["employee-details/badge-check.svg", "SSS No.", employee.sss_no],
-      ["employee-details/badge-check.svg", "TIN", employee.tin],
-      ["employee-details/badge-check.svg", "UMID No.", employee.umid_no],
-      ["employee-details/badge-check.svg", "PhilSys No.", employee.philsys_no],
-    ] },
-    { title: "Citizenship", fields: [
-      ["employee-details/badge-check.svg", "Citizenship", employee.citizenship],
-      ["employee-details/badge-check.svg", "Dual Citizen", employee.is_dual_citizen ? "Yes" : "No"],
-      ["employee-details/badge-check.svg", "Citizenship Basis", employee.dual_citizenship_basis],
-      ["employee-details/badge-check.svg", "Citizenship Country", employee.dual_citizenship_country],
-    ] },
-    { title: "Employment and Assignment", fields: [
-      ["employee-details/building-2.svg", "Office", employee.office_name],
-      ["employee-details/briefcase-business.svg", "Position", employee.position],
-      ["employee-details/badge-check.svg", "Status", formatStatusLabel(employee.status)],
-      ["employee-details/badge-check.svg", "Date Hired", employee.date_hired],
-      ["employee-details/badge-check.svg", "Date Separated", employee.date_separated],
-    ] },
-  ];
+    {
+      title: "Personal Information",
+      fields: [
+        [
+          "employee-details/badge-check.svg",
+          "Agency Employee No.",
+          employee.agency_employee_no,
+        ],
+
+        [
+          "employee-details/badge-check.svg",
+          "Full Name",
+          [
+            employee.first_name,
+            employee.middle_name,
+            employee.surname,
+            employee.name_extension,
+          ]
+            .filter(Boolean)
+            .join(" "),
+        ],
+        ["employee-details/badge-check.svg", "Birth Date", employee.birth_date],
+        [
+          "employee-details/building-2.svg",
+          "Birth Place",
+          employee.birth_place,
+        ],
+        ["employee-details/badge-check.svg", "Sex", employee.sex],
+        [
+          "employee-details/badge-check.svg",
+          "Civil Status",
+          employee.civil_status,
+        ],
+        [
+          "employee-details/badge-check.svg",
+          "Other Civil Status",
+          employee.civil_status_other,
+        ],
+        ["employee-details/badge-check.svg", "Height (m)", employee.height_m],
+        ["employee-details/badge-check.svg", "Weight (kg)", employee.weight_kg],
+        ["employee-details/badge-check.svg", "Blood Type", employee.blood_type],
+      ],
+    },
+    {
+      title: "Contact Information",
+      fields: [
+        ["employee-details/phone.svg", "Telephone No.", employee.telephone_no],
+        ["employee-details/phone.svg", "Mobile No.", employee.mobile_no],
+        ["employee-details/mail.svg", "Email", employee.email],
+      ],
+    },
+
+    {
+      title: "Government Identifiers",
+      fields: [
+        [
+          "employee-details/badge-check.svg",
+          "GSIS ID No.",
+          employee.gsis_id_no,
+        ],
+        [
+          "employee-details/badge-check.svg",
+          "Pag-IBIG ID No.",
+          employee.pagibig_id_no,
+        ],
+        [
+          "employee-details/badge-check.svg",
+          "PhilHealth No.",
+          employee.philhealth_no,
+        ],
+        ["employee-details/badge-check.svg", "SSS No.", employee.sss_no],
+        ["employee-details/badge-check.svg", "TIN", employee.tin],
+        ["employee-details/badge-check.svg", "UMID No.", employee.umid_no],
+        [
+          "employee-details/badge-check.svg",
+          "PhilSys No.",
+          employee.philsys_no,
+        ],
+      ],
+    },
+
+    {
+      title: "Citizenship",
+      fields: [
+        [
+          "employee-details/badge-check.svg",
+          "Citizenship",
+          employee.citizenship,
+        ],
+        [
+          "employee-details/badge-check.svg",
+          "Dual Citizen",
+          employee.is_dual_citizen ? "Yes" : "No",
+        ],
+        [
+          "employee-details/badge-check.svg",
+          "Citizenship Basis",
+          employee.dual_citizenship_basis,
+        ],
+        [
+          "employee-details/badge-check.svg",
+          "Citizenship Country",
+          employee.dual_citizenship_country,
+        ],
+      ],
+    },
+
+    {
+      title: "Employment and Assignment",
+      fields: [
+        ["employee-details/building-2.svg", "Office", employee.office_name],
+        [
+          "employee-details/briefcase-business.svg",
+          "Position",
+          employee.position,
+        ],
+        [
+          "employee-details/badge-check.svg",
+          "Status",
+          formatStatusLabel(employee.status),
+        ],
+        ["employee-details/badge-check.svg", "Date Hired", employee.date_hired],
+        [
+          "employee-details/badge-check.svg",
+          "Date Separated",
+          employee.date_separated,
+        ],
+      ],
+    },
+  ]
+
   return (
     <aside className="detail-card employee-detail-card card">
       <dialog
@@ -2112,7 +2299,15 @@ function EmployeeDetails({
       </dialog>
       <div className="detail-person">
         <span className="avatar large">
-          {photoUrl ? <img className="size-full rounded-full object-cover" src={photoUrl} alt={`${employee.name} profile`} /> : <Icon file="add-employee/user-round-muted.svg" />}
+          {photoUrl ? (
+            <img
+              className="size-full rounded-full object-cover"
+              src={photoUrl}
+              alt={`${employee.name} profile`}
+            />
+          ) : (
+            <Icon file="add-employee/user-round-muted.svg" />
+          )}
         </span>
         <div>
           <small>{employee.agency_employee_no}</small>
@@ -2160,9 +2355,13 @@ function EmployeeDetails({
           </p>
         )}
       </div>
-      <AttachedDocuments key={employee.id} employeeId={employee.id} owner={employee.name} />
+      <AttachedDocuments
+        key={employee.id}
+        employeeId={employee.id}
+        owner={employee.name}
+      />
     </aside>
-  );
+  )
 }
 
 function RecordsTabPage({
@@ -2174,19 +2373,21 @@ function RecordsTabPage({
   onTabChange,
   onFilterChange,
 }: {
-  initialSelected?: string | null;
-  initialTab?: RecordsTab;
-  initialSearch?: string;
-  initialFilter?: EmployeeFilter;
-  initialDepartment?: string;
-  onTabChange?: (tab: RecordsTab) => void;
-  onFilterChange?: (filter: EmployeeFilter) => void;
+  initialSelected?: string | null
+  initialTab?: RecordsTab
+  initialSearch?: string
+  initialFilter?: EmployeeFilter
+  initialDepartment?: string
+  onTabChange?: (tab: RecordsTab) => void
+  onFilterChange?: (filter: EmployeeFilter) => void
 }) {
-  const [tab, setTab] = useState<RecordsTab>(initialTab);
+  const [tab, setTab] = useState<RecordsTab>(initialTab)
+
   const selectTab = (next: RecordsTab) => {
-    setTab(next);
-    onTabChange?.(next);
-  };
+    setTab(next)
+    onTabChange?.(next)
+  }
+
   return (
     <div className="page-wrap employee-records-page">
       <div className="page-heading compact">
@@ -2221,7 +2422,7 @@ function RecordsTabPage({
       {tab === "offices" && <OfficesRecordsPage />}
       {tab === "positions" && <PositionsRecordsPage />}
     </div>
-  );
+  )
 }
 
 function EmployeeRecordsPage({
@@ -2231,21 +2432,23 @@ function EmployeeRecordsPage({
   initialDepartment = "All Departments",
   onFilterChange,
 }: {
-  initialSelected?: string | null;
-  initialSearch?: string;
-  initialFilter?: EmployeeFilter;
-  initialDepartment?: string;
-  onFilterChange?: (filter: EmployeeFilter) => void;
+  initialSelected?: string | null
+  initialSearch?: string
+  initialFilter?: EmployeeFilter
+  initialDepartment?: string
+  onFilterChange?: (filter: EmployeeFilter) => void
 }) {
-  const { employees } = useEmployees();
-  const [selected, setSelected] = useState<string | null>(initialSelected);
-  const [search, setSearch] = useState(initialSearch);
+  const { employees } = useEmployees()
+  const [selected, setSelected] = useState<string | null>(initialSelected)
+  const [search, setSearch] = useState(initialSearch)
+
   useEffect(() => {
-    setSearch(initialSearch);
-  }, [initialSearch]);
-  const [adding, setAdding] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const employee = employees.find((item) => item.id === selected);
+    setSearch(initialSearch)
+  }, [initialSearch])
+
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const employee = employees.find((item) => item.id === selected)
 
   return (
     <div className="records-page">
@@ -2273,8 +2476,8 @@ function EmployeeRecordsPage({
         <AddEmployee
           employee={editing ? employee : null}
           onClose={() => {
-            setAdding(false);
-            setEditing(false);
+            setAdding(false)
+            setEditing(false)
           }}
         />
       ) : employee ? (
@@ -2298,30 +2501,28 @@ function EmployeeRecordsPage({
         </div>
       )}
     </div>
-  );
+  )
 }
 
 function OfficesRecordsPage() {
-  const { offices } = useOffices();
-
-  const live = offices ?? [];
-  const source = live.length ? live : MOCK_OFFICES;
-
-  const [selected, setSelected] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
-  const [adding, setAdding] = useState(false);
-
-  const office = source.find((item) => item.id === selected);
+  const { offices } = useOffices()
+  const live = offices ?? []
+  const source = live.length ? live : MOCK_OFFICES
+  const [selected, setSelected] = useState<string | null>(null)
+  const [search, setSearch] = useState("")
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
+  const [adding, setAdding] = useState(false)
+  const office = source.find((item) => item.id === selected)
 
   const toggleOffice = (code: string) => {
     setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(code)) next.delete(code);
-      else next.add(code);
-      return next;
-    });
-  };
+      const next = new Set(prev)
+      if (next.has(code)) next.delete(code)
+      else next.add(code)
+
+      return next
+    })
+  }
 
   return (
     <div className="records-page">
@@ -2344,41 +2545,42 @@ function OfficesRecordsPage() {
         </div>
       )}
     </div>
-  );
+  )
 }
 
 function PositionForm({
   position,
   onClose,
 }: {
-  position: Position | null;
-  onClose: () => void;
+  position: Position | null
+  onClose: () => void
 }) {
-  const { refresh } = usePositions();
-  const { offices } = useOffices();
-  const officeList = offices ?? [];
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { refresh } = usePositions()
+  const { offices } = useOffices()
+  const officeList = offices ?? []
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   // for backend
   // insert/update positions: item_number, title, salary_grade, office_id, is_active
   // edit mode also writes updated_at. Duplicate item_number returns 23505
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const title = text(form.get("title"));
-    const grade = num(form.get("salary_grade"));
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const title = text(form.get("title"))
+    const grade = num(form.get("salary_grade"))
 
     if (!title) {
-      setError("Position title is required.");
-      return;
+      setError("Position title is required.")
+      return
     }
+
     if (
       grade !== null &&
       (!Number.isInteger(grade) || grade < 1 || grade > 33)
     ) {
-      setError("Salary grade must be a whole number from 1 to 33.");
-      return;
+      setError("Salary grade must be a whole number from 1 to 33.")
+      return
     }
 
     const values = {
@@ -2387,34 +2589,41 @@ function PositionForm({
       salary_grade: grade,
       office_id: text(form.get("office_id")),
       is_active: form.get("is_active") === "true",
-    };
+    }
 
-    setError(null);
-    setSaving(true);
+    setError(null)
+
+    setSaving(true)
+
     const { data, error: saveError } = position
       ? await supabase
           .from("positions")
           .update({ ...values, updated_at: new Date().toISOString() })
           .eq("id", position.id)
           .select("id")
-      : await supabase.from("positions").insert(values).select("id");
-    setSaving(false);
+      : await supabase.from("positions").insert(values).select("id")
+
+    setSaving(false)
 
     if (saveError) {
-      console.error(saveError.code, saveError.message);
+      console.error(saveError.code, saveError.message)
+
       setError(
         saveError.code === "23505"
           ? "That item number is already used by another position."
           : saveError.message,
-      );
-      return;
+      )
+      return
     }
+
     if (!data?.length) {
-      setError("Nothing was saved. You may not have permission.");
-      return;
+      setError("Nothing was saved. You may not have permission.")
+      return
     }
-    await refresh();
-    onClose();
+
+    await refresh()
+
+    onClose()
   }
 
   return (
@@ -2479,23 +2688,25 @@ function PositionForm({
         </div>
       )}
     </form>
-  );
+  )
 }
 
 function PositionsRecordsPage() {
-  const { positions, loading, error } = usePositions();
-  const { offices } = useOffices();
-  const officeList = offices ?? [];
-  const [search, setSearch] = useState("");
-  const [officeFilter, setOfficeFilter] = useState("");
-  const [editing, setEditing] = useState<Position | "new" | null>(null);
+  const { positions, loading, error } = usePositions()
+  const { offices } = useOffices()
+  const officeList = offices ?? []
+  const [search, setSearch] = useState("")
+  const [officeFilter, setOfficeFilter] = useState("")
+  const [editing, setEditing] = useState<Position | "new" | null>(null)
 
   const officeName = (id: string | null) =>
-    officeList.find((item) => item.id === id)?.name ?? "—";
+    officeList.find((item) => item.id === id)?.name ?? "—"
 
   const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = search.trim().toLowerCase()
+
     return positions
+
       .filter(
         (p) =>
           (!officeFilter || p.office_id === officeFilter) &&
@@ -2504,21 +2715,22 @@ function PositionsRecordsPage() {
               .toLowerCase()
               .includes(query)),
       )
+
       .sort(
         (a, b) =>
           Number(b.is_active) - Number(a.is_active) ||
           a.title.localeCompare(b.title),
-      );
-  }, [positions, search, officeFilter, officeList]);
+      )
+  }, [positions, search, officeFilter, officeList])
 
-  const [page, setPage] = useState(1);
-  const pageSize = 8;
-  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const [page, setPage] = useState(1)
+  const pageSize = 8
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const visible = filtered.slice((page - 1) * pageSize, page * pageSize)
 
   useEffect(() => {
-    setPage(1);
-  }, [search, officeFilter]);
+    setPage(1)
+  }, [search, officeFilter])
 
   if (editing) {
     return (
@@ -2528,7 +2740,7 @@ function PositionsRecordsPage() {
           onClose={() => setEditing(null)}
         />
       </div>
-    );
+    )
   }
 
   return (
@@ -2587,7 +2799,11 @@ function PositionsRecordsPage() {
                   </td>
                   <td>
                     <div className="admin-actions">
-                      <button className="admin-btn" type="button" onClick={() => setEditing(p)}>
+                      <button
+                        className="admin-btn"
+                        type="button"
+                        onClick={() => setEditing(p)}
+                      >
                         Edit
                       </button>
                     </div>
@@ -2616,7 +2832,7 @@ function PositionsRecordsPage() {
         />
       </section>
     </div>
-  );
+  )
 }
 
 function Field({
@@ -2630,17 +2846,18 @@ function Field({
   max,
   step,
 }: {
-  label: string;
-  placeholder: string;
-  name: string;
-  type?: string;
-  wide?: boolean;
-  defaultValue?: string;
-  min?: string;
-  max?: string;
-  step?: string;
+  label: string
+  placeholder: string
+  name: string
+  type?: string
+  wide?: boolean
+  defaultValue?: string
+  min?: string
+  max?: string
+  step?: string
 }) {
-  const numberRef = useRef<HTMLInputElement>(null);
+  const numberRef = useRef<HTMLInputElement>(null)
+
   if (name === "birth_date" && type === "date") {
     return (
       <DatePicker
@@ -2651,18 +2868,22 @@ function Field({
         wide={wide}
         defaultValue={defaultValue}
       />
-    );
+    )
   }
+
   if (name === "weight_kg" || name === "height_m") {
     const adjustWeight = (increase: boolean) => {
-      const input = numberRef.current;
-      if (!input) return;
-      if (increase) input.stepUp();
-      else input.stepDown();
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-      input.focus();
-    };
+      const input = numberRef.current
+
+      if (!input) return
+
+      if (increase) input.stepUp()
+      else input.stepDown()
+      input.dispatchEvent(new Event("input", { bubbles: true }))
+      input.dispatchEvent(new Event("change", { bubbles: true }))
+      input.focus()
+    }
+
     return (
       <div className={`select-field${wide ? " wide" : ""}`}>
         <span id={`${name}-label`}>{label}</span>
@@ -2684,7 +2905,9 @@ function Field({
               <button
                 key={String(increase)}
                 type="button"
-                aria-label={`${increase ? "Increase" : "Decrease"} ${name === "height_m" ? "height" : "weight"}`}
+                aria-label={`${increase ? "Increase" : "Decrease"} ${
+                  name === "height_m" ? "height" : "weight"
+                }`}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => adjustWeight(increase)}
               >
@@ -2706,8 +2929,9 @@ function Field({
           </div>
         </div>
       </div>
-    );
+    )
   }
+
   return (
     <label className={wide ? "wide" : ""}>
       <span>{label}</span>
@@ -2722,7 +2946,7 @@ function Field({
         required={label.includes("*")}
       />
     </label>
-  );
+  )
 }
 
 function SelectField({
@@ -2733,12 +2957,12 @@ function SelectField({
   wide = false,
   defaultValue = "",
 }: {
-  label: string;
-  placeholder: string;
-  name: string;
-  options: string[];
-  wide?: boolean;
-  defaultValue?: string;
+  label: string
+  placeholder: string
+  name: string
+  options: string[]
+  wide?: boolean
+  defaultValue?: string
 }) {
   return (
     <div className={`select-field${wide ? " wide" : ""}`}>
@@ -2768,7 +2992,7 @@ function SelectField({
         ))}
       </Dropdown>
     </div>
-  );
+  )
 }
 
 function FormSection({
@@ -2776,9 +3000,9 @@ function FormSection({
   icon,
   children,
 }: {
-  title: string;
-  icon: string;
-  children: ReactNode;
+  title: string
+  icon: string
+  children: ReactNode
 }) {
   return (
     <section className="form-section">
@@ -2788,31 +3012,30 @@ function FormSection({
       </h2>
       <div className="field-grid">{children}</div>
     </section>
-  );
+  )
 }
 
 function AddEmployee({
   onClose,
   employee = null,
 }: {
-  onClose: () => void;
-  employee?: Employee | null;
+  onClose: () => void
+  employee?: Employee | null
 }) {
-  const { refresh } = useEmployees();
-  const { offices } = useOffices();
-  const { positions } = usePositions();
-  const enums = useEnums();
-  const [saved, setSaved] = useState(false);
-  const [record, setRecord] = useState<Record<
-    string,
-    string | number | null
-  > | null>(null);
+  const { refresh } = useEmployees()
+  const { offices } = useOffices()
+  const { positions } = usePositions()
+  const enums = useEnums()
+  const [saved, setSaved] = useState(false)
+  const [record, setRecord] =
+    useState<Record<string, string | number | null> | null>(null)
 
   // for backend
   // loads the full employees row by id to prefill the edit form
   // employee_directory supplies the id, but the form fields live in employees
   useEffect(() => {
-    if (!employee) return;
+    if (!employee) return
+
     supabase
       .from("employees")
       .select("*")
@@ -2820,56 +3043,64 @@ function AddEmployee({
       .single()
       .then(({ data }) =>
         setRecord(data as Record<string, string | number | null> | null),
-      );
-  }, [employee]);
+      )
+  }, [employee])
 
-  const initial = (key: string) => record?.[key] == null ? "" : String(record[key]);
-  const [selectedPositionId, setSelectedPositionId] = useState("");
-  const [selectedOfficeId, setSelectedOfficeId] = useState("");
+  const initial = (key: string) =>
+    record?.[key] == null ? "" : String(record[key])
+  const [selectedPositionId, setSelectedPositionId] = useState("")
+
+  const [selectedOfficeId, setSelectedOfficeId] = useState("")
 
   useEffect(() => {
-    setSelectedPositionId(initial("position_id"));
-    const savedOfficeId = initial("office_id");
+    setSelectedPositionId(initial("position_id"))
+    const savedOfficeId = initial("office_id")
     setSelectedOfficeId(
       offices.some((office) => office.id === savedOfficeId && office.is_active)
         ? savedOfficeId
         : "",
-    );
-  }, [record, offices]);
+    )
+  }, [record, offices])
+
   // for backend
   // profile_image owner = employee.id (or "draft" before saving)
   // required_document owner = `${employee.id}:${docName}`; replace fileStorage with Storage + files table
-  const fileOwner = employee?.id ?? "draft";
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [photoError, setPhotoError] = useState<string | null>(null);
-  const photoInputRef = useRef<HTMLInputElement>(null);
+  const fileOwner = employee?.id ?? "draft"
+  const [photo, setPhoto] = useState<File | null>(null)
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  const [photoError, setPhotoError] = useState<string | null>(null)
+  const photoInputRef = useRef<HTMLInputElement>(null)
 
   const removePhoto = () => {
-    setPhoto(null);
-    setPhotoUrl(null);
-    setPhotoRemoved(true);
-    setPhotoError(null);
-    if (photoInputRef.current) photoInputRef.current.value = "";
-  };
-  const [photoRemoved, setPhotoRemoved] = useState(false);
+    setPhoto(null)
+    setPhotoUrl(null)
+    setPhotoRemoved(true)
+    setPhotoError(null)
+
+    if (photoInputRef.current) photoInputRef.current.value = ""
+  }
+
+  const [photoRemoved, setPhotoRemoved] = useState(false)
 
   const changePhoto = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0];
-    if (!file) return;
+    const file = event.currentTarget.files?.[0]
+    if (!file) return
+
     if (
       !["image/png", "image/jpeg"].includes(file.type) ||
       file.size > 2 * 1024 * 1024
     ) {
-      setPhotoError("Supported formats: JPG, PNG (Max 2MB)");
-      return;
+      setPhotoError("Supported formats: JPG, PNG (Max 2MB)")
+      return
     }
-    setPhotoError(null);
-    setPhoto(file);
-    setPhotoRemoved(false);
-    setPhotoUrl(URL.createObjectURL(file));
-  };
-  const [documentTypes, setDocumentTypes] = useState<string[]>([]);
+    setPhotoError(null)
+    setPhoto(file)
+    setPhotoRemoved(false)
+    setPhotoUrl(URL.createObjectURL(file))
+  }
+
+  const [documentTypes, setDocumentTypes] = useState<string[]>([])
+
   // for backend
   // required document names come from document_types where is_required = true
   // keeps Add Employee aligned with Document Management and employee_missing_documents
@@ -2881,44 +3112,61 @@ function AddEmployee({
       .order("name")
       .then(({ data }) =>
         setDocumentTypes((data ?? []).map((item) => String(item.name))),
-      );
-  }, []);
+      )
+  }, [])
 
   const requiredDocs = useMemo(
     () =>
       documentTypes.length
         ? documentTypes
-        : ["Resume", "Contract", "Certificate", "Medical License", "Government ID"],
+        : [
+            "Resume",
+            "Contract",
+            "Certificate",
+            "Medical License",
+            "Government ID",
+          ],
+
     [documentTypes],
-  );
+  )
+
   const [uploadedDocs, setUploadedDocs] = useState<Record<string, StoredFile>>(
     {},
-  );
+  )
 
   useEffect(() => {
-    if (!employee) return;
-    if (record?.photo_path) supabase.storage.from("employee-documents").createSignedUrl(String(record.photo_path), 3600).then(({ data }) => setPhotoUrl(data?.signedUrl ?? null));
+    if (!employee) return
+
+    if (record?.photo_path)
+      supabase.storage
+        .from("employee-documents")
+        .createSignedUrl(String(record.photo_path), 3600)
+        .then(({ data }) => setPhotoUrl(data?.signedUrl ?? null))
+
     Promise.all(
       requiredDocs.map((doc) =>
         fileStorage.list("required_document", `${employee.id}:${doc}`),
       ),
     ).then((groups) => {
-      const next: Record<string, StoredFile> = {};
+      const next: Record<string, StoredFile> = {}
       groups.forEach((files, index) => {
-        if (files[0]) next[requiredDocs[index]] = files[0];
-      });
-      setUploadedDocs(next);
-    });
-  }, [employee, record, requiredDocs]);
-  const [docError, setDocError] = useState<string | null>(null);
+        if (files[0]) next[requiredDocs[index]] = files[0]
+      })
+      setUploadedDocs(next)
+    })
+  }, [employee, record, requiredDocs])
+
+  const [docError, setDocError] = useState<string | null>(null)
 
   const changeDoc = async (
     doc: string,
     event: ChangeEvent<HTMLInputElement>,
   ) => {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
-    if (!file) return;
+    const input = event.currentTarget
+    const file = input.files?.[0]
+
+    if (!file) return
+
     if (
       ![
         "application/pdf",
@@ -2927,36 +3175,42 @@ function AddEmployee({
       ].includes(file.type) ||
       file.size > 5 * 1024 * 1024
     ) {
-      setDocError("PDF, DOC, DOCX (Max 5MB)");
-      return;
+      setDocError("PDF, DOC, DOCX (Max 5MB)")
+      return
     }
-    setDocError(null);
+
+    setDocError(null)
+
     const stored = await fileStorage.add(
       "required_document",
       `${fileOwner}:${doc}`,
       file,
-    );
-    setUploadedDocs((current) => ({ ...current, [doc]: stored }));
-    input.value = "";
-  };
+    )
+
+    setUploadedDocs((current) => ({ ...current, [doc]: stored }))
+    input.value = ""
+  }
 
   const removeDoc = async (doc: string) => {
-    const target = uploadedDocs[doc];
+    const target = uploadedDocs[doc]
+
     if (target)
       await fileStorage.remove(
         "required_document",
         `${fileOwner}:${doc}`,
         target.id,
-      );
+      )
+
     setUploadedDocs((current) => {
-      const next = { ...current };
-      delete next[doc];
-      return next;
-    });
-    setDocError(null);
-  };
-  const [cancelRequested, setCancelRequested] = useState(false);
-  const cancelDialogRef = useRef<HTMLDialogElement>(null);
+      const next = { ...current }
+      delete next[doc]
+      return next
+    })
+    setDocError(null)
+  }
+
+  const [cancelRequested, setCancelRequested] = useState(false)
+  const cancelDialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
     if (
@@ -2964,25 +3218,28 @@ function AddEmployee({
       cancelDialogRef.current &&
       !cancelDialogRef.current.open
     )
-      cancelDialogRef.current.showModal();
-  }, [cancelRequested]);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+      cancelDialogRef.current.showModal()
+  }, [cancelRequested])
+
+  const [error, setError] = useState<string | null>(null)
+
+  const [loading, setLoading] = useState(false)
 
   // for backend
   // insert/update employees with agency_employee_no, names, birth/contact fields,
   // employee_status, email, mobile_no, position_id
   // edit mode uses employee.id from employee_directory; confirm it maps to employees.id
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formE1 = event.currentTarget;
-    const form = new FormData(formE1);
-    const optionalText = (name: string) => text(form.get(name)) || null;
-    const dualCitizen = form.get("is_dual_citizen") === "on";
 
-    setError(null);
-    setSaved(false);
-    setLoading(true);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const formE1 = event.currentTarget
+    const form = new FormData(formE1)
+    const optionalText = (name: string) => text(form.get(name)) || null
+    const dualCitizen = form.get("is_dual_citizen") === "on"
+
+    setError(null)
+    setSaved(false)
+    setLoading(true)
 
     const values = {
       agency_employee_no: text(form.get("agency_employee_no")),
@@ -2994,7 +3251,10 @@ function AddEmployee({
       birth_place: optionalText("birth_place"),
       sex: text(form.get("sex")),
       civil_status: text(form.get("civil_status")),
-      civil_status_other: text(form.get("civil_status")) === "other" ? optionalText("civil_status_other") : null,
+      civil_status_other:
+        text(form.get("civil_status")) === "other"
+          ? optionalText("civil_status_other")
+          : null,
       height_m: num(form.get("height_m")),
       weight_kg: num(form.get("weight_kg")),
       blood_type: optionalText("blood_type"),
@@ -3007,8 +3267,12 @@ function AddEmployee({
       umid_no: optionalText("umid_no"),
       citizenship: text(form.get("citizenship")) || "Filipino",
       is_dual_citizen: dualCitizen,
-      dual_citizenship_basis: dualCitizen ? optionalText("dual_citizenship_basis") : null,
-      dual_citizenship_country: dualCitizen ? optionalText("dual_citizenship_country") : null,
+      dual_citizenship_basis: dualCitizen
+        ? optionalText("dual_citizenship_basis")
+        : null,
+      dual_citizenship_country: dualCitizen
+        ? optionalText("dual_citizenship_country")
+        : null,
       telephone_no: optionalText("telephone_no"),
       employee_status: text(form.get("employee_status")) || "active",
       date_hired: optionalText("date_hired"),
@@ -3018,70 +3282,115 @@ function AddEmployee({
       position_id: optionalText("position_id"),
       office_id: optionalText("office_id"),
       photo_path: photoRemoved ? null : initial("photo_path") || null,
-    };
-    const currentPositionId = initial("position_id");
-    const selectedPosition = positions.find((item) => item.id === values.position_id);
+    }
+
+    const currentPositionId = initial("position_id")
+
+    const selectedPosition = positions.find(
+      (item) => item.id === values.position_id,
+    )
+
     if (
       values.position_id &&
       (!selectedPosition ||
-        (!selectedPosition.is_active && values.position_id !== currentPositionId) ||
-        (Boolean(selectedOfficeId) && selectedPosition.office_id !== selectedOfficeId))
+        (!selectedPosition.is_active &&
+          values.position_id !== currentPositionId) ||
+        (Boolean(selectedOfficeId) &&
+          selectedPosition.office_id !== selectedOfficeId))
     ) {
-      setLoading(false);
-      setError("Choose an active position under the selected office.");
-      return;
-    }
-    let employeeId = employee?.id;
-    let saveError;
-    if (employee) {
-      ({ error: saveError } = await supabase.from("employees").update(values).eq("id", employee.id));
-    } else {
-      const result = await supabase.from("employees").insert(values).select("id").single();
-      saveError = result.error;
-      employeeId = result.data?.id;
+      setLoading(false)
+      setError("Choose an active position under the selected office.")
+      return
     }
 
-    setLoading(false);
+    let employeeId = employee?.id
+    let saveError
+
+    if (employee) {
+      ;({
+        error: saveError,
+      } = await supabase.from("employees").update(values).eq("id", employee.id))
+    } else {
+      const result = await supabase
+        .from("employees")
+        .insert(values)
+        .select("id")
+        .single()
+      saveError = result.error
+      employeeId = result.data?.id
+    }
+
+    setLoading(false)
 
     if (saveError) {
-      console.error(saveError.code, saveError.message);
-      setError(saveError.message);
-      return;
+      console.error(saveError.code, saveError.message)
+      setError(saveError.message)
+      return
     }
 
     if (employeeId && photo) {
-      const path = `employee-photos/${employeeId}/${crypto.randomUUID()}.${photo.type === "image/png" ? "png" : "jpg"}`;
-      const { error: uploadError } = await supabase.storage.from("employee-documents").upload(path, photo, { contentType: photo.type, upsert: false });
-      if (uploadError) { setLoading(false); setError(uploadError.message); return; }
-      const { error: pathError } = await supabase.from("employees").update({ photo_path: path }).eq("id", employeeId);
-      if (pathError) { await supabase.storage.from("employee-documents").remove([path]); setLoading(false); setError(pathError.message); return; }
-      const oldPath = initial("photo_path");
-      if (oldPath) await supabase.storage.from("employee-documents").remove([oldPath]);
+      const path = `employee-photos/${employeeId}/${crypto.randomUUID()}.${
+        photo.type === "image/png" ? "png" : "jpg"
+      }`
+
+      const { error: uploadError } = await supabase.storage
+        .from("employee-documents")
+        .upload(path, photo, { contentType: photo.type, upsert: false })
+
+      if (uploadError) {
+        setLoading(false)
+        setError(uploadError.message)
+        return
+      }
+
+      const { error: pathError } = await supabase
+        .from("employees")
+        .update({ photo_path: path })
+        .eq("id", employeeId)
+
+      if (pathError) {
+        await supabase.storage.from("employee-documents").remove([path])
+        setLoading(false)
+        setError(pathError.message)
+        return
+      }
+
+      const oldPath = initial("photo_path")
+
+      if (oldPath)
+        await supabase.storage.from("employee-documents").remove([oldPath])
     } else if (employee && photoRemoved && initial("photo_path")) {
-      await supabase.storage.from("employee-documents").remove([initial("photo_path")]);
+      await supabase.storage
+        .from("employee-documents")
+        .remove([initial("photo_path")])
     }
 
-    if (employee) onClose();
+    if (employee) onClose()
     else {
-      formE1.reset();
+      formE1.reset()
+
       // for backend
       // draft files live under the "draft" owner; clear them after a successful add
       // replace fileStorage.remove with Supabase Storage deletes + files table cleanup
       for (const [doc, file] of Object.entries(uploadedDocs))
         await fileStorage.remove(
           "required_document",
+
           `${fileOwner}:${doc}`,
+
           file.id,
-        );
-      setPhoto(null);
-      setPhotoRemoved(false);
-      setPhotoUrl(null);
-      setUploadedDocs({});
-      setPhotoError(null);
-      setDocError(null);
+        )
+
+      setPhoto(null)
+      setPhotoRemoved(false)
+      setPhotoUrl(null)
+      setUploadedDocs({})
+      setPhotoError(null)
+      setDocError(null)
     }
-    setSaved(true);
-    await refresh();
+
+    setSaved(true)
+    await refresh()
   }
 
   return (
@@ -3122,8 +3431,8 @@ function AddEmployee({
             type="button"
             className="shift-delete-confirm"
             onClick={() => {
-              cancelDialogRef.current?.close();
-              onClose();
+              cancelDialogRef.current?.close()
+              onClose()
             }}
           >
             Discard
@@ -3183,10 +3492,33 @@ function AddEmployee({
               placeholder="Enter birthplace"
               defaultValue={initial("birth_place")}
             />
-            <Field name="citizenship" label="Citizenship*" placeholder="Filipino" defaultValue={initial("citizenship") || "Filipino"} />
-            <label className="checkbox-field"><span>Dual citizen</span><input name="is_dual_citizen" type="checkbox" defaultChecked={initial("is_dual_citizen") === "true"} /></label>
-            <SelectField name="dual_citizenship_basis" label="Dual citizenship basis" placeholder="Select basis" options={enums.citizenship_basis ?? []} defaultValue={initial("dual_citizenship_basis")} />
-            <Field name="dual_citizenship_country" label="Dual citizenship country" placeholder="Enter country" defaultValue={initial("dual_citizenship_country")} />
+            <Field
+              name="citizenship"
+              label="Citizenship*"
+              placeholder="Filipino"
+              defaultValue={initial("citizenship") || "Filipino"}
+            />
+            <label className="checkbox-field">
+              <span>Dual citizen</span>
+              <input
+                name="is_dual_citizen"
+                type="checkbox"
+                defaultChecked={initial("is_dual_citizen") === "true"}
+              />
+            </label>
+            <SelectField
+              name="dual_citizenship_basis"
+              label="Dual citizenship basis"
+              placeholder="Select basis"
+              options={enums.citizenship_basis ?? []}
+              defaultValue={initial("dual_citizenship_basis")}
+            />
+            <Field
+              name="dual_citizenship_country"
+              label="Dual citizenship country"
+              placeholder="Enter country"
+              defaultValue={initial("dual_citizenship_country")}
+            />
             <SelectField
               name="sex"
               label="Sex at Birth*"
@@ -3207,7 +3539,9 @@ function AddEmployee({
               placeholder="Enter height in meters"
               type="number"
               defaultValue={initial("height_m")}
-              min="0.50" max="2.80" step="0.01"
+              min="0.50"
+              max="2.80"
+              step="0.01"
             />
             <Field
               name="weight_kg"
@@ -3215,7 +3549,8 @@ function AddEmployee({
               placeholder="Enter weight in kilograms"
               type="number"
               defaultValue={initial("weight_kg")}
-              min="0.01" step="0.01"
+              min="0.01"
+              step="0.01"
             />
             <SelectField
               name="blood_type"
@@ -3224,8 +3559,18 @@ function AddEmployee({
               options={enums.blood_type_enum ?? []}
               defaultValue={initial("blood_type")}
             />
-            <Field name="civil_status_other" label="Other civil status" placeholder="Describe civil status" defaultValue={initial("civil_status_other")} />
-            <Field name="gsis_id_no" label="GSIS ID number" placeholder="Enter GSIS ID number" defaultValue={initial("gsis_id_no")} />
+            <Field
+              name="civil_status_other"
+              label="Other civil status"
+              placeholder="Describe civil status"
+              defaultValue={initial("civil_status_other")}
+            />
+            <Field
+              name="gsis_id_no"
+              label="GSIS ID number"
+              placeholder="Enter GSIS ID number"
+              defaultValue={initial("gsis_id_no")}
+            />
             <Field
               name="pagibig_id_no"
               label="Pag-IBIG ID number"
@@ -3250,8 +3595,18 @@ function AddEmployee({
               placeholder="Enter TIN"
               defaultValue={initial("tin")}
             />
-            <Field name="sss_no" label="SSS Number" placeholder="Enter SSS number" defaultValue={initial("sss_no")} />
-            <Field name="umid_no" label="UMID Number" placeholder="Enter UMID number" defaultValue={initial("umid_no")} />
+            <Field
+              name="sss_no"
+              label="SSS Number"
+              placeholder="Enter SSS number"
+              defaultValue={initial("sss_no")}
+            />
+            <Field
+              name="umid_no"
+              label="UMID Number"
+              placeholder="Enter UMID number"
+              defaultValue={initial("umid_no")}
+            />
             <SelectField
               name="employee_status"
               label="Employement Status"
@@ -3272,9 +3627,26 @@ function AddEmployee({
               placeholder="Enter contact number"
               defaultValue={initial("mobile_no")}
             />
-            <Field name="telephone_no" label="Telephone No." placeholder="Enter telephone number" defaultValue={initial("telephone_no")} />
-            <Field name="date_hired" label="Date Hired" placeholder="Select date hired" type="date" defaultValue={initial("date_hired")} />
-            <Field name="date_separated" label="Date Separated" placeholder="Select date separated" type="date" defaultValue={initial("date_separated")} />
+            <Field
+              name="telephone_no"
+              label="Telephone No."
+              placeholder="Enter telephone number"
+              defaultValue={initial("telephone_no")}
+            />
+            <Field
+              name="date_hired"
+              label="Date Hired"
+              placeholder="Select date hired"
+              type="date"
+              defaultValue={initial("date_hired")}
+            />
+            <Field
+              name="date_separated"
+              label="Date Separated"
+              placeholder="Select date separated"
+              type="date"
+              defaultValue={initial("date_separated")}
+            />
             <label>
               <span>Position</span>
               <Dropdown
@@ -3283,18 +3655,30 @@ function AddEmployee({
                 onChange={(event) => setSelectedPositionId(event.target.value)}
               >
                 <option value="">No position</option>
-                {selectedPositionId && !positions.some((item) => item.id === selectedPositionId) && <option value={selectedPositionId}>Position missing / deleted</option>}
+                {selectedPositionId &&
+                  !positions.some((item) => item.id === selectedPositionId) && (
+                    <option value={selectedPositionId}>
+                      Position missing / deleted
+                    </option>
+                  )}
                 {positions
+
                   .filter(
                     (position) =>
-                      (!selectedOfficeId || position.office_id === selectedOfficeId) &&
-                      (position.is_active || position.id === initial("position_id")),
+                      (!selectedOfficeId ||
+                        position.office_id === selectedOfficeId) &&
+                      (position.is_active ||
+                        position.id === initial("position_id")),
                   )
+
                   .map((position) => (
-                  <option key={position.id} value={position.id}>
-                    {position.title}{!position.is_active ? " (Inactive, currently assigned)" : ""}
-                  </option>
-                ))}
+                    <option key={position.id} value={position.id}>
+                      {position.title}
+                      {!position.is_active
+                        ? " (Inactive, currently assigned)"
+                        : ""}
+                    </option>
+                  ))}
               </Dropdown>
             </label>
             <label>
@@ -3303,22 +3687,42 @@ function AddEmployee({
                 name="office_id"
                 value={selectedOfficeId}
                 onChange={(event) => {
-                  const nextOfficeId = event.target.value;
-                  setSelectedOfficeId(nextOfficeId);
-                  const position = positions.find((item) => item.id === selectedPositionId);
-                  if (position && position.office_id !== nextOfficeId) setSelectedPositionId("");
+                  const nextOfficeId = event.target.value
+
+                  setSelectedOfficeId(nextOfficeId)
+
+                  const position = positions.find(
+                    (item) => item.id === selectedPositionId,
+                  )
+
+                  if (position && position.office_id !== nextOfficeId)
+                    setSelectedPositionId("")
                 }}
               >
                 <option value="">No office</option>
-                {selectedOfficeId && !offices.some((item) => item.id === selectedOfficeId) && <option value={selectedOfficeId}>Office missing / deleted</option>}
-                {offices.find((item) => item.id === selectedOfficeId && !item.is_active) && <option value={selectedOfficeId}>{offices.find((item) => item.id === selectedOfficeId)?.name} (Inactive, currently assigned)</option>}
-                {offices
-                  .filter((office) => office.is_active)
-                  .map((office) => (
-                  <option key={office.id} value={office.id}>
-                    {office.name}
+                {selectedOfficeId &&
+                  !offices.some((item) => item.id === selectedOfficeId) && (
+                    <option value={selectedOfficeId}>
+                      Office missing / deleted
+                    </option>
+                  )}
+                {offices.find(
+                  (item) => item.id === selectedOfficeId && !item.is_active,
+                ) && (
+                  <option value={selectedOfficeId}>
+                    {offices.find((item) => item.id === selectedOfficeId)?.name}{" "}
+                    (Inactive, currently assigned)
                   </option>
-                ))}
+                )}
+                {offices
+
+                  .filter((office) => office.is_active)
+
+                  .map((office) => (
+                    <option key={office.id} value={office.id}>
+                      {office.name}
+                    </option>
+                  ))}
               </Dropdown>
             </label>
           </FormSection>
@@ -3360,8 +3764,9 @@ function AddEmployee({
               onClick={() => photoInputRef.current?.click()}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  photoInputRef.current?.click();
+                  event.preventDefault()
+
+                  photoInputRef.current?.click()
                 }
               }}
             >
@@ -3380,8 +3785,9 @@ function AddEmployee({
                     type="button"
                     aria-label="Remove profile image"
                     onClick={(event) => {
-                      event.stopPropagation();
-                      removePhoto();
+                      event.stopPropagation()
+
+                      removePhoto()
                     }}
                     className="profile-remove"
                   >
@@ -3414,7 +3820,8 @@ function AddEmployee({
               <Icon file="add-employee/file-text.svg" /> Required Documents
             </h2>
             {requiredDocs.map((doc) => {
-              const file = uploadedDocs[doc];
+              const file = uploadedDocs[doc]
+
               return (
                 <div key={doc}>
                   <span className="doc-icon">
@@ -3449,7 +3856,7 @@ function AddEmployee({
                     </label>
                   )}
                 </div>
-              );
+              )
             })}
             {docError && (
               <div role="alert" className="text-sm text-red-600">
@@ -3460,350 +3867,1168 @@ function AddEmployee({
         </div>
       </div>
     </div>
-  );
+  )
 }
 
-function DocumentsPage({ initialTab = "all", initialVerificationFilter = "all" }: { initialTab?: DocumentTab; initialVerificationFilter?: string }) {
-  const { employees } = useEmployees();
-  const [tab, setTab] = useState<DocumentTab>(initialTab);
-  const [types, setTypes] = useState<DocumentTypeRow[]>([]);
-  const [documents, setDocuments] = useState<DocumentRow[]>([]);
-  const [missingDocuments, setMissingDocuments] = useState<MissingDocumentRow[]>([]);
-  const [missingRequirementFilter, setMissingRequirementFilter] = useState("required");
-  const [employeeId, setEmployeeId] = useState("");
-  const [typeId, setTypeId] = useState("");
-  const [issuedOn, setIssuedOn] = useState("");
-  const [expiresOn, setExpiresOn] = useState("");
-  const [remarks, setRemarks] = useState("");
-  const [documentSearch, setDocumentSearch] = useState("");
-  const [filterEmployeeId, setFilterEmployeeId] = useState("");
-  const [filterTypeId, setFilterTypeId] = useState("");
-  const [verificationFilter, setVerificationFilter] = useState(initialVerificationFilter);
-  const [issuedFrom, setIssuedFrom] = useState("");
-  const [issuedTo, setIssuedTo] = useState("");
-  const [draft, setDraft] = useState<DocumentTypeRow | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const typeDialogRef = useRef<HTMLDialogElement>(null);
+function DocumentsPage({
+  initialTab = "all",
+  initialVerificationFilter = "all",
+}: {
+  initialTab?: DocumentTab
+  initialVerificationFilter?: string
+}) {
+  const { employees } = useEmployees()
+  const [tab, setTab] = useState<DocumentTab>(initialTab)
+  const [types, setTypes] = useState<DocumentTypeRow[]>([])
+  const [documents, setDocuments] = useState<DocumentRow[]>([])
+  const [missingDocuments, setMissingDocuments] =
+    useState<MissingDocumentRow[]>([])
+  const [missingRequirementFilter, setMissingRequirementFilter] =
+    useState("required")
+  const [employeeId, setEmployeeId] = useState("")
+  const [typeId, setTypeId] = useState("")
+  const [issuedOn, setIssuedOn] = useState("")
+  const [expiresOn, setExpiresOn] = useState("")
+  const [remarks, setRemarks] = useState("")
+  const [documentSearch, setDocumentSearch] = useState("")
+  const [filterEmployeeId, setFilterEmployeeId] = useState("")
+  const [filterTypeId, setFilterTypeId] = useState("")
+  const [verificationFilter, setVerificationFilter] = useState(
+    initialVerificationFilter,
+  )
+  const [issuedFrom, setIssuedFrom] = useState("")
+  const [issuedTo, setIssuedTo] = useState("")
+  const [draft, setDraft] = useState<DocumentTypeRow | null>(null)
+  const [error, setError] = useState("")
+  const [loading, setLoading] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const typeDialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
     if (draft && typeDialogRef.current && !typeDialogRef.current.open)
-      typeDialogRef.current.showModal();
-  }, [draft]);
+      typeDialogRef.current.showModal()
+  }, [draft])
+
   const load = async () => {
-    setLoading(true); setError("");
+    setLoading(true)
+    setError("")
+
     const [tr, activeResult, archivedResult] = await Promise.all([
       supabase.from("document_types").select("*").order("name"),
-      supabase.from("employee_documents").select("*").is("archived_at", null).is("archived_by", null).order("created_at", { ascending: false }),
-      supabase.from("employee_documents").select("*").not("archived_at", "is", null).not("archived_by", "is", null).order("created_at", { ascending: false }),
-    ]);
-    if (tr.error || activeResult.error || archivedResult.error) { setError(tr.error?.message ?? activeResult.error?.message ?? archivedResult.error?.message ?? "Unable to load documents"); setLoading(false); return; }
-    const ts = (tr.data ?? []) as DocumentTypeRow[]; setTypes(ts);
-    const uploadedPairs = new Set((activeResult.data ?? []).map((d: any) => `${d.employee_id}:${d.document_type_id}`));
-    setMissingDocuments(employees.flatMap(employee => ts
-      .filter(type => !uploadedPairs.has(`${employee.id}:${type.id}`))
-      .map(type => ({ employee_id: employee.id, agency_employee_no: employee.agency_employee_no, code: type.code, name: type.name, is_required: type.is_required })))
-      .sort((a, b) => a.agency_employee_no.localeCompare(b.agency_employee_no) || a.name.localeCompare(b.name)));
-    const em = new Map(employees.map(e => [e.id, e])); const tm = new Map(ts.map(t => [t.id, t]));
-    const rows = await Promise.all([...(activeResult.data ?? []), ...(archivedResult.data ?? [])].map(async (d: any) => {
-      const path = d.file_path as string | null; let url: string | undefined;
-      if (path) { const signed = await supabase.storage.from("employee-documents").createSignedUrl(path, 300); url = signed.data?.signedUrl; }
-      const e = em.get(d.employee_id); const t = tm.get(d.document_type_id);
-      return { ...d, name: path?.split("/").pop()?.replace(/^[0-9a-f-]+_[a-f0-9]{12}_/, "") ?? t?.name ?? "Document record", employee: e?.name ?? "Unknown employee", department: e?.office_name ?? "—", type: t?.name ?? "Unknown type", url } as DocumentRow;
-    }));
-    setDocuments(rows); setLoading(false);
-  };
-  useEffect(() => { void load(); }, [employees]);
+
+      supabase
+        .from("employee_documents")
+        .select("*")
+        .is("archived_at", null)
+        .is("archived_by", null)
+        .order("created_at", { ascending: false }),
+
+      supabase
+        .from("employee_documents")
+        .select("*")
+        .not("archived_at", "is", null)
+        .not("archived_by", "is", null)
+        .order("created_at", { ascending: false }),
+    ])
+
+    if (tr.error || activeResult.error || archivedResult.error) {
+      setError(
+        tr.error?.message ??
+          activeResult.error?.message ??
+          archivedResult.error?.message ??
+          "Unable to load documents",
+      )
+      setLoading(false)
+      return
+    }
+
+    const ts = (tr.data ?? []) as DocumentTypeRow[]
+    setTypes(ts)
+
+    const uploadedPairs = new Set(
+      (activeResult.data ?? []).map(
+        (d: any) => `${d.employee_id}:${d.document_type_id}`,
+      ),
+    )
+
+    setMissingDocuments(
+      employees
+        .flatMap((employee) =>
+          ts.filter((type) => !uploadedPairs.has(`${employee.id}:${type.id}`))
+            .map((type) => ({
+              employee_id: employee.id,
+              agency_employee_no: employee.agency_employee_no,
+              code: type.code,
+              name: type.name,
+              is_required: type.is_required,
+            })),
+        )
+
+        .sort(
+          (a, b) =>
+            a.agency_employee_no.localeCompare(b.agency_employee_no) ||
+            a.name.localeCompare(b.name),
+        ),
+    )
+
+    const em = new Map(employees.map((e) => [e.id, e]))
+    const tm = new Map(ts.map((t) => [t.id, t]))
+
+    const rows = await Promise.all(
+      [...(activeResult.data ?? []), ...(archivedResult.data ?? [])].map(
+        async (d: any) => {
+          const path = d.file_path as string | null
+          let url: string | undefined
+
+          if (path) {
+            const signed = await supabase.storage
+              .from("employee-documents")
+              .createSignedUrl(path, 300)
+            url = signed.data?.signedUrl
+          }
+
+          const e = em.get(d.employee_id)
+          const t = tm.get(d.document_type_id)
+
+          return {
+            ...d,
+            name:
+              path
+                ?.split("/")
+                .pop()
+                ?.replace(/^[0-9a-f-]+_[a-f0-9]{12}_/, "") ??
+              t?.name ??
+              "Document record",
+            employee: e?.name ?? "Unknown employee",
+            department: e?.office_name ?? "—",
+            type: t?.name ?? "Unknown type",
+            url,
+          } as DocumentRow
+        },
+      ),
+    )
+
+    setDocuments(rows)
+    setLoading(false)
+  }
+
+  useEffect(() => {
+    void load()
+  }, [employees])
+
   const upload = async (ev: ChangeEvent<HTMLInputElement>) => {
-    const input = ev.currentTarget;
-    const file = input.files?.[0]; if (!file) return;
-    if (!employeeId || !typeId) { setError("Choose an employee and document type first."); input.value = ""; return; }
-    setError("");
+    const input = ev.currentTarget
+
+    const file = input.files?.[0]
+    if (!file) return
+
+    if (!employeeId || !typeId) {
+      setError("Choose an employee and document type first.")
+      input.value = ""
+      return
+    }
+
+    setError("")
+
     try {
-      const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
-      const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
-      const path = employeeId + "/" + crypto.randomUUID() + "_" + hash.slice(0,12) + "_" + file.name.replace(/[\\/]/g, "_");
-      const up = await supabase.storage.from("employee-documents").upload(path, file, { contentType: file.type || undefined });
-      if (up.error) throw up.error;
-      const ins = await supabase.from("employee_documents").insert({ employee_id: employeeId, document_type_id: typeId, file_path: path, file_sha256: hash, issued_on: issuedOn || null, expires_on: expiresOn || null, remarks: remarks.trim() || null });
-      if (ins.error) { await supabase.storage.from("employee-documents").remove([path]); throw ins.error; }
-      setIssuedOn(""); setExpiresOn(""); setRemarks(""); await load();
+      const digest = await crypto.subtle.digest(
+        "SHA-256",
+        await file.arrayBuffer(),
+      )
+
+      const hash = Array.from(new Uint8Array(digest), (b) =>
+        b.toString(16).padStart(2, "0"),
+      ).join("")
+
+      const path =
+        employeeId +
+        "/" +
+        crypto.randomUUID() +
+        "_" +
+        hash.slice(0, 12) +
+        "_" +
+        file.name.replace(/[\\/]/g, "_")
+
+      const up = await supabase.storage
+        .from("employee-documents")
+        .upload(path, file, { contentType: file.type || undefined })
+
+      if (up.error) throw up.error
+
+      const ins = await supabase
+        .from("employee_documents")
+        .insert({
+          employee_id: employeeId,
+          document_type_id: typeId,
+          file_path: path,
+          file_sha256: hash,
+          issued_on: issuedOn || null,
+          expires_on: expiresOn || null,
+          remarks: remarks.trim() || null,
+        })
+
+      if (ins.error) {
+        await supabase.storage.from("employee-documents").remove([path])
+        throw ins.error
+      }
+
+      setIssuedOn("")
+      setExpiresOn("")
+      setRemarks("")
+      await load()
     } catch (e) {
-      const message = e instanceof Error ? e.message : "Upload failed";
+      const message = e instanceof Error ? e.message : "Upload failed"
+
       setError(
         message.toLowerCase().includes("bucket not found")
           ? 'Supabase Storage bucket "employee-documents" is missing. Apply supabase/migrations/20261204000100_employee_document_storage.sql in the Supabase SQL Editor, then retry.'
           : message,
-      );
+      )
+    } finally {
+      input.value = ""
     }
-    finally { input.value = ""; }
-  };
+  }
+
   const saveType = async (ev: FormEvent<HTMLFormElement>) => {
-    ev.preventDefault(); if (!draft) return;
-    const vals = { code: draft.code.trim().toUpperCase(), name: draft.name.trim(), category: draft.category, is_required: draft.is_required, has_expiry: draft.has_expiry };
-    const result = draft.id ? await supabase.from("document_types").update(vals).eq("id", draft.id) : await supabase.from("document_types").insert(vals);
-    if (result.error) setError(result.error.message); else { typeDialogRef.current?.close(); setDraft(null); await load(); }
-  };
+    ev.preventDefault()
+    if (!draft) return
+
+    const vals = {
+      code: draft.code.trim().toUpperCase(),
+      name: draft.name.trim(),
+      category: draft.category,
+      is_required: draft.is_required,
+      has_expiry: draft.has_expiry,
+    }
+
+    const result = draft.id
+      ? await supabase.from("document_types").update(vals).eq("id", draft.id)
+      : await supabase.from("document_types").insert(vals)
+
+    if (result.error) setError(result.error.message)
+    else {
+      typeDialogRef.current?.close()
+      setDraft(null)
+      await load()
+    }
+  }
+
   const removeType = async (type: DocumentTypeRow) => {
-    if (!window.confirm(`Delete document type ${type.name}? Types already used by an employee document cannot be deleted.`)) return;
-    const { error: deleteError } = await supabase.from("document_types").delete().eq("id", type.id);
-    if (deleteError) setError(deleteError.message); else await load();
-  };
+    if (
+      !window.confirm(
+        `Delete document type ${type.name}? Types already used by an employee document cannot be deleted.`,
+      )
+    )
+      return
+
+    const { error: deleteError } = await supabase
+      .from("document_types")
+      .delete()
+      .eq("id", type.id)
+
+    if (deleteError) setError(deleteError.message)
+    else await load()
+  }
+
   const archive = async (doc: DocumentRow) => {
-    if (!window.confirm("Archive " + doc.name + "?")) return;
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setError("Unable to identify the current user."); return; }
-    const r = await supabase.from("employee_documents").update({ archived_at: new Date().toISOString(), archived_by: user.id }).eq("id", doc.id).is("archived_at", null).is("archived_by", null);
-    if (r.error) setError(r.error.message); else await load();
-  };
+    if (!window.confirm("Archive " + doc.name + "?")) return
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
+    if (!user) {
+      setError("Unable to identify the current user.")
+      return
+    }
+
+    const r = await supabase
+      .from("employee_documents")
+      .update({ archived_at: new Date().toISOString(), archived_by: user.id })
+      .eq("id", doc.id)
+      .is("archived_at", null)
+      .is("archived_by", null)
+
+    if (r.error) setError(r.error.message)
+    else await load()
+  }
+
   const restore = async (doc: DocumentRow) => {
-    const { error: restoreError } = await supabase.from("employee_documents")
+    const { error: restoreError } = await supabase
+      .from("employee_documents")
+
       .update({ archived_at: null, archived_by: null })
-      .eq("id", doc.id).not("archived_at", "is", null).not("archived_by", "is", null);
-    if (restoreError) setError(restoreError.message); else await load();
-  };
+
+      .eq("id", doc.id)
+      .not("archived_at", "is", null)
+      .not("archived_by", "is", null)
+
+    if (restoreError) setError(restoreError.message)
+    else await load()
+  }
+
   const setVerified = async (doc: DocumentRow) => {
-    const { data: { user } } = await supabase.auth.getUser();
-    const verifierId = user && employees.some((employee) => employee.id === user.id) ? user.id : null;
-    const { error: updateError } = await supabase.from("employee_documents").update({ is_verified: !doc.is_verified, verified_by: doc.is_verified ? null : verifierId, verified_at: doc.is_verified ? null : new Date().toISOString() }).eq("id", doc.id);
-    if (updateError) setError(updateError.message); else await load();
-  };
-  const categories: DocumentCategory[] = ["pre_employment","personnel_file","tax_benefits","clearance","other"];
-  const visibleDocuments = documents.filter(d => {
-    const inTab = tab === "archived"
-      ? d.archived_at !== null && d.archived_by !== null
-      : d.archived_at === null && d.archived_by === null;
-    const query = documentSearch.trim().toLowerCase();
-    const matchesSearch = !query || [d.name, d.employee, d.type, d.department, d.remarks ?? ""].some(value => value.toLowerCase().includes(query));
-    const matchesEmployee = !filterEmployeeId || d.employee_id === filterEmployeeId;
-    const matchesType = !filterTypeId || d.document_type_id === filterTypeId;
-    const matchesVerification = verificationFilter === "all" || (verificationFilter === "verified" ? d.is_verified : !d.is_verified);
-    const matchesIssuedRange = (!issuedFrom || (d.issued_on ?? "") >= issuedFrom) && (!issuedTo || (d.issued_on ?? "") <= issuedTo);
-    return inTab && matchesSearch && matchesEmployee && matchesType && matchesVerification && matchesIssuedRange;
-  });
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
+    const verifierId =
+      user && employees.some((employee) => employee.id === user.id)
+        ? user.id
+        : null
+
+    const { error: updateError } = await supabase
+      .from("employee_documents")
+      .update({
+        is_verified: !doc.is_verified,
+        verified_by: doc.is_verified ? null : verifierId,
+        verified_at: doc.is_verified ? null : new Date().toISOString(),
+      })
+      .eq("id", doc.id)
+
+    if (updateError) setError(updateError.message)
+    else await load()
+  }
+
+  const categories: DocumentCategory[] = [
+    "pre_employment",
+    "personnel_file",
+    "tax_benefits",
+    "clearance",
+    "other",
+  ]
+
+  const visibleDocuments = documents.filter((d) => {
+    const inTab =
+      tab === "archived"
+        ? d.archived_at !== null && d.archived_by !== null
+        : d.archived_at === null && d.archived_by === null
+
+    const query = documentSearch.trim().toLowerCase()
+
+    const matchesSearch =
+      !query ||
+      [d.name, d.employee, d.type, d.department, d.remarks ?? ""].some(
+        (value) => value.toLowerCase().includes(query),
+      )
+
+    const matchesEmployee =
+      !filterEmployeeId || d.employee_id === filterEmployeeId
+
+    const matchesType = !filterTypeId || d.document_type_id === filterTypeId
+
+    const matchesVerification =
+      verificationFilter === "all" ||
+      (verificationFilter === "verified" ? d.is_verified : !d.is_verified)
+
+    const matchesIssuedRange =
+      (!issuedFrom || (d.issued_on ?? "") >= issuedFrom) &&
+      (!issuedTo || (d.issued_on ?? "") <= issuedTo)
+
+    return (
+      inTab &&
+      matchesSearch &&
+      matchesEmployee &&
+      matchesType &&
+      matchesVerification &&
+      matchesIssuedRange
+    )
+  })
+
   const clearDocumentFilters = () => {
-    setDocumentSearch(""); setFilterEmployeeId(""); setFilterTypeId(""); setVerificationFilter("all"); setIssuedFrom(""); setIssuedTo(""); setMissingRequirementFilter("required");
-  };
-  const visibleMissingDocuments = missingDocuments.filter(d => {
-    const employee = employees.find(e => e.id === d.employee_id);
-    const query = documentSearch.trim().toLowerCase();
-    const type = types.find(t => t.id === filterTypeId);
-    const matchesRequirement = missingRequirementFilter === "all" || (missingRequirementFilter === "required" ? d.is_required : !d.is_required);
-    return matchesRequirement && (!filterEmployeeId || d.employee_id === filterEmployeeId) && (!type || d.code === type.code) && (!query || [d.agency_employee_no, d.name, d.code, employee?.name ?? "", employee?.office_name ?? ""].some(value => value.toLowerCase().includes(query)));
-  });
-  return <div className="page-wrap document-management-page"><div className="page-heading compact"><div><h1>Document Management</h1></div></div>
-    <div className="schedule-tabs docm-tabs" role="tablist">{documentTabs.map(x => <button key={x.id} type="button" role="tab" aria-selected={tab===x.id} className={tab===x.id?"active":""} onClick={()=>setTab(x.id)}><span className="docm-tab-content"><Icon file={x.icon}/><span>{x.label}</span></span></button>)}</div>
-    {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-    {tab==="all" || tab==="archived" ? <>{tab==="all"&&<section className="card docm-card docm-upload-card"><div className="docm-filters">
-      <Dropdown aria-label="Employee" value={employeeId} onChange={e=>setEmployeeId(e.target.value)}><option value="">Choose employee</option>{employees.map(e=><option key={e.id} value={e.id}>{e.name} ({e.agency_employee_no})</option>)}</Dropdown>
-      <Dropdown aria-label="Document type" value={typeId} onChange={e=>setTypeId(e.target.value)}><option value="">Choose type</option>{types.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</Dropdown>
-      <label>Issued <input type="date" value={issuedOn} onChange={e=>setIssuedOn(e.target.value)}/></label><label>Expires <input type="date" value={expiresOn} onChange={e=>setExpiresOn(e.target.value)}/></label>
-      <input placeholder="Remarks (optional)" value={remarks} onChange={e=>setRemarks(e.target.value)}/>
-      <button type="button" className="office-expand-all office-add-btn" disabled={!employeeId||!typeId} onClick={()=>inputRef.current?.click()}>+ Upload Document</button><input ref={inputRef} type="file" hidden onChange={upload}/>
-    </div><p className="office-hint">Choose an <b>employee</b> and a <b>document type</b> first, then click <b>+ Upload Document</b>.</p></section>}
-    <section className="card docm-card docm-list-card">
-    <div className="docm-filters docm-list-filters">
-      <SearchInput className="docm-list-search" placeholder="Search documents, employees, or departments" value={documentSearch} onValueChange={setDocumentSearch}/>
-      <Dropdown aria-label="Filter by employee" value={filterEmployeeId} onChange={e=>setFilterEmployeeId(e.target.value)}><option value="">All employees</option>{employees.map(e=><option key={e.id} value={e.id}>{e.name}</option>)}</Dropdown>
-      <Dropdown aria-label="Filter by document type" value={filterTypeId} onChange={e=>setFilterTypeId(e.target.value)}><option value="">All document types</option>{types.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</Dropdown>
-      <Dropdown aria-label="Filter by verification status" value={verificationFilter} onChange={e=>setVerificationFilter(e.target.value)}><option value="all">Any verification status</option><option value="verified">Verified</option><option value="unverified">Unverified</option></Dropdown>
-      <label>Issued from <input aria-label="Issued from" type="date" value={issuedFrom} onChange={e=>setIssuedFrom(e.target.value)}/></label>
-      <label>Issued to <input aria-label="Issued to" type="date" value={issuedTo} onChange={e=>setIssuedTo(e.target.value)}/></label>
-      <button type="button" className="admin-btn" onClick={clearDocumentFilters}>Clear filters</button>
+    setDocumentSearch("")
+    setFilterEmployeeId("")
+    setFilterTypeId("")
+    setVerificationFilter("all")
+    setIssuedFrom("")
+    setIssuedTo("")
+    setMissingRequirementFilter("required")
+  }
+
+  const visibleMissingDocuments = missingDocuments.filter((d) => {
+    const employee = employees.find((e) => e.id === d.employee_id)
+
+    const query = documentSearch.trim().toLowerCase()
+
+    const type = types.find((t) => t.id === filterTypeId)
+
+    const matchesRequirement =
+      missingRequirementFilter === "all" ||
+      (missingRequirementFilter === "required" ? d.is_required : !d.is_required)
+
+    return (
+      matchesRequirement &&
+      (!filterEmployeeId || d.employee_id === filterEmployeeId) &&
+      (!type || d.code === type.code) &&
+      (!query ||
+        [
+          d.agency_employee_no,
+          d.name,
+          d.code,
+          employee?.name ?? "",
+          employee?.office_name ?? "",
+        ].some((value) => value.toLowerCase().includes(query)))
+    )
+  })
+
+  return (
+    <div className="page-wrap document-management-page">
+      <div className="page-heading compact">
+        <div>
+          <h1>Document Management</h1>
+        </div>
+      </div>
+      <div className="schedule-tabs docm-tabs" role="tablist">
+        {documentTabs.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === x.id}
+            className={tab === x.id ? "active" : ""}
+            onClick={() => setTab(x.id)}
+          >
+            <span className="docm-tab-content">
+              <Icon file={x.icon} />
+              <span>{x.label}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-red-600">
+          {error}
+        </p>
+      )}
+      {tab === "all" || tab === "archived" ? (
+        <>
+          {tab === "all" && (
+            <section className="card docm-card docm-upload-card">
+              <div className="docm-filters">
+                <Dropdown
+                  aria-label="Employee"
+                  value={employeeId}
+                  onChange={(e) => setEmployeeId(e.target.value)}
+                >
+                  <option value="">Choose employee</option>
+                  {employees.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.name} ({e.agency_employee_no})
+                    </option>
+                  ))}
+                </Dropdown>
+                <Dropdown
+                  aria-label="Document type"
+                  value={typeId}
+                  onChange={(e) => setTypeId(e.target.value)}
+                >
+                  <option value="">Choose type</option>
+                  {types.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </Dropdown>
+                <label>
+                  Issued{" "}
+                  <input
+                    type="date"
+                    value={issuedOn}
+                    onChange={(e) => setIssuedOn(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Expires{" "}
+                  <input
+                    type="date"
+                    value={expiresOn}
+                    onChange={(e) => setExpiresOn(e.target.value)}
+                  />
+                </label>
+                <input
+                  placeholder="Remarks (optional)"
+                  value={remarks}
+                  onChange={(e) => setRemarks(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="office-expand-all office-add-btn"
+                  disabled={!employeeId || !typeId}
+                  onClick={() => inputRef.current?.click()}
+                >
+                  + Upload Document
+                </button>
+                <input ref={inputRef} type="file" hidden onChange={upload} />
+              </div>
+              <p className="office-hint">
+                Choose an <b>employee</b> and a <b>document type</b> first, then
+                click <b>+ Upload Document</b>.
+              </p>
+            </section>
+          )}
+          <section className="card docm-card docm-list-card">
+            <div className="docm-filters docm-list-filters">
+              <SearchInput
+                className="docm-list-search"
+                placeholder="Search documents, employees, or departments"
+                value={documentSearch}
+                onValueChange={setDocumentSearch}
+              />
+              <Dropdown
+                aria-label="Filter by employee"
+                value={filterEmployeeId}
+                onChange={(e) => setFilterEmployeeId(e.target.value)}
+              >
+                <option value="">All employees</option>
+                {employees.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.name}
+                  </option>
+                ))}
+              </Dropdown>
+              <Dropdown
+                aria-label="Filter by document type"
+                value={filterTypeId}
+                onChange={(e) => setFilterTypeId(e.target.value)}
+              >
+                <option value="">All document types</option>
+                {types.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </Dropdown>
+              <Dropdown
+                aria-label="Filter by verification status"
+                value={verificationFilter}
+                onChange={(e) => setVerificationFilter(e.target.value)}
+              >
+                <option value="all">Any verification status</option>
+                <option value="verified">Verified</option>
+                <option value="unverified">Unverified</option>
+              </Dropdown>
+              <label>
+                Issued from{" "}
+                <input
+                  aria-label="Issued from"
+                  type="date"
+                  value={issuedFrom}
+                  onChange={(e) => setIssuedFrom(e.target.value)}
+                />
+              </label>
+              <label>
+                Issued to{" "}
+                <input
+                  aria-label="Issued to"
+                  type="date"
+                  value={issuedTo}
+                  onChange={(e) => setIssuedTo(e.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                className="admin-btn"
+                onClick={clearDocumentFilters}
+              >
+                Clear filters
+              </button>
+            </div>
+            <div className="table-wrap docm-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    {[
+                      "Document",
+                      "Employee",
+                      "Type",
+                      "Department",
+                      "Issued",
+                      "Expires",
+                      "Verified",
+                      ...(tab === "archived" ? ["Archived"] : []),
+                      "Actions",
+                    ].map((h) => (
+                      <th key={h}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleDocuments.map((d) => (
+                    <tr key={d.id}>
+                      <td>{d.name}</td>
+                      <td>{d.employee}</td>
+                      <td>{d.type}</td>
+                      <td>{d.department}</td>
+                      <td>{d.issued_on ?? "—"}</td>
+                      <td>{d.expires_on ?? "—"}</td>
+                      <td>{d.is_verified ? "Yes" : "No"}</td>
+                      {tab === "archived" && (
+                        <td>
+                          {d.archived_at
+                            ? new Date(d.archived_at).toLocaleString()
+                            : "—"}
+                        </td>
+                      )}
+                      <td>
+                        <div className="admin-actions">
+                          {d.url && (
+                            <button
+                              className="admin-btn"
+                              type="button"
+                              onClick={() =>
+                                window.open(
+                                  d.url,
+                                  "_blank",
+                                  "noopener,noreferrer",
+                                )
+                              }
+                            >
+                              View
+                            </button>
+                          )}
+                          {tab === "all" && (
+                            <>
+                              <button
+                                className="admin-btn admin-btn-warn"
+                                type="button"
+                                onClick={() => void setVerified(d)}
+                              >
+                                {d.is_verified ? "Unverify" : "Verify"}
+                              </button>
+                              <button
+                                className="admin-btn admin-btn-danger"
+                                type="button"
+                                onClick={() => void archive(d)}
+                              >
+                                Archive
+                              </button>
+                            </>
+                          )}
+                          {tab === "archived" && (
+                            <button
+                              className="admin-btn admin-btn-approve"
+                              type="button"
+                              onClick={() => void restore(d)}
+                            >
+                              Restore
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {loading && <p className="empty">Loading…</p>}
+              {!loading && !visibleDocuments.length && (
+                <p className="empty">
+                  {tab === "archived"
+                    ? "No archived documents."
+                    : "No employee documents."}
+                </p>
+              )}
+            </div>
+          </section>
+        </>
+      ) : tab === "missing" ? (
+        <section className="card docm-card">
+          <div className="docm-filters docm-list-filters">
+            <SearchInput
+              className="docm-list-search"
+              placeholder="Search missing documents or employees"
+              value={documentSearch}
+              onValueChange={setDocumentSearch}
+            />
+            <Dropdown
+              aria-label="Filter by employee"
+              value={filterEmployeeId}
+              onChange={(e) => setFilterEmployeeId(e.target.value)}
+            >
+              <option value="">All employees</option>
+              {employees.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.name}
+                </option>
+              ))}
+            </Dropdown>
+            <Dropdown
+              aria-label="Filter by missing document type"
+              value={filterTypeId}
+              onChange={(e) => setFilterTypeId(e.target.value)}
+            >
+              <option value="">All document types</option>
+              {types.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </Dropdown>
+            <Dropdown
+              aria-label="Filter by required status"
+              value={missingRequirementFilter}
+              onChange={(e) => setMissingRequirementFilter(e.target.value)}
+            >
+              <option value="required">Required documents</option>
+              <option value="all">All documents</option>
+              <option value="not_required">Not required</option>
+            </Dropdown>
+            <button
+              type="button"
+              className="admin-btn"
+              onClick={clearDocumentFilters}
+            >
+              Clear filters
+            </button>
+          </div>
+          <div className="table-wrap docm-wrap">
+            <table>
+              <thead>
+                <tr>
+                  {[
+                    "Employee No.",
+                    "Employee",
+                    "Department",
+                    "Missing Document",
+                    "Code",
+                    "Required",
+                  ].map((h) => (
+                    <th key={h}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {visibleMissingDocuments.map((d, index) => {
+                  const employee = employees.find((e) => e.id === d.employee_id)
+                  return (
+                    <tr key={`${d.employee_id}-${d.code}-${index}`}>
+                      <td>{d.agency_employee_no}</td>
+                      <td>{employee?.name ?? "Unknown employee"}</td>
+                      <td>{employee?.office_name ?? "—"}</td>
+                      <td>{d.name}</td>
+                      <td>{d.code}</td>
+                      <td>{d.is_required ? "Yes" : "No"}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+            {loading && <p className="empty">Loading…</p>}
+            {!loading && !visibleMissingDocuments.length && (
+              <p className="empty">
+                {missingRequirementFilter === "not_required"
+                  ? "No missing non-required documents."
+                  : missingRequirementFilter === "all"
+                    ? "No missing documents."
+                    : "No missing required documents."}
+              </p>
+            )}
+          </div>
+        </section>
+      ) : (
+        <section className="card docm-card">
+          <div className="docm-filters docm-types-filters">
+            <h2>Document Types</h2>
+            <button
+              className="office-expand-all office-add-btn"
+              type="button"
+              onClick={() =>
+                setDraft({
+                  id: "",
+                  code: "",
+                  name: "",
+                  category: "other",
+                  is_required: false,
+                  has_expiry: false,
+                })
+              }
+            >
+              + Add Document Type
+            </button>
+          </div>
+          <div className="table-wrap docm-wrap">
+            <table>
+              <thead>
+                <tr>
+                  {["Code", "Name", "Category", "Required", "Expiry", ""].map(
+                    (h) => (
+                      <th key={h}>{h}</th>
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {types.map((t) => (
+                  <tr key={t.id}>
+                    <td>{t.code}</td>
+                    <td>{t.name}</td>
+                    <td>{documentCategoryLabels[t.category] ?? t.category}</td>
+                    <td>{t.is_required ? "Yes" : "No"}</td>
+                    <td>{t.has_expiry ? "Yes" : "No"}</td>
+                    <td>
+                      <div className="admin-actions">
+                        <button
+                          className="admin-btn"
+                          type="button"
+                          onClick={() => setDraft(t)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="admin-btn admin-btn-danger"
+                          type="button"
+                          onClick={() => void removeType(t)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <dialog
+            className="shift-delete-dialog docm-type-dialog"
+            ref={typeDialogRef}
+            onClose={() => setDraft(null)}
+          >
+            <form className="docm-type-form" onSubmit={saveType}>
+              <h3>{draft?.id ? "Edit" : "Create"} document type</h3>
+              <label>
+                Code{" "}
+                <input
+                  required
+                  value={draft?.code ?? ""}
+                  onChange={(e) =>
+                    setDraft((current) =>
+                      current ? { ...current, code: e.target.value } : current,
+                    )
+                  }
+                />
+              </label>
+              <label>
+                Name{" "}
+                <input
+                  required
+                  value={draft?.name ?? ""}
+                  onChange={(e) =>
+                    setDraft((current) =>
+                      current ? { ...current, name: e.target.value } : current,
+                    )
+                  }
+                />
+              </label>
+              <label>
+                Category{" "}
+                <select
+                  value={draft?.category ?? "other"}
+                  onChange={(e) =>
+                    setDraft((current) =>
+                      current
+                        ? {
+                            ...current,
+                            category: e.target.value as DocumentCategory,
+                          }
+                        : current,
+                    )
+                  }
+                >
+                  {categories.map((c) => (
+                    <option key={c} value={c}>
+                      {documentCategoryLabels[c]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={draft?.is_required ?? false}
+                  onChange={(e) =>
+                    setDraft((current) =>
+                      current
+                        ? { ...current, is_required: e.target.checked }
+                        : current,
+                    )
+                  }
+                />{" "}
+                Required document (appears in Add Employee)
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={draft?.has_expiry ?? false}
+                  onChange={(e) =>
+                    setDraft((current) =>
+                      current
+                        ? { ...current, has_expiry: e.target.checked }
+                        : current,
+                    )
+                  }
+                />{" "}
+                Has expiry
+              </label>
+              <button
+                type="button"
+                onClick={() => typeDialogRef.current?.close()}
+              >
+                Cancel
+              </button>
+              <button type="submit">Save type</button>
+            </form>
+          </dialog>
+        </section>
+      )}
     </div>
-    <div className="table-wrap docm-wrap"><table><thead><tr>{["Document","Employee","Type","Department","Issued","Expires","Verified",...(tab==="archived"?["Archived"]:[]),"Actions"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{visibleDocuments.map(d=><tr key={d.id}><td>{d.name}</td><td>{d.employee}</td><td>{d.type}</td><td>{d.department}</td><td>{d.issued_on??"—"}</td><td>{d.expires_on??"—"}</td><td>{d.is_verified?"Yes":"No"}</td>{tab==="archived"&&<td>{d.archived_at?new Date(d.archived_at).toLocaleString():"—"}</td>}
-    <td>
-  <div className="admin-actions">
-    {d.url&&<button className="admin-btn" type="button" onClick={()=>window.open(d.url,"_blank","noopener,noreferrer")}>View</button>}
-    {tab==="all"&&<>
-      <button className="admin-btn admin-btn-warn" type="button" onClick={()=>void setVerified(d)}>{d.is_verified?"Unverify":"Verify"}</button>
-      <button className="admin-btn admin-btn-danger" type="button" onClick={()=>void archive(d)}>Archive</button>
-    </>}
-    {tab==="archived"&&<button className="admin-btn admin-btn-approve" type="button" onClick={()=>void restore(d)}>Restore</button>}
-  </div>
-</td>
-    </tr>)}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!visibleDocuments.length&&<p className="empty">{tab==="archived"?"No archived documents.":"No employee documents."}</p>}</div></section></>
-    : tab==="missing" ? <section className="card docm-card"><div className="docm-filters docm-list-filters">
-      <SearchInput className="docm-list-search" placeholder="Search missing documents or employees" value={documentSearch} onValueChange={setDocumentSearch}/>
-      <Dropdown aria-label="Filter by employee" value={filterEmployeeId} onChange={e=>setFilterEmployeeId(e.target.value)}><option value="">All employees</option>{employees.map(e=><option key={e.id} value={e.id}>{e.name}</option>)}</Dropdown>
-      <Dropdown aria-label="Filter by missing document type" value={filterTypeId} onChange={e=>setFilterTypeId(e.target.value)}><option value="">All document types</option>{types.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</Dropdown>
-      <Dropdown aria-label="Filter by required status" value={missingRequirementFilter} onChange={e=>setMissingRequirementFilter(e.target.value)}><option value="required">Required documents</option><option value="all">All documents</option><option value="not_required">Not required</option></Dropdown>
-      <button type="button" className="admin-btn" onClick={clearDocumentFilters}>Clear filters</button>
-    </div><div className="table-wrap docm-wrap"><table><thead><tr>{["Employee No.","Employee","Department","Missing Document","Code","Required"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{visibleMissingDocuments.map((d,index)=>{const employee=employees.find(e=>e.id===d.employee_id);return <tr key={`${d.employee_id}-${d.code}-${index}`}><td>{d.agency_employee_no}</td><td>{employee?.name??"Unknown employee"}</td><td>{employee?.office_name??"—"}</td><td>{d.name}</td><td>{d.code}</td><td>{d.is_required?"Yes":"No"}</td></tr>;})}</tbody></table>{loading&&<p className="empty">Loading…</p>}{!loading&&!visibleMissingDocuments.length&&<p className="empty">{missingRequirementFilter === "not_required" ? "No missing non-required documents." : missingRequirementFilter === "all" ? "No missing documents." : "No missing required documents."}</p>}</div></section>
-    : <section className="card docm-card"><div className="docm-filters docm-types-filters"><h2>Document Types</h2><button className="office-expand-all office-add-btn" type="button" onClick={()=>setDraft({id:"",code:"",name:"",category:"other",is_required:false,has_expiry:false})}>+ Add Document Type</button></div>
-      <div className="table-wrap docm-wrap"><table><thead><tr>{["Code","Name","Category","Required","Expiry",""].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{types.map(t=><tr key={t.id}><td>{t.code}</td><td>{t.name}</td><td>{documentCategoryLabels[t.category] ?? t.category}</td><td>{t.is_required?"Yes":"No"}</td><td>{t.has_expiry?"Yes":"No"}</td><td>
-  <div className="admin-actions">
-    <button className="admin-btn" type="button" onClick={()=>setDraft(t)}>Edit</button>
-    <button className="admin-btn admin-btn-danger" type="button" onClick={()=>void removeType(t)}>Delete</button>
-  </div>
-</td></tr>)}</tbody></table></div>
-      <dialog
-        className="shift-delete-dialog docm-type-dialog"
-        ref={typeDialogRef}
-        onClose={() => setDraft(null)}
-      >
-        <form className="docm-type-form" onSubmit={saveType}>
-          <h3>{draft?.id?"Edit":"Create"} document type</h3>
-          <label>Code <input required value={draft?.code??""} onChange={e=>setDraft(current=>current?{...current,code:e.target.value}:current)}/></label>
-          <label>Name <input required value={draft?.name??""} onChange={e=>setDraft(current=>current?{...current,name:e.target.value}:current)}/></label>
-          <label>Category <select value={draft?.category??"other"} onChange={e=>setDraft(current=>current?{...current,category:e.target.value as DocumentCategory}:current)}>{categories.map(c=><option key={c} value={c}>{documentCategoryLabels[c]}</option>)}</select></label>
-          <label><input type="checkbox" checked={draft?.is_required??false} onChange={e=>setDraft(current=>current?{...current,is_required:e.target.checked}:current)}/> Required document (appears in Add Employee)</label>
-          <label><input type="checkbox" checked={draft?.has_expiry??false} onChange={e=>setDraft(current=>current?{...current,has_expiry:e.target.checked}:current)}/> Has expiry</label>
-          <button type="button" onClick={()=>typeDialogRef.current?.close()}>Cancel</button>
-          <button type="submit">Save type</button>
-        </form>
-      </dialog></section>}
-  </div>;
+  )
 }
+
 const formatAuditValue = (value: unknown) => {
-  if (value === null) return "NULL";
-  if (value === undefined) return "—";
-  if (typeof value === "object") return JSON.stringify(value, null, 2);
-  if (typeof value === "string") return value;
-  return String(value);
-};
+  if (value === null) return "NULL"
+
+  if (value === undefined) return "—"
+
+  if (typeof value === "object") return JSON.stringify(value, null, 2)
+
+  if (typeof value === "string") return value
+
+  return String(value)
+}
 
 const auditLocalDate = (value: string) => {
-  const date = new Date(value);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-};
+  const date = new Date(value)
+
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+}
 
 const auditTableLabels: Record<string, string> = {
   employees: "Employee record",
+
   employee_documents: "Employee document",
+
   document_types: "Document type",
+
   shift_assignments: "Schedule assignment",
+
   shift_types: "Shift type",
+
   profiles: "User account",
+
   positions: "Position",
+
   offices: "Office",
-};
+}
 
 const auditFieldLabels: Record<string, string> = {
   agency_employee_no: "Agency employee no.",
+
   first_name: "First name",
+
   surname: "Last name",
+
   middle_name: "Middle name",
+
   name_extension: "Suffix",
+
   birth_date: "Date of birth",
+
   birth_place: "Place of birth",
+
   sex: "Sex",
+
   civil_status: "Civil status",
+
   height_m: "Height (m)",
+
   weight_kg: "Weight (kg)",
+
   blood_type: "Blood type",
+
   pagibig_id_no: "Pag-IBIG no.",
+
   philhealth_no: "PhilHealth no.",
+
   philsys_no: "PhilSys/PCN",
+
   tin: "TIN",
+
   employee_status: "Employment status",
+
   mobile_no: "Contact number",
+
   position_id: "Position",
+
   office_id: "Office",
+
   file_path: "File",
+
   file_sha256: "File checksum",
+
   issued_on: "Issued on",
+
   expires_on: "Expires on",
+
   is_verified: "Verified",
+
   verified_by: "Verified by",
+
   verified_at: "Verified at",
+
   archived_at: "Archived at",
+
   archived_by: "Archived by",
+
   schedule_date: "Schedule date",
+
   shift_type: "Shift type",
+
   is_active: "Active",
+
   start_time: "Start time",
+
   end_time: "End time",
+
   color_code: "Color",
+
   created_at: "Created at",
+
   updated_at: "Updated at",
-};
+}
 
 function HistoryPage() {
   const {
     entries,
+
     loading,
+
     loadingMore,
+
     hasMore,
+
     error,
+
     refresh,
+
     loadOlderEntries,
-  } = useAuditLog();
-  const { profiles } = useProfiles();
-  const { employees } = useEmployees();
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [query, setQuery] = useState("");
-  const [action, setAction] = useState("ALL");
-  const [activityDate, setActivityDate] = useState("");
+  } = useAuditLog()
+
+  const { profiles } = useProfiles()
+
+  const { employees } = useEmployees()
+
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+
+  const [query, setQuery] = useState("")
+
+  const [action, setAction] = useState("ALL")
+
+  const [activityDate, setActivityDate] = useState("")
+
   const profileById = useMemo(
     () =>
       new Map(profiles.map((profile) => [profile.id.toLowerCase(), profile])),
+
     [profiles],
-  );
+  )
+
   const getActorDetails = (changedBy: string | null) => {
     if (!changedBy)
-      return { name: "Unknown actor", email: null, employeeNumber: null };
-    const profile = profileById.get(changedBy.toLowerCase());
+      return { name: "Unknown actor", email: null, employeeNumber: null }
+
+    const profile = profileById.get(changedBy.toLowerCase())
+
     const isUuid =
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
         changedBy,
-      );
+      )
+
     return {
       name:
         profile?.full_name?.trim() ||
         profile?.email ||
         (isUuid ? "User profile unavailable" : changedBy),
+
       email: profile?.email || null,
+
       employeeNumber: profile?.agency_employee_no || null,
-    };
-  };
-  const getAuditSubject = (entry: (typeof entries)[number]) => {
-    const data = entry.new_data ?? entry.old_data;
+    }
+  }
+
+  const getAuditSubject = (entry: typeof entries[number]) => {
+    const data = entry.new_data ?? entry.old_data
+
     const name =
       data?.name ??
       data?.full_name ??
-      [data?.first_name, data?.surname].filter(Boolean).join(" ");
-    if (name) return String(name);
-    const employeeId = data?.employee_id ?? data?.employee;
+      [data?.first_name, data?.surname].filter(Boolean).join(" ")
+
+    if (name) return String(name)
+
+    const employeeId = data?.employee_id ?? data?.employee
+
     if (employeeId) {
-      const employee = employees.find((item) => item.id === String(employeeId));
-      if (employee) return employee.name;
+      const employee = employees.find((item) => item.id === String(employeeId))
+
+      if (employee) return employee.name
     }
+
     return (
       employees.find((item) => item.id === entry.record_id)?.name ??
       `Record ${entry.record_id || "—"}`
-    );
-  };
+    )
+  }
+
   const formatAuditTime = (value: string) =>
     new Date(value).toLocaleString("en-PH", {
       timeZone: "Asia/Manila",
+
       month: "short",
+
       day: "numeric",
+
       year: "numeric",
+
       hour: "numeric",
+
       minute: "2-digit",
-    });
+    })
+
   const formatAuditWord = (value: unknown) => {
-    if (value === null || value === undefined || value === "" || value === "NULL")
-      return "none";
-    if (typeof value === "boolean") return value ? "Yes" : "No";
-    const text = String(value);
-    if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(text)) return "a record";
+    if (
+      value === null ||
+      value === undefined ||
+      value === "" ||
+      value === "NULL"
+    )
+      return "none"
+
+    if (typeof value === "boolean") return value ? "Yes" : "No"
+
+    const text = String(value)
+
+    if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(text)) return "a record"
+
     if (text.includes("/") || /\.(pdf|docx?|png|jpe?g)$/i.test(text))
-      return "a file";
+      return "a file"
+
     return text
+
       .replace(/[_-]+/g, " ")
-      .replace(/\b\w/g, (letter) => letter.toUpperCase());
-  };
-  const getAuditSummary = (entry: (typeof entries)[number]) => {
-    const subject = getAuditSubject(entry);
-    const moduleName = (
-      auditTableLabels[entry.table_name] ?? entry.table_name
-    ).toLowerCase();
+
+      .replace(/\b\w/g, (letter) => letter.toUpperCase())
+  }
+
+  const getAuditSummary = (entry: typeof entries[number]) => {
+    const subject = getAuditSubject(entry)
+
+    const moduleName = (auditTableLabels[entry.table_name] ?? entry.table_name)
+
+      .toLowerCase()
+
     const title = subject.startsWith("Record ")
       ? `The ${moduleName}`
-      : `${subject}'s ${moduleName}`;
+      : `${subject}'s ${moduleName}`
+
     const changedFields = Array.from(
       new Set([
         ...Object.keys(entry.old_data ?? {}),
@@ -3813,75 +5038,97 @@ function HistoryPage() {
       (field: string) =>
         field !== "updated_at" &&
         JSON.stringify(entry.old_data?.[field]) !==
-        JSON.stringify(entry.new_data?.[field]),
-    );
+          JSON.stringify(entry.new_data?.[field]),
+    )
+
     const changes = changedFields.map((field: string) => {
-      const label = auditFieldLabels[field] ?? field;
+      const label = auditFieldLabels[field] ?? field
       const isReference =
         field.endsWith("_id") ||
-        ["employee", "shift_type", "verified_by", "archived_by"].includes(field);
-      const beforeValue = entry.old_data?.[field];
-      const afterValue = entry.new_data?.[field];
+        ["employee", "shift_type", "verified_by", "archived_by"].includes(field)
+      const beforeValue = entry.old_data?.[field]
+      const afterValue = entry.new_data?.[field]
       const before = isReference
         ? beforeValue == null || beforeValue === ""
           ? "none"
           : "assigned"
-        : formatAuditWord(beforeValue);
+        : formatAuditWord(beforeValue)
       const after = isReference
         ? afterValue == null || afterValue === ""
           ? "none"
           : "assigned"
-        : formatAuditWord(afterValue);
-      return `${label}: ${before} to ${after}`;
-    });
+        : formatAuditWord(afterValue)
+      return `${label}: ${before} to ${after}`
+    })
+
     if (entry.action === "DELETE")
-      return { headline: `${title} was deleted.`, changes: [] };
+      return { headline: `${title} was deleted.`, changes: [] }
+
     if (entry.action === "INSERT")
-      return { headline: `${title} was added.`, changes: [] };
+      return { headline: `${title} was added.`, changes: [] }
+
     return {
       headline: `${title} was updated.`,
+
       changes,
-    };
-  };
+    }
+  }
 
   useEffect(() => {
-    if (selectedId === null && entries.length > 0) setSelectedId(entries[0].id);
-  }, [entries, selectedId]);
+    if (selectedId === null && entries.length > 0) setSelectedId(entries[0].id)
+  }, [entries, selectedId])
 
   const filteredEntries = useMemo(() => {
-    const needle = query.trim().toLowerCase();
+    const needle = query.trim().toLowerCase()
+
     return entries.filter((entry) => {
-      if (action !== "ALL" && entry.action !== action) return false;
+      if (action !== "ALL" && entry.action !== action) return false
+
       if (activityDate && auditLocalDate(entry.changed_at) !== activityDate)
-        return false;
-      if (!needle) return true;
-      const actor = getActorDetails(entry.changed_by);
+        return false
+
+      if (!needle) return true
+
+      const actor = getActorDetails(entry.changed_by)
+
       return [
         entry.table_name,
+
         entry.record_id,
+
         entry.action,
+
         actor.name,
+
         actor.email,
+
         actor.employeeNumber,
+
         JSON.stringify(entry.old_data),
+
         JSON.stringify(entry.new_data),
-      ].some((value) => value?.toLowerCase().includes(needle));
-    });
-  }, [entries, action, activityDate, query, profileById]);
+      ].some((value) => value?.toLowerCase().includes(needle))
+    })
+  }, [entries, action, activityDate, query, profileById])
+
   const selected =
     filteredEntries.find((entry) => entry.id === selectedId) ??
     filteredEntries[0] ??
-    null;
-  const selectedActor = selected ? getActorDetails(selected.changed_by) : null;
+    null
+
+  const selectedActor = selected ? getActorDetails(selected.changed_by) : null
+
   const selectedFields = selected
     ? [
         ...new Set([
           ...Object.keys(selected.old_data ?? {}),
+
           ...Object.keys(selected.new_data ?? {}),
         ]),
       ]
-    : [];
-  const auditSummary = selected ? getAuditSummary(selected) : null;
+    : []
+
+  const auditSummary = selected ? getAuditSummary(selected) : null
 
   return (
     <div className="page-wrap">
@@ -3944,12 +5191,15 @@ function HistoryPage() {
                 <p className="audit-state">No entries match these filters.</p>
               )}
             {filteredEntries.map((entry) => {
-              const actor = getActorDetails(entry.changed_by);
+              const actor = getActorDetails(entry.changed_by)
+
               return (
                 <button
                   type="button"
                   key={entry.id}
-                  className={`audit-entry ${selected?.id === entry.id ? "selected" : ""}`}
+                  className={`audit-entry ${
+                    selected?.id === entry.id ? "selected" : ""
+                  }`}
                   onClick={() => setSelectedId(entry.id)}
                 >
                   <span
@@ -3958,7 +5208,9 @@ function HistoryPage() {
                     {entry.action}
                   </span>
                   <span className="audit-entry-main">
-                    <strong>{auditTableLabels[entry.table_name] ?? entry.table_name}</strong>
+                    <strong>
+                      {auditTableLabels[entry.table_name] ?? entry.table_name}
+                    </strong>
                     <span className="audit-actor-details">
                       <b>{actor.name}</b>
                       {actor.email && <small>{actor.email}</small>}
@@ -3970,7 +5222,7 @@ function HistoryPage() {
                   </span>
                   <time>{formatAuditTime(entry.changed_at)}</time>
                 </button>
-              );
+              )
             })}
             {!loading && !error && hasMore && (
               <button
@@ -3998,7 +5250,10 @@ function HistoryPage() {
                   >
                     {selected.action}
                   </span>
-                  <h2>{auditTableLabels[selected.table_name] ?? selected.table_name}</h2>
+                  <h2>
+                    {auditTableLabels[selected.table_name] ??
+                      selected.table_name}
+                  </h2>
                 </div>
                 <time>{formatAuditTime(selected.changed_at)}</time>
               </header>
@@ -4048,20 +5303,25 @@ function HistoryPage() {
                   </p>
                 ) : (
                   selectedFields.map((field) => {
-                    const before = selected.old_data?.[field];
-                    const after = selected.new_data?.[field];
+                    const before = selected.old_data?.[field]
+
+                    const after = selected.new_data?.[field]
+
                     const changed =
-                      JSON.stringify(before) !== JSON.stringify(after);
+                      JSON.stringify(before) !== JSON.stringify(after)
+
                     return (
                       <div
-                        className={`audit-comparison-row ${changed ? "changed" : ""}`}
+                        className={`audit-comparison-row ${
+                          changed ? "changed" : ""
+                        }`}
                         key={field}
                       >
                         <code>{auditFieldLabels[field] ?? field}</code>
                         <pre>{formatAuditValue(before)}</pre>
                         <pre>{formatAuditValue(after)}</pre>
                       </div>
-                    );
+                    )
                   })
                 )}
               </div>
@@ -4070,7 +5330,7 @@ function HistoryPage() {
         </section>
       </div>
     </div>
-  );
+  )
 }
 
 function SchedulePerson({ name, detail }: { name: string; detail: string }) {
@@ -4084,41 +5344,55 @@ function SchedulePerson({ name, detail }: { name: string; detail: string }) {
         <small>{detail}</small>
       </span>
     </div>
-  );
+  )
 }
 
 function useScheduleRoster() {
-  const { employees } = useEmployees();
-  const { shift_types } = useShiftTypes();
-  const { shift_assignments } = useShiftAssignments();
+  const { employees } = useEmployees()
+
+  const { shift_types } = useShiftTypes()
+
+  const { shift_assignments } = useShiftAssignments()
+
   return shift_assignments.flatMap((assignment) => {
-    const employee = employees.find((item) => item.id === assignment.employee);
-    const shift = shift_types.find((item) => item.id === assignment.shift_type);
-    return employee && shift ? [{ ...assignment, employee, shift }] : [];
-  });
+    const employee = employees.find((item) => item.id === assignment.employee)
+
+    const shift = shift_types.find((item) => item.id === assignment.shift_type)
+
+    return employee && shift ? [{ ...assignment, employee, shift }] : []
+  })
 }
 
 function isoDate(value: Date) {
-  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`
 }
 
 function ShiftTimeline({
   assigned,
 }: {
-  assigned: ReturnType<typeof useScheduleRoster>;
+  assigned: ReturnType<typeof useScheduleRoster>
 }) {
   const groups = Array.from(
     assigned
+
       .reduce((map, item) => {
         map.set(item.shift.id, {
           shift: item.shift,
+
           count: (map.get(item.shift.id)?.count ?? 0) + 1,
-        });
-        return map;
-      }, new Map<string, { shift: (typeof assigned)[number]["shift"]; count: number }>())
+        })
+
+        return map
+      }, new Map<string, {
+        shift: typeof assigned[number]["shift"]
+        count: number
+      }>())
+
       .values(),
-  );
-  const total = assigned.length;
+  )
+
+  const total = assigned.length
+
   return (
     <div className="dv-block">
       <h4>
@@ -4140,6 +5414,7 @@ function ShiftTimeline({
               <em
                 style={{
                   width: `${total ? Math.round((count / total) * 100) : 0}%`,
+
                   backgroundColor: shift.color_code,
                 }}
               />
@@ -4151,53 +5426,72 @@ function ShiftTimeline({
         <p>No assignments for this date.</p>
       )}
     </div>
-  );
+  )
 }
 
 function DailyView({
   selectedDate,
+
   roster: allRoster,
 }: {
-  selectedDate: Date;
-  roster: ReturnType<typeof useScheduleRoster>;
+  selectedDate: Date
+
+  roster: ReturnType<typeof useScheduleRoster>
 }) {
   const roster = allRoster.filter(
     (item) => item.schedule_date === isoDate(selectedDate),
-  );
-  const total = roster.length;
+  )
+
+  const total = roster.length
+
   const [selectedDepartment, setSelectedDepartment] = useState<string | null>(
     null,
-  );
+  )
+
   const [hoveredDepartment, setHoveredDepartment] = useState<string | null>(
     null,
-  );
-  const activeDepartment = hoveredDepartment ?? selectedDepartment;
+  )
+
+  const activeDepartment = hoveredDepartment ?? selectedDepartment
 
   const departments = Array.from(
     roster.reduce((map, { employee }) => {
-      const key = employee.office_name || "Unassigned";
-      map.set(key, (map.get(key) ?? 0) + 1);
-      return map;
+      const key = employee.office_name || "Unassigned"
+
+      map.set(key, (map.get(key) ?? 0) + 1)
+
+      return map
     }, new Map<string, number>()),
-  );
-  let running = 0;
+  )
+
+  let running = 0
+
   const segments = departments.map(([name, n], i) => {
-    const offset = running;
-    const percent = (n / total) * 100;
-    running += percent;
+    const offset = running
+
+    const percent = (n / total) * 100
+
+    running += percent
+
     return {
       name,
+
       count: n,
+
       offset,
+
       percent,
+
       color: departmentColors[i % departmentColors.length],
-    };
-  });
+    }
+  })
+
   const toggleDepartment = (name: string) =>
-    setSelectedDepartment((current) => (current === name ? null : name));
+    setSelectedDepartment((current) => (current === name ? null : name))
+
   const shifts = Array.from(
     new Map(roster.map((item) => [item.shift.id, item.shift])).values(),
-  );
+  )
 
   return (
     <div className="dv-grid">
@@ -4207,8 +5501,11 @@ function DailyView({
           <b>
             {selectedDate.toLocaleDateString("en-US", {
               weekday: "long",
+
               year: "numeric",
+
               month: "long",
+
               day: "numeric",
             })}
           </b>
@@ -4277,7 +5574,9 @@ function DailyView({
           <em className="dv-badge">
             {selectedDate.toLocaleDateString("en-US", {
               year: "numeric",
+
               month: "short",
+
               day: "numeric",
             })}
           </em>
@@ -4294,14 +5593,24 @@ function DailyView({
                   segments.map(
                     ({
                       name,
+
                       count: departmentCount,
+
                       offset,
+
                       percent,
+
                       color,
                     }) => (
                       <circle
                         key={name}
-                        className={`report-donut-segment${activeDepartment === name ? " is-active" : ""}${activeDepartment && activeDepartment !== name ? " is-muted" : ""}`}
+                        className={`report-donut-segment${
+                          activeDepartment === name ? " is-active" : ""
+                        }${
+                          activeDepartment && activeDepartment !== name
+                            ? " is-muted"
+                            : ""
+                        }`}
                         cx="60"
                         cy="60"
                         r="45"
@@ -4323,8 +5632,9 @@ function DailyView({
                         onClick={() => toggleDepartment(name)}
                         onKeyDown={(event) => {
                           if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            toggleDepartment(name);
+                            event.preventDefault()
+
+                            toggleDepartment(name)
                           }
                         }}
                       />
@@ -4355,7 +5665,9 @@ function DailyView({
               {departments.map(([name, n], i) => (
                 <button
                   type="button"
-                  className={`dv-department-button${activeDepartment === name ? " is-active" : ""}`}
+                  className={`dv-department-button${
+                    activeDepartment === name ? " is-active" : ""
+                  }`}
                   key={name}
                   aria-pressed={selectedDepartment === name}
                   onPointerEnter={() => setHoveredDepartment(name)}
@@ -4378,26 +5690,35 @@ function DailyView({
         </div>
       </aside>
     </div>
-  );
+  )
 }
 
 function MonthlyView({
   selectedDate,
+
   onSelect,
+
   roster,
 }: {
-  selectedDate: Date;
-  onSelect: (date: Date) => void;
-  roster: ReturnType<typeof useScheduleRoster>;
+  selectedDate: Date
+
+  onSelect: (date: Date) => void
+
+  roster: ReturnType<typeof useScheduleRoster>
 }) {
-  const year = selectedDate.getFullYear();
-  const month = selectedDate.getMonth();
-  const firstDay = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const year = selectedDate.getFullYear()
+
+  const month = selectedDate.getMonth()
+
+  const firstDay = new Date(year, month, 1).getDay()
+
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+
   const cells = Array.from(
     { length: Math.ceil((firstDay + daysInMonth) / 7) * 7 },
+
     (_, index) => index - firstDay + 1,
-  );
+  )
 
   return (
     <div className="dv-grid">
@@ -4407,6 +5728,7 @@ function MonthlyView({
           <b>
             {selectedDate.toLocaleDateString("en-US", {
               month: "long",
+
               year: "numeric",
             })}
           </b>
@@ -4428,8 +5750,11 @@ function MonthlyView({
                 day >= 1 && day <= daysInMonth
                   ? new Date(year, month, day).toLocaleDateString("en-US", {
                       weekday: "long",
+
                       month: "long",
+
                       day: "numeric",
+
                       year: "numeric",
                     })
                   : undefined
@@ -4444,11 +5769,13 @@ function MonthlyView({
                   {Array.from(
                     new Map(
                       roster
+
                         .filter(
                           (item) =>
                             item.schedule_date ===
                             isoDate(new Date(year, month, day)),
                         )
+
                         .map((item) => [item.shift.id, item.shift]),
                     ).values(),
                   ).map((shift) => (
@@ -4481,7 +5808,9 @@ function MonthlyView({
             <b>
               {selectedDate.toLocaleDateString("en-US", {
                 month: "long",
+
                 day: "numeric",
+
                 year: "numeric",
               })}
             </b>
@@ -4495,76 +5824,109 @@ function MonthlyView({
         />
       </aside>
     </div>
-  );
+  )
 }
 
 function ScheduleCalendar({
   initialDate,
+
   onAddSchedule,
 }: {
-  initialDate?: string;
-  onAddSchedule: () => void;
+  initialDate?: string
+
+  onAddSchedule: () => void
 }) {
-  const roster = useScheduleRoster();
-  const { employees } = useEmployees();
-  const [departmentFilter, setDepartmentFilter] = useState("");
-  const [employeeFilter, setEmployeeFilter] = useState("");
-  const [shiftFilter, setShiftFilter] = useState("");
+  const roster = useScheduleRoster()
+
+  const { employees } = useEmployees()
+
+  const [departmentFilter, setDepartmentFilter] = useState("")
+
+  const [employeeFilter, setEmployeeFilter] = useState("")
+
+  const [shiftFilter, setShiftFilter] = useState("")
+
   const filteredRoster = roster.filter(
     (item) =>
       (!departmentFilter || item.employee.office_name === departmentFilter) &&
       (!employeeFilter || item.employee.id === employeeFilter) &&
       (!shiftFilter || item.shift.id === shiftFilter) &&
       item.shift.is_active,
-  );
-  const [view, setView] = useState("Daily");
+  )
+
+  const [view, setView] = useState("Daily")
+
   // const [published, setPublished] = useState(false);
+
   const [selectedDate, setSelectedDate] = useState(() => {
     if (initialDate) {
-      const [year, month, day] = initialDate.split("-").map(Number);
-      if (year && month && day) return new Date(year, month - 1, day);
+      const [year, month, day] = initialDate.split("-").map(Number)
+
+      if (year && month && day) return new Date(year, month - 1, day)
     }
-    return new Date();
-  });
-  const [weekPickerOpen, setWeekPickerOpen] = useState(false);
-  const [monthPickerOpen, setMonthPickerOpen] = useState(false);
+
+    return new Date()
+  })
+
+  const [weekPickerOpen, setWeekPickerOpen] = useState(false)
+
+  const [monthPickerOpen, setMonthPickerOpen] = useState(false)
+
   const [monthPickerYear, setMonthPickerYear] = useState(() =>
     new Date().getFullYear(),
-  );
-  const monthPickerRef = useRef<HTMLDivElement>(null);
+  )
+
+  const monthPickerRef = useRef<HTMLDivElement>(null)
+
   useEffect(() => {
-    if (!monthPickerOpen) return;
+    if (!monthPickerOpen) return
+
     const dismiss = (event: PointerEvent) => {
       if (!monthPickerRef.current?.contains(event.target as Node))
-        setMonthPickerOpen(false);
-    };
-    document.addEventListener("pointerdown", dismiss);
-    return () => document.removeEventListener("pointerdown", dismiss);
-  }, [monthPickerOpen]);
+        setMonthPickerOpen(false)
+    }
+
+    document.addEventListener("pointerdown", dismiss)
+
+    return () => document.removeEventListener("pointerdown", dismiss)
+  }, [monthPickerOpen])
+
   const dateIso = (value: Date) =>
-    `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+    `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`
+
   const weekStart = new Date(
     selectedDate.getFullYear(),
+
     selectedDate.getMonth(),
+
     selectedDate.getDate() - ((selectedDate.getDay() + 6) % 7),
-  );
+  )
+
   const weekEnd = new Date(
     weekStart.getFullYear(),
+
     weekStart.getMonth(),
+
     weekStart.getDate() + 6,
-  );
+  )
+
   const formatWeekDate = (value: Date) =>
     value.toLocaleDateString("en-US", {
       month: "short",
+
       day: "numeric",
+
       year: "numeric",
-    });
+    })
+
   const selectCalendarDate = (value: string) => {
     if (value) {
-      const [year, month, day] = value.split("-").map(Number);
-      setSelectedDate(new Date(year, month - 1, day));
+      const [year, month, day] = value.split("-").map(Number)
+
+      setSelectedDate(new Date(year, month - 1, day))
     }
-  };
+  }
+
   return (
     <>
       {/* <StatCards stats={scheduleStats} interactive /> */}
@@ -4590,11 +5952,15 @@ function ScheduleCalendar({
               {Array.from(
                 new Set(
                   roster
+
                     .map((item) => item.employee.office_name)
+
                     .filter(Boolean),
                 ),
               )
+
                 .sort()
+
                 .map((value) => (
                   <option key={value} value={value}>
                     {value}
@@ -4611,8 +5977,11 @@ function ScheduleCalendar({
             >
               <option value="">All Employees</option>
               {employees
+
                 .slice()
+
                 .sort((a, b) => a.name.localeCompare(b.name))
+
                 .map((value) => (
                   <option key={value.id} value={value.id}>
                     {value.name}
@@ -4631,11 +6000,15 @@ function ScheduleCalendar({
               {Array.from(
                 new Map(
                   roster
+
                     .filter((item) => item.shift.is_active)
+
                     .map((item) => [item.shift.id, item.shift]),
                 ).values(),
               )
+
                 .sort((a, b) => a.name.localeCompare(b.name))
+
                 .map((value) => (
                   <option key={value.id} value={value.id}>
                     {value.name}
@@ -4683,13 +6056,15 @@ function ScheduleCalendar({
                   aria-expanded={monthPickerOpen}
                   aria-controls="calendar-month-options"
                   onClick={() => {
-                    setMonthPickerYear(selectedDate.getFullYear());
-                    setMonthPickerOpen((open) => !open);
+                    setMonthPickerYear(selectedDate.getFullYear())
+
+                    setMonthPickerOpen((open) => !open)
                   }}
                 >
                   <span>
                     {selectedDate.toLocaleDateString("en-US", {
                       month: "long",
+
                       year: "numeric",
                     })}
                   </span>
@@ -4743,12 +6118,14 @@ function ScheduleCalendar({
                           onClick={() => {
                             setSelectedDate(
                               new Date(monthPickerYear, month, 1),
-                            );
-                            setMonthPickerOpen(false);
+                            )
+
+                            setMonthPickerOpen(false)
                           }}
                         >
                           {new Date(2024, month, 1).toLocaleDateString(
                             "en-US",
+
                             { month: "short" },
                           )}
                         </button>
@@ -4758,8 +6135,9 @@ function ScheduleCalendar({
                       <button
                         type="button"
                         onClick={() => {
-                          setSelectedDate(new Date());
-                          setMonthPickerOpen(false);
+                          setSelectedDate(new Date())
+
+                          setMonthPickerOpen(false)
                         }}
                       >
                         This month
@@ -4783,9 +6161,11 @@ function ScheduleCalendar({
                 key={option}
                 className={view === option ? "active" : ""}
                 onClick={() => {
-                  setView(option);
-                  setWeekPickerOpen(false);
-                  setMonthPickerOpen(false);
+                  setView(option)
+
+                  setWeekPickerOpen(false)
+
+                  setMonthPickerOpen(false)
                 }}
                 type="button"
               >
@@ -4812,7 +6192,7 @@ function ScheduleCalendar({
             + Add to Schedule
           </button>
         </div>
-          {/* <button
+        {/* <button
             className="primary"
             type="button"
             onClick={() => {
@@ -4863,10 +6243,13 @@ function ScheduleCalendar({
                       <small>
                         {new Date(
                           weekStart.getFullYear(),
+
                           weekStart.getMonth(),
+
                           weekStart.getDate() + index,
                         ).toLocaleDateString("en-US", {
                           month: "short",
+
                           day: "numeric",
                         })}
                       </small>
@@ -4876,11 +6259,13 @@ function ScheduleCalendar({
                 {Array.from(
                   new Map(
                     filteredRoster
+
                       .filter(
                         (item) =>
                           item.schedule_date >= isoDate(weekStart) &&
                           item.schedule_date <= isoDate(weekEnd),
                       )
+
                       .map((item) => [item.employee.id, item.employee]),
                   ).values(),
                 ).map((employee) => (
@@ -4889,14 +6274,18 @@ function ScheduleCalendar({
                     {Array.from({ length: 7 }, (_, index) => {
                       const day = new Date(
                         weekStart.getFullYear(),
+
                         weekStart.getMonth(),
+
                         weekStart.getDate() + index,
-                      );
+                      )
+
                       const dayAssignments = filteredRoster.filter(
                         (item) =>
                           item.employee.id === employee.id &&
                           item.schedule_date === isoDate(day),
-                      );
+                      )
+
                       return (
                         <span key={isoDate(day)}>
                           {dayAssignments.map((item) => (
@@ -4910,7 +6299,7 @@ function ScheduleCalendar({
                             </i>
                           ))}
                         </span>
-                      );
+                      )
                     })}
                   </div>
                 ))}
@@ -4940,11 +6329,13 @@ function ScheduleCalendar({
                 </span>
               </h3>
               {filteredRoster
+
                 .filter(
                   (item) =>
                     item.schedule_date >= isoDate(weekStart) &&
                     item.schedule_date <= isoDate(weekEnd),
                 )
+
                 .map((item) => (
                   <div className="on-duty-row" key={item.id}>
                     <SchedulePerson
@@ -4964,88 +6355,125 @@ function ScheduleCalendar({
         )}
       </section>
     </>
-  );
+  )
 }
 
 function ShiftTypes() {
-  const { shift_types: shifts, loading, error, refresh } = useShiftTypes();
-  const [tone, setTone] = useState<Tone>("mint");
-  const [search, setSearch] = useState("");
-  const [saved, setSaved] = useState(false);
-  const [editingShift, setEditingShift] = useState<
-    (typeof shifts)[number] | null
-  >(null);
-  const formRef = useRef<HTMLFormElement>(null);
+  const { shift_types: shifts, loading, error, refresh } = useShiftTypes()
+
+  const [tone, setTone] = useState<Tone>("mint")
+
+  const [search, setSearch] = useState("")
+
+  const [saved, setSaved] = useState(false)
+
+  const [editingShift, setEditingShift] =
+    useState<typeof shifts[number] | null>(null)
+
+  const formRef = useRef<HTMLFormElement>(null)
+
   const [shiftToDelete, setShiftToDelete] = useState<{
-    id: string;
-    name: string;
-    is_active: boolean;
-  } | null>(null);
-  const deleteDialogRef = useRef<HTMLDialogElement>(null);
-  const deleteTriggerRef = useRef<HTMLButtonElement | null>(null);
+    id: string
+
+    name: string
+
+    is_active: boolean
+  } | null>(null)
+
+  const deleteDialogRef = useRef<HTMLDialogElement>(null)
+
+  const deleteTriggerRef = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {
-    const dialog = deleteDialogRef.current;
-    if (shiftToDelete && dialog && !dialog.open) dialog.showModal();
-  }, [shiftToDelete]);
+    const dialog = deleteDialogRef.current
+
+    if (shiftToDelete && dialog && !dialog.open) dialog.showModal()
+  }, [shiftToDelete])
 
   useEffect(() => {
-    if (!editingShift) return;
+    if (!editingShift) return
+
     setTone(
       (Object.keys(toneColors) as Tone[]).find(
         (key) =>
           toneColors[key].toLowerCase() ===
           editingShift.color_code.toLowerCase(),
       ) ?? "mint",
-    );
-  }, [editingShift]);
+    )
+  }, [editingShift])
 
   const visible = shifts.filter((shift) =>
     shift.name.toLowerCase().includes(search.trim().toLowerCase()),
-  );
+  )
 
   // for backend
   // insert/update shift_types: name, code, start_time, end_time, color_code, is_active,
   // unpaid_break_minutes, paid_break_minutes, grace_period_in_minutes, early_out_threshold_minutes
   // delete dialog permanently deletes by id
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const text = (key: string) => String(data.get(key) ?? "");
+    event.preventDefault()
+
+    const form = event.currentTarget
+
+    const data = new FormData(form)
+
+    const text = (key: string) => String(data.get(key) ?? "")
+
     const payload = {
       name: text("name"),
+
       code: text("code").toUpperCase(),
+
       start_time: text("start"),
+
       end_time: text("end"),
+
       color_code: toneColors[tone],
+
       is_active: text("status") !== "Inactive",
+
       unpaid_break_minutes: Number(text("unpaid_break_minutes")) || 0,
+
       paid_break_minutes: Number(text("paid_break_minutes")) || 0,
+
       grace_period_in_minutes: text("grace_period_in_minutes")
         ? Number(text("grace_period_in_minutes"))
         : null,
+
       early_out_threshold_minutes: text("early_out_threshold_minutes")
         ? Number(text("early_out_threshold_minutes"))
         : null,
-    };
+    }
+
     const { error } = editingShift
       ? await supabase
+
           .from("shift_types")
+
           .update(payload)
+
           .eq("id", editingShift.id)
-      : await supabase.from("shift_types").insert(payload);
+      : await supabase.from("shift_types").insert(payload)
+
     if (error) {
-      toast.error(`Could not save shift: ${error.message}`);
-      return;
+      toast.error(`Could not save shift: ${error.message}`)
+
+      return
     }
-    await refresh();
-    form.reset();
-    setEditingShift(null);
-    setTone("mint");
-    setSaved(true);
-    window.setTimeout(() => setSaved(false), 3000);
-  };
+
+    await refresh()
+
+    form.reset()
+
+    setEditingShift(null)
+
+    setTone("mint")
+
+    setSaved(true)
+
+    window.setTimeout(() => setSaved(false), 3000)
+  }
 
   return (
     <div className="shift-layout">
@@ -5071,12 +6499,19 @@ function ShiftTypes() {
               <tr>
                 {[
                   "Shift Time",
+
                   "Start Time",
+
                   "End Time",
+
                   "Break Time",
+
                   "Total Hours",
+
                   "Color",
+
                   "Status",
+
                   "Action",
                 ].map((heading) => (
                   <th key={heading}>{heading}</th>
@@ -5107,7 +6542,9 @@ function ShiftTypes() {
                     </td>
                     <td>
                       <span
-                        className={`status ${shift.is_active ? "" : "inactive"}`}
+                        className={`status ${
+                          shift.is_active ? "" : "inactive"
+                        }`}
                       >
                         {shift.is_active ? "Active" : "Inactive"}
                       </span>
@@ -5117,11 +6554,13 @@ function ShiftTypes() {
                         aria-label={`Edit ${shift.name}`}
                         type="button"
                         onClick={() => {
-                          setEditingShift(shift);
+                          setEditingShift(shift)
+
                           formRef.current?.scrollIntoView({
                             behavior: "smooth",
+
                             block: "center",
-                          });
+                          })
                         }}
                       >
                         <svg
@@ -5141,8 +6580,9 @@ function ShiftTypes() {
                       <button
                         aria-label={`Delete ${shift.name}`}
                         onClick={(event) => {
-                          deleteTriggerRef.current = event.currentTarget;
-                          setShiftToDelete(shift);
+                          deleteTriggerRef.current = event.currentTarget
+
+                          setShiftToDelete(shift)
                         }}
                         type="button"
                       >
@@ -5182,8 +6622,9 @@ function ShiftTypes() {
         aria-labelledby="shift-delete-title"
         aria-describedby="shift-delete-description"
         onClose={() => {
-          setShiftToDelete(null);
-          deleteTriggerRef.current?.focus();
+          setShiftToDelete(null)
+
+          deleteTriggerRef.current?.focus()
         }}
       >
         <div className="shift-delete-icon" aria-hidden="true">
@@ -5216,13 +6657,18 @@ function ShiftTypes() {
             onClick={async () => {
               if (shiftToDelete) {
                 const { error } = await supabase
+
                   .from("shift_types")
+
                   .delete()
-                  .eq("id", shiftToDelete.id);
-                if (error) toast.error(error.message);
-                else await refresh();
+
+                  .eq("id", shiftToDelete.id)
+
+                if (error) toast.error(error.message)
+                else await refresh()
               }
-              deleteDialogRef.current?.close();
+
+              deleteDialogRef.current?.close()
             }}
           >
             Delete
@@ -5370,8 +6816,9 @@ function ShiftTypes() {
         <div className="form-actions">
           <button
             onClick={() => {
-              setTone("mint");
-              setEditingShift(null);
+              setTone("mint")
+
+              setEditingShift(null)
             }}
             type="reset"
           >
@@ -5389,17 +6836,21 @@ function ShiftTypes() {
         )}
       </form>
     </div>
-  );
+  )
 }
 
 function PanelTitle({
   title,
+
   subtitle,
+
   icon = "c1b56.svg",
 }: {
-  title: string;
-  subtitle: string;
-  icon?: string;
+  title: string
+
+  subtitle: string
+
+  icon?: string
 }) {
   return (
     <div className="panel-title">
@@ -5409,7 +6860,7 @@ function PanelTitle({
         <p>{subtitle}</p>
       </div>
     </div>
-  );
+  )
 }
 
 // function ScheduleSelect({
@@ -5428,7 +6879,6 @@ function PanelTitle({
 //     </div>
 //   );
 // }
-
 // function ShiftPill({ shift }: { shift: string }) {
 //   return (
 //     <span className={`shift-pill ${shift.toLowerCase()}`}>
@@ -5441,76 +6891,111 @@ function PanelTitle({
 function AssignShifts() {
   const {
     shift_assignments: assignments,
+
     loading,
+
     error,
+
     refresh,
-  } = useShiftAssignments();
-  const { shift_types } = useShiftTypes();
-  const { employees } = useEmployees();
-  const [employeeId, setEmployeeId] = useState("");
-  const [shiftTypeId, setShiftTypeId] = useState("");
+  } = useShiftAssignments()
+
+  const { shift_types } = useShiftTypes()
+
+  const { employees } = useEmployees()
+
+  const [employeeId, setEmployeeId] = useState("")
+
+  const [shiftTypeId, setShiftTypeId] = useState("")
+
   const [assignmentToRemove, setAssignmentToRemove] = useState<string | null>(
     null,
-  );
-  const [clearListRequested, setClearListRequested] = useState(false);
-  const removeDialogRef = useRef<HTMLDialogElement>(null);
-  const clearDialogRef = useRef<HTMLDialogElement>(null);
-  const clearTriggerRef = useRef<HTMLButtonElement>(null);
-  const removeTriggerRef = useRef<HTMLButtonElement | null>(null);
+  )
+
+  const [clearListRequested, setClearListRequested] = useState(false)
+
+  const removeDialogRef = useRef<HTMLDialogElement>(null)
+
+  const clearDialogRef = useRef<HTMLDialogElement>(null)
+
+  const clearTriggerRef = useRef<HTMLButtonElement>(null)
+
+  const removeTriggerRef = useRef<HTMLButtonElement | null>(null)
+
   useEffect(() => {
     if (
       assignmentToRemove !== null &&
       removeDialogRef.current &&
       !removeDialogRef.current.open
     )
-      removeDialogRef.current.showModal();
-  }, [assignmentToRemove]);
+      removeDialogRef.current.showModal()
+  }, [assignmentToRemove])
+
   useEffect(() => {
     if (
       clearListRequested &&
       clearDialogRef.current &&
       !clearDialogRef.current.open
     )
-      clearDialogRef.current.showModal();
-  }, [clearListRequested]);
-  const [selectedDate, setSelectedDate] = useState(() => new Date());
-  const scheduleDate = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, "0")}-${String(selectedDate.getDate()).padStart(2, "0")}`;
-  const selectedShift = shift_types.find((shift) => shift.id === shiftTypeId);
+      clearDialogRef.current.showModal()
+  }, [clearListRequested])
+
+  const [selectedDate, setSelectedDate] = useState(() => new Date())
+
+  const scheduleDate = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, "0")}-${String(selectedDate.getDate()).padStart(2, "0")}`
+
+  const selectedShift = shift_types.find((shift) => shift.id === shiftTypeId)
+
   const intervalFor = (
     dateValue: string,
-    shift: (typeof shift_types)[number],
+
+    shift: typeof shift_types[number],
   ) => {
-    const day = Date.parse(`${dateValue}T00:00:00Z`) / 60000;
-    const start = shift.start_time.split(":").map(Number);
-    const end = shift.end_time.split(":").map(Number);
-    const startMinute = day + start[0] * 60 + start[1];
-    let endMinute = day + end[0] * 60 + end[1];
-    if (shift.crosses_midnight || endMinute <= startMinute) endMinute += 1440;
-    return { start: startMinute, end: endMinute };
-  };
+    const day = Date.parse(`${dateValue}T00:00:00Z`) / 60000
+
+    const start = shift.start_time.split(":").map(Number)
+
+    const end = shift.end_time.split(":").map(Number)
+
+    const startMinute = day + start[0] * 60 + start[1]
+
+    let endMinute = day + end[0] * 60 + end[1]
+
+    if (shift.crosses_midnight || endMinute <= startMinute) endMinute += 1440
+
+    return { start: startMinute, end: endMinute }
+  }
+
   const findConflict = (
     records: { employee: string; shift_type: string; schedule_date: string }[],
   ) => {
-    if (!employeeId || !selectedShift) return null;
-    const candidate = intervalFor(scheduleDate, selectedShift);
+    if (!employeeId || !selectedShift) return null
+
+    const candidate = intervalFor(scheduleDate, selectedShift)
+
     return (
       records.find((record) => {
-        if (record.employee !== employeeId) return false;
+        if (record.employee !== employeeId) return false
+
         const existingShift = shift_types.find(
           (shift) => shift.id === record.shift_type,
-        );
-        if (!existingShift) return false;
-        const existing = intervalFor(record.schedule_date, existingShift);
-        return candidate.start < existing.end && existing.start < candidate.end;
+        )
+
+        if (!existingShift) return false
+
+        const existing = intervalFor(record.schedule_date, existingShift)
+
+        return candidate.start < existing.end && existing.start < candidate.end
       }) ?? null
-    );
-  };
+    )
+  }
 
   // for backend
   // add: inserts shift_assignments (employee, shift_type, schedule_date) after an overlap query
   // on the selected date and adjacent dates using shift_types start/end/crosses_midnight
   // remove: deletes one assignment by id. Clear: deletes all listed assignments by id
-  const visibleConflict = findConflict(assignments);
+
+  const visibleConflict = findConflict(assignments)
+
   return (
     <div className="assign-layout sched-pane">
       <section className="card assignment-card">
@@ -5535,7 +7020,9 @@ function AssignShifts() {
             >
               <option value="">Select employee</option>
               {employees
+
                 .filter((e) => e.status === "active")
+
                 .map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.name} ({e.agency_employee_no})
@@ -5552,7 +7039,9 @@ function AssignShifts() {
             >
               <option value="">Select shift</option>
               {shift_types
+
                 .filter((s) => s.is_active)
+
                 .map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} ({formatShiftTime(s.start_time)}–
@@ -5568,8 +7057,9 @@ function AssignShifts() {
               defaultValue={scheduleDate}
               onValueChange={(value) => {
                 if (value) {
-                  const [year, month, day] = value.split("-").map(Number);
-                  setSelectedDate(new Date(year, month - 1, day));
+                  const [year, month, day] = value.split("-").map(Number)
+
+                  setSelectedDate(new Date(year, month - 1, day))
                 }
               }}
             />
@@ -5588,10 +7078,11 @@ function AssignShifts() {
             <strong>Break Time</strong>
             <span>
               {(() => {
-                const s = shift_types.find((x) => x.id === shiftTypeId);
+                const s = shift_types.find((x) => x.id === shiftTypeId)
+
                 return s
                   ? `${s.unpaid_break_minutes + s.paid_break_minutes} minutes`
-                  : "—";
+                  : "—"
               })()}
             </span>
           </div>
@@ -5607,61 +7098,89 @@ function AssignShifts() {
             className="primary"
             onClick={async () => {
               if (!employeeId || !shiftTypeId) {
-                toast.error("Select an employee and shift first.");
-                return;
+                toast.error("Select an employee and shift first.")
+
+                return
               }
+
               const previousDate = new Date(
                 selectedDate.getFullYear(),
+
                 selectedDate.getMonth(),
+
                 selectedDate.getDate() - 1,
-              );
+              )
+
               const nextDate = new Date(
                 selectedDate.getFullYear(),
+
                 selectedDate.getMonth(),
+
                 selectedDate.getDate() + 1,
-              );
+              )
+
               const { data: nearbyAssignments, error: conflictLookupError } =
                 await supabase
+
                   .from("shift_assignments")
+
                   .select("employee, shift_type, schedule_date")
+
                   .eq("employee", employeeId)
+
                   .gte(
                     "schedule_date",
+
                     `${previousDate.getFullYear()}-${String(previousDate.getMonth() + 1).padStart(2, "0")}-${String(previousDate.getDate()).padStart(2, "0")}`,
                   )
+
                   .lte(
                     "schedule_date",
+
                     `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, "0")}-${String(nextDate.getDate()).padStart(2, "0")}`,
-                  );
+                  )
+
               if (conflictLookupError) {
                 toast.error(
                   `Could not check schedule conflicts: ${conflictLookupError.message}`,
-                );
-                return;
+                )
+
+                return
               }
-              const conflict = findConflict(nearbyAssignments ?? []);
+
+              const conflict = findConflict(nearbyAssignments ?? [])
+
               if (conflict) {
                 const conflictingShift = shift_types.find(
                   (shift) => shift.id === conflict.shift_type,
-                );
+                )
+
                 toast.error(
                   `Schedule conflict: ${conflictingShift?.name ?? "Existing shift"} on ${new Date(`${conflict.schedule_date}T00:00:00`).toLocaleDateString()} overlaps this shift.`,
-                );
-                await refresh();
-                return;
+                )
+
+                await refresh()
+
+                return
               }
+
               const { error } = await supabase
+
                 .from("shift_assignments")
+
                 .insert({
                   employee: employeeId,
+
                   shift_type: shiftTypeId,
+
                   schedule_date: scheduleDate,
-                });
-              if (error)
-                toast.error(`Could not assign shift: ${error.message}`);
+                })
+
+              if (error) toast.error(`Could not assign shift: ${error.message}`)
               else {
-                await refresh();
-                toast.success("Shift assigned.");
+                await refresh()
+
+                toast.success("Shift assigned.")
               }
             }}
             disabled={!employeeId || !shiftTypeId}
@@ -5704,8 +7223,10 @@ function AssignShifts() {
               <p role="alert">{error}</p>
             ) : (
               assignments.map((item) => {
-                const employee = employees.find((e) => e.id === item.employee);
-                const shift = shift_types.find((s) => s.id === item.shift_type);
+                const employee = employees.find((e) => e.id === item.employee)
+
+                const shift = shift_types.find((s) => s.id === item.shift_type)
+
                 return (
                   <div className="assigned-row" key={item.id}>
                     <div>
@@ -5724,6 +7245,7 @@ function AssignShifts() {
                         className="dv-pill"
                         style={{
                           backgroundColor: shift?.color_code,
+
                           color: "#111827",
                         }}
                       >
@@ -5738,8 +7260,9 @@ function AssignShifts() {
                     <button
                       aria-label={`Remove ${item.id}`}
                       onClick={(event) => {
-                        removeTriggerRef.current = event.currentTarget;
-                        setAssignmentToRemove(item.id);
+                        removeTriggerRef.current = event.currentTarget
+
+                        setAssignmentToRemove(item.id)
                       }}
                       type="button"
                     >
@@ -5757,7 +7280,7 @@ function AssignShifts() {
                       </svg>
                     </button>
                   </div>
-                );
+                )
               })
             )}
           </div>
@@ -5767,8 +7290,9 @@ function AssignShifts() {
             aria-labelledby="assignment-remove-title"
             aria-describedby="assignment-remove-description"
             onClose={() => {
-              setAssignmentToRemove(null);
-              removeTriggerRef.current?.focus();
+              setAssignmentToRemove(null)
+
+              removeTriggerRef.current?.focus()
             }}
           >
             <div className="shift-delete-icon" aria-hidden="true">
@@ -5807,13 +7331,18 @@ function AssignShifts() {
                 onClick={async () => {
                   if (assignmentToRemove !== null) {
                     const { error } = await supabase
+
                       .from("shift_assignments")
+
                       .delete()
-                      .eq("id", assignmentToRemove);
-                    if (error) toast.error(error.message);
-                    else await refresh();
+
+                      .eq("id", assignmentToRemove)
+
+                    if (error) toast.error(error.message)
+                    else await refresh()
                   }
-                  removeDialogRef.current?.close();
+
+                  removeDialogRef.current?.close()
                 }}
               >
                 Remove
@@ -5826,8 +7355,9 @@ function AssignShifts() {
             aria-labelledby="clear-schedules-title"
             aria-describedby="clear-schedules-description"
             onClose={() => {
-              setClearListRequested(false);
-              clearTriggerRef.current?.focus();
+              setClearListRequested(false)
+
+              clearTriggerRef.current?.focus()
             }}
           >
             <div className="shift-delete-icon" aria-hidden="true">
@@ -5861,17 +7391,25 @@ function AssignShifts() {
                 onClick={async () => {
                   for (const item of assignments) {
                     const { error } = await supabase
+
                       .from("shift_assignments")
+
                       .delete()
-                      .eq("id", item.id);
+
+                      .eq("id", item.id)
+
                     if (error) {
-                      toast.error(error.message);
-                      clearDialogRef.current?.close();
-                      return;
+                      toast.error(error.message)
+
+                      clearDialogRef.current?.close()
+
+                      return
                     }
                   }
-                  await refresh();
-                  clearDialogRef.current?.close();
+
+                  await refresh()
+
+                  clearDialogRef.current?.close()
                 }}
               >
                 Clear
@@ -5888,7 +7426,9 @@ function AssignShifts() {
             <Icon file="sidebar/shield-user.svg" /> Schedule Conflict Check
           </h3>
           <div
-            className={`success-banner${visibleConflict ? " conflict-banner" : ""}`}
+            className={`success-banner${
+              visibleConflict ? " conflict-banner" : ""
+            }`}
           >
             <b>
               {visibleConflict ? "!" : employeeId && selectedShift ? "✓" : "i"}
@@ -5921,7 +7461,9 @@ function AssignShifts() {
         <section className="shift-legend">
           <strong>Available Shifts</strong>
           {shift_types
+
             .filter((s) => s.is_active)
+
             .map((shift) => (
               <div className="legend-row" key={shift.id}>
                 <i style={{ backgroundColor: shift.color_code }} />
@@ -5937,7 +7479,7 @@ function AssignShifts() {
         </section>
       </aside>
     </div>
-  );
+  )
 }
 
 // function ScheduleFilters({ history = false }: { history?: boolean }) {
@@ -5961,7 +7503,6 @@ function AssignShifts() {
 //     </div>
 //   );
 // }
-
 // function DetailLabel({
 //   label,
 //   children,
@@ -5986,19 +7527,25 @@ function PersonLine({ name, id }: { name: string; id: string }) {
         <small>{id}</small>
       </span>
     </span>
-  );
+  )
 }
 
 function TablePagination({
   label,
+
   pages,
+
   page = 1,
+
   onPageChange,
 }: {
-  label: string;
-  pages: number;
-  page?: number;
-  onPageChange?: (page: number) => void;
+  label: string
+
+  pages: number
+
+  page?: number
+
+  onPageChange?: (page: number) => void
 }) {
   return (
     <div className="pagination">
@@ -6032,7 +7579,7 @@ function TablePagination({
         </div>
       )}
     </div>
-  );
+  )
 }
 
 // function RequestDetails({
@@ -6089,7 +7636,6 @@ function TablePagination({
 //     </aside>
 //   );
 // }
-
 // function ShiftRequests() {
 //   const [query, setQuery] = useState("");
 //   const [status, setStatus] = useState("Pending");
@@ -6180,7 +7726,6 @@ function TablePagination({
 //     </>
 //   );
 // }
-
 // function ScheduleHistory() {
 //   return (
 //     <>
@@ -6247,119 +7792,169 @@ function TablePagination({
 // }
 
 function ScheduleReport() {
-  const roster = useScheduleRoster();
-  const { shift_types } = useShiftTypes();
-  const [selectedSlice, setSelectedSlice] = useState<string | null>(null);
-  const [hoveredSlice, setHoveredSlice] = useState<string | null>(null);
-  const [selectedDepartmentBar, setSelectedDepartmentBar] = useState<
-    string | null
-  >(null);
-  const [hoveredDepartmentBar, setHoveredDepartmentBar] = useState<
-    string | null
-  >(null);
-  const activeDepartmentBar = hoveredDepartmentBar ?? selectedDepartmentBar;
-  const activeSlice = hoveredSlice ?? selectedSlice;
+  const roster = useScheduleRoster()
+
+  const { shift_types } = useShiftTypes()
+
+  const [selectedSlice, setSelectedSlice] = useState<string | null>(null)
+
+  const [hoveredSlice, setHoveredSlice] = useState<string | null>(null)
+
+  const [selectedDepartmentBar, setSelectedDepartmentBar] =
+    useState<string | null>(null)
+
+  const [hoveredDepartmentBar, setHoveredDepartmentBar] =
+    useState<string | null>(null)
+
+  const activeDepartmentBar = hoveredDepartmentBar ?? selectedDepartmentBar
+
+  const activeSlice = hoveredSlice ?? selectedSlice
+
   const toggleSlice = (label: string) =>
-    setSelectedSlice((current) => (current === label ? null : label));
-  const [department, setDepartment] = useState("");
-  const [shift, setShift] = useState("");
-  const [search, setSearch] = useState("");
-  const now = new Date();
+    setSelectedSlice((current) => (current === label ? null : label))
+
+  const [department, setDepartment] = useState("")
+
+  const [shift, setShift] = useState("")
+
+  const [search, setSearch] = useState("")
+
+  const now = new Date()
+
   const localDate = (value: Date) =>
-    `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+    `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`
+
   const [start, setStart] = useState(() =>
     localDate(new Date(now.getFullYear(), now.getMonth(), 1)),
-  );
-  const [end, setEnd] = useState(() => localDate(now));
-  const [rangeOpen, setRangeOpen] = useState(false);
+  )
+
+  const [end, setEnd] = useState(() => localDate(now))
+
+  const [rangeOpen, setRangeOpen] = useState(false)
+
   const [generatedRange, setGeneratedRange] = useState<{
-    start: string;
-    end: string;
-  } | null>(null);
+    start: string
+
+    end: string
+  } | null>(null)
+
   const formatRangeDate = (value: string) => {
-    if (!value) return "Select date";
-    const [year, month, day] = value.split("-").map(Number);
+    if (!value) return "Select date"
+
+    const [year, month, day] = value.split("-").map(Number)
+
     return new Date(year, month - 1, day).toLocaleDateString("en-US", {
       month: "short",
+
       day: "numeric",
+
       year: "numeric",
-    });
-  };
+    })
+  }
 
   // for backend
   // report data comes from shift_assignments via useScheduleRoster (already Supabase-backed)
   // replace with an aggregated Supabase query if the report needs server-side totals
+
   const reportRows = roster
+
     .filter((item) => item.schedule_date >= start && item.schedule_date <= end)
+
     .filter((item) => !department || item.employee.office_name === department)
+
     .filter((item) => !shift || item.shift.name === shift)
+
     .filter((item) =>
       `${item.employee.name} ${item.employee.agency_employee_no}`
+
         .toLowerCase()
+
         .includes(search.trim().toLowerCase()),
     )
+
     .map((item) => ({
       id: item.id,
-      employee: item.employee.name,
-      agencyEmployeeNo: item.employee.agency_employee_no,
-      department: item.employee.office_name || "Unassigned",
-      shift: item.shift.name,
-      color: item.shift.color_code,
-      paidMinutes: item.shift.total_paid_minutes,
-      date: item.schedule_date,
-      hours: `${(item.shift.total_paid_minutes / 60).toFixed(1)} hrs`,
-    }));
 
-  const shiftCounts = new Map<string, { count: number; color: string }>();
+      employee: item.employee.name,
+
+      agencyEmployeeNo: item.employee.agency_employee_no,
+
+      department: item.employee.office_name || "Unassigned",
+
+      shift: item.shift.name,
+
+      color: item.shift.color_code,
+
+      paidMinutes: item.shift.total_paid_minutes,
+
+      date: item.schedule_date,
+
+      hours: `${(item.shift.total_paid_minutes / 60).toFixed(1)} hrs`,
+    }))
+
+  const shiftCounts = new Map<string, { count: number; color: string }>()
+
   reportRows.forEach((row) => {
     const entry = shiftCounts.get(row.shift) ?? {
       count: 0,
       color: row.color,
-    };
-    entry.count += 1;
-    shiftCounts.set(row.shift, entry);
-  });
-  let sliceOffset = 0;
+    }
+
+    entry.count += 1
+
+    shiftCounts.set(row.shift, entry)
+  })
+
+  let sliceOffset = 0
+
   const slices = Array.from(shiftCounts, ([label, entry]) => {
     const percent = reportRows.length
       ? (entry.count / reportRows.length) * 100
-      : 0;
+      : 0
+
     const slice = {
       label,
       count: entry.count,
       percent,
       color: entry.color,
       offset: sliceOffset,
-    };
-    sliceOffset += percent;
-    return slice;
-  });
+    }
+    sliceOffset += percent
+    return slice
+  })
 
-  const departmentCounts = new Map<string, number>();
+  const departmentCounts = new Map<string, number>()
+
   reportRows.forEach((row) =>
     departmentCounts.set(
       row.department,
       (departmentCounts.get(row.department) ?? 0) + 1,
     ),
-  );
+  )
+
   const departmentBars = Array.from(departmentCounts).sort(
     (a, b) => b[1] - a[1],
-  );
-  const maxBar = Math.max(1, ...departmentBars.map(([, value]) => value));
-  const departments = departmentBars.map(([name]) => name);
+  )
+
+  const maxBar = Math.max(1, ...departmentBars.map(([, value]) => value))
+
+  const departments = departmentBars.map(([name]) => name)
 
   const scheduledEmployees = new Set(
     reportRows.map((row) => row.agencyEmployeeNo),
-  ).size;
+  ).size
+
   const scheduledHours =
-    reportRows.reduce((sum, row) => sum + row.paidMinutes, 0) / 60;
-  const reportDays = new Set(reportRows.map((row) => row.date)).size || 1;
+    reportRows.reduce((sum, row) => sum + row.paidMinutes, 0) / 60
+  const reportDays = new Set(reportRows.map((row) => row.date)).size || 1
 
   // for backend
   // browser-side exports are built from the same reportRows used by the table
   // replace with a Supabase query + server-generated PDF/XLSX when official exports are needed
+
   const exportCsv = () => {
-    const header = ["#", "Employee", "Department", "Shift", "Date", "Hours"];
+    const header = ["#", "Employee", "Department", "Shift", "Date", "Hours"]
+
     const lines = reportRows.map((row, index) => [
       String(index + 1),
       row.employee,
@@ -6367,25 +7962,29 @@ function ScheduleReport() {
       row.shift,
       row.date,
       row.hours,
-    ]);
+    ])
+
     const csv = [header, ...lines]
       .map((line) =>
         line.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(","),
       )
-      .join("\n");
+      .join("\n")
+
     const url = URL.createObjectURL(
       new Blob([csv], { type: "text/csv;charset=utf-8" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `schedule-report-${start}-to-${end}.csv`;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
-  };
+    )
+    const link = document.createElement("a")
+
+    link.href = url
+    link.download = `schedule-report-${start}-to-${end}.csv`
+    link.click()
+
+    window.setTimeout(() => URL.revokeObjectURL(url), 0)
+  }
 
   const exportPdf = () => {
-    window.print();
-  };
+    window.print()
+  }
 
   return (
     <div className="report-page">
@@ -6450,8 +8049,8 @@ function ScheduleReport() {
             className="primary report-generate"
             disabled={!start || !end || start > end}
             onClick={() => {
-              setGeneratedRange({ start, end });
-              setRangeOpen(false);
+              setGeneratedRange({ start, end })
+              setRangeOpen(false)
             }}
           >
             ✓ &nbsp; Generate Report
@@ -6470,15 +8069,35 @@ function ScheduleReport() {
         </div>
       )}
       <div className="report-notice" role="status">
-        Showing {reportRows.length} assignment(s) from connected schedule records
-        for the selected period.
+        Showing {reportRows.length} assignment(s) from connected schedule
+        records for the selected period.
       </div>
       <StatCards
         stats={[
-          ["Employees Scheduled", String(scheduledEmployees), "sidebar/users-round.svg", ""],
-          ["Departments Scheduled", String(departments.length), "sidebar/users-round.svg", ""],
-          ["Scheduled Hours", scheduledHours.toFixed(1), "schedule-management/clock.svg", ""],
-          ["Average Staff per Day", (reportRows.length / reportDays).toFixed(1), "sidebar/calendar-days.svg", ""],
+          [
+            "Employees Scheduled",
+            String(scheduledEmployees),
+            "sidebar/users-round.svg",
+            "",
+          ],
+          [
+            "Departments Scheduled",
+            String(departments.length),
+            "sidebar/users-round.svg",
+            "",
+          ],
+          [
+            "Scheduled Hours",
+            scheduledHours.toFixed(1),
+            "schedule-management/clock.svg",
+            "",
+          ],
+          [
+            "Average Staff per Day",
+            (reportRows.length / reportDays).toFixed(1),
+            "sidebar/calendar-days.svg",
+            "",
+          ],
         ]}
       />
       <div className="report-charts">
@@ -6492,7 +8111,11 @@ function ScheduleReport() {
                 {slices.map(({ label, count, percent, color, offset }) => (
                   <circle
                     key={label}
-                    className={`report-donut-segment${activeSlice === label ? " is-active" : ""}${activeSlice && activeSlice !== label ? " is-muted" : ""}`}
+                    className={`report-donut-segment${
+                      activeSlice === label ? " is-active" : ""
+                    }${
+                      activeSlice && activeSlice !== label ? " is-muted" : ""
+                    }`}
                     cx="60"
                     cy="60"
                     r="45"
@@ -6514,8 +8137,8 @@ function ScheduleReport() {
                     onClick={() => toggleSlice(label)}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        toggleSlice(label);
+                        event.preventDefault()
+                        toggleSlice(label)
                       }
                     }}
                   />
@@ -6535,7 +8158,9 @@ function ScheduleReport() {
                 <button
                   type="button"
                   key={label}
-                  className={`report-legend-button${activeSlice === label ? " is-active" : ""}`}
+                  className={`report-legend-button${
+                    activeSlice === label ? " is-active" : ""
+                  }`}
                   aria-pressed={selectedSlice === label}
                   onPointerEnter={() => setHoveredSlice(label)}
                   onPointerLeave={() => setHoveredSlice(null)}
@@ -6560,7 +8185,13 @@ function ScheduleReport() {
               return (
                 <button
                   type="button"
-                  className={`report-bar-column${activeDepartmentBar === name ? " is-active" : ""}${activeDepartmentBar && activeDepartmentBar !== name ? " is-muted" : ""}`}
+                  className={`report-bar-column${
+                    activeDepartmentBar === name ? " is-active" : ""
+                  }${
+                    activeDepartmentBar && activeDepartmentBar !== name
+                      ? " is-muted"
+                      : ""
+                  }`}
                   key={name}
                   aria-label={`${name}: ${value} staff`}
                   aria-pressed={selectedDepartmentBar === name}
@@ -6590,7 +8221,7 @@ function ScheduleReport() {
                   />
                   <span className="report-bar-label">{name}</span>
                 </button>
-              );
+              )
             })}
           </div>
         </section>
@@ -6740,9 +8371,7 @@ function ScheduleReport() {
           </div>
           <div>
             <span>Average Staff per Day</span>
-            <strong>
-              {(reportRows.length / reportDays).toFixed(1)}
-            </strong>
+            <strong>{(reportRows.length / reportDays).toFixed(1)}</strong>
           </div>
         </div>
         <table>
@@ -6770,17 +8399,18 @@ function ScheduleReport() {
         </table>
       </div>
     </div>
-  );
+  )
 }
 
 function SchedulePage({
   initialTab = "calendar",
   initialDate,
 }: {
-  initialTab?: ScheduleTab;
-  initialDate?: string;
+  initialTab?: ScheduleTab
+  initialDate?: string
 }) {
-  const [tab, setTab] = useState<ScheduleTab>(initialTab);
+  const [tab, setTab] = useState<ScheduleTab>(initialTab)
+
   return (
     <div className="page-wrap schedule-management-page">
       <div className="page-heading compact">
@@ -6813,7 +8443,7 @@ function SchedulePage({
       {/* {tab === "history" && <ScheduleHistory />} */}
       {tab === "report" && <ScheduleReport />}
     </div>
-  );
+  )
 }
 
 // function AdminProfile({ profile }: { profile: Profile }) {
@@ -6832,23 +8462,25 @@ function SchedulePage({
 function AdminPage({
   initialSelected = null,
 }: {
-  initialSelected?: string | null;
+  initialSelected?: string | null
 }) {
-  const { profiles } = useProfiles();
-  const [selected, setSelected] = useState<string | null>(initialSelected);
-  const [search, setSearch] = useState("");
-  const appliedInitialRef = useRef(false);
+  const { profiles } = useProfiles()
+  const [selected, setSelected] = useState<string | null>(initialSelected)
+  const [search, setSearch] = useState("")
+  const appliedInitialRef = useRef(false)
 
   useEffect(() => {
-    if (appliedInitialRef.current || !initialSelected) return;
+    if (appliedInitialRef.current || !initialSelected) return
+
     const selectedProfile = profiles.find(
       (item) => item.id === initialSelected,
-    );
+    )
+
     if (selectedProfile) {
-      setSearch(selectedProfile.email);
-      appliedInitialRef.current = true;
+      setSearch(selectedProfile.email)
+      appliedInitialRef.current = true
     }
-  }, [profiles, initialSelected]);
+  }, [profiles, initialSelected])
 
   return (
     <div className="page-wrap">
@@ -6865,31 +8497,33 @@ function AdminPage({
         setSearch={setSearch}
       />
     </div>
-  );
+  )
 }
 
 function SettingsPage({
   isAdmin,
+
   onNavigate,
 }: {
-  isAdmin: boolean;
-  onNavigate: (page: Page) => void;
+  isAdmin: boolean
+  onNavigate: (page: Page) => void
 }) {
-  const { profiles } = useProfiles();
-  const { defaultAddress, setDefaultAddress } = useOffices();
-  const [email, setEmail] = useState("");
-  const [addressInput, setAddressInput] = useState(defaultAddress);
+  const { profiles } = useProfiles()
+  const { defaultAddress, setDefaultAddress } = useOffices()
+  const [email, setEmail] = useState("")
+  const [addressInput, setAddressInput] = useState(defaultAddress)
 
-  useEffect(() => setAddressInput(defaultAddress), [defaultAddress]);
+  useEffect(() => setAddressInput(defaultAddress), [defaultAddress])
 
   useEffect(() => {
     supabase.auth
       .getUser()
-      .then(({ data }) => setEmail(data.user?.email ?? ""));
-  }, []);
+      .then(({ data }) => setEmail(data.user?.email ?? ""))
+  }, [])
 
-  const me = profiles.find((profile) => profile.email === email);
-  const role = me?.role ?? (isAdmin ? "admin" : "staff");
+  const me = profiles.find((profile) => profile.email === email)
+
+  const role = me?.role ?? (isAdmin ? "admin" : "staff")
 
   const accountRows = [
     ["Employee No.", me?.agency_employee_no ?? "-"],
@@ -6897,7 +8531,7 @@ function SettingsPage({
     ["Office", me?.office ?? "-"],
     ["Role", role],
     ["Status", me?.status ?? "Active"],
-  ];
+  ]
 
   return (
     <div className="page-wrap">
@@ -6907,7 +8541,6 @@ function SettingsPage({
           <p>Your account details and portal access.</p>
         </div>
       </div>
-
       <div className="settings-grid">
         <section className="card settings-card">
           <h2>
@@ -6934,16 +8567,17 @@ function SettingsPage({
           <form
             className="settings-form"
             onSubmit={async (event) => {
-              event.preventDefault();
+              event.preventDefault()
+
               try {
-                await setDefaultAddress(addressInput.trim());
-                toast.success("Default office address saved.");
+                await setDefaultAddress(addressInput.trim())
+                toast.success("Default office address saved.")
               } catch (error) {
                 toast.error(
                   error instanceof Error
                     ? error.message
                     : "Could not save the default office address.",
-                );
+                )
               }
             }}
           >
@@ -6979,45 +8613,50 @@ function SettingsPage({
         )}
       </div>
     </div>
-  );
+  )
 }
 
 function ChangePasswordPage({ onBack }: { onBack: () => void }) {
-  const [show, setShow] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const type = show ? "text" : "password";
+  const [show, setShow] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const type = show ? "text" : "password"
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formEl = event.currentTarget;
-    const form = new FormData(formEl);
-    const current = String(form.get("current_password"));
-    const next = String(form.get("new_password"));
-    const confirm = String(form.get("confirm_password"));
+    event.preventDefault()
+    const formEl = event.currentTarget
+    const form = new FormData(formEl)
+    const current = String(form.get("current_password"))
+    const next = String(form.get("new_password"))
+    const confirm = String(form.get("confirm_password"))
 
-    setError(null);
+    setError(null)
+
     if (next.length < 8) {
-      setError("New password must be at least 8 characters.");
-      return;
-    }
-    if (next !== confirm) {
-      setError("New passwords do not match.");
-      return;
-    }
-    if (next === current) {
-      setError("New password must be different from the current password.");
-      return;
+      setError("New password must be at least 8 characters.")
+      return
     }
 
-    setLoading(true);
+    if (next !== confirm) {
+      setError("New passwords do not match.")
+      return
+    }
+
+    if (next === current) {
+      setError("New password must be different from the current password.")
+      return
+    }
+
+    setLoading(true)
+
     const {
       data: { user },
-    } = await supabase.auth.getUser();
+    } = await supabase.auth.getUser()
+
     if (!user?.email) {
-      setLoading(false);
-      setError("Could not verify your account. Please log in again.");
-      return;
+      setLoading(false)
+      setError("Could not verify your account. Please log in again.")
+      return
     }
 
     // for backend
@@ -7025,24 +8664,27 @@ function ChangePasswordPage({ onBack }: { onBack: () => void }) {
     const { error: verifyError } = await supabase.auth.signInWithPassword({
       email: user.email,
       password: current,
-    });
+    })
+
     if (verifyError) {
-      setLoading(false);
-      setError("Current password is incorrect.");
-      return;
+      setLoading(false)
+      setError("Current password is incorrect.")
+      return
     }
 
     const { error: updateError } = await supabase.auth.updateUser({
       password: next,
-    });
-    setLoading(false);
+    })
+
+    setLoading(false)
+
     if (updateError) {
-      setError(updateError.message);
-      return;
+      setError(updateError.message)
+      return
     }
 
-    formEl.reset();
-    toast.success("Password updated successfully.");
+    formEl.reset()
+    toast.success("Password updated successfully.")
   }
 
   return (
@@ -7113,7 +8755,7 @@ function ChangePasswordPage({ onBack }: { onBack: () => void }) {
         </div>
       </form>
     </div>
-  );
+  )
 }
 
 // function PlaceholderPage({ title }: { title: string }) {
@@ -7131,73 +8773,83 @@ function ChangePasswordPage({ onBack }: { onBack: () => void }) {
 // }
 
 function useIsAdmin() {
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false)
 
   useEffect(() => {
-    let active = true;
-    let requestId = 0;
+    let active = true
+    let requestId = 0
 
     const checkProfileRole = async (userId: string | null) => {
-      const currentRequest = ++requestId;
+      const currentRequest = ++requestId
+
       if (!userId) {
-        if (active) setIsAdmin(false);
-        return;
+        if (active) setIsAdmin(false)
+        return
       }
 
       const { data, error } = await supabase
         .from("profiles")
         .select("role")
         .eq("id", userId)
-        .maybeSingle();
+        .maybeSingle()
 
       if (active && currentRequest === requestId)
-        setIsAdmin(!error && data?.role === "admin");
-    };
+        setIsAdmin(!error && data?.role === "admin")
+    }
 
     const { data: authListener } = supabase.auth.onAuthStateChange(
       (_event, session) => {
-        void checkProfileRole(session?.user.id ?? null);
+        void checkProfileRole(session?.user.id ?? null)
       },
-    );
+    )
 
-    void supabase.auth.getUser().then(({ data, error }) =>
-      checkProfileRole(error ? null : (data.user?.id ?? null)),
-    );
+    void supabase.auth
+      .getUser()
+      .then(({ data, error }) =>
+        checkProfileRole(error ? null : (data.user?.id ?? null)),
+      )
 
     return () => {
-      active = false;
-      requestId += 1;
-      authListener.subscription.unsubscribe();
-    };
-  }, []);
+      active = false
+      requestId += 1
+      authListener.subscription.unsubscribe()
+    }
+  }, [])
 
-  return isAdmin;
+  return isAdmin
 }
 
 export default function App() {
-  const [recordsTab, setRecordsTab] = useState<RecordsTab>("employees");
-  const [employeeFilter, setEmployeeFilter] = useState<EmployeeFilter>("all");
-  const [departmentFilter, setDepartmentFilter] = useState("All Departments");
-  const [employeeSearch, setEmployeeSearch] = useState("");
-  const [scheduleTab, setScheduleTab] = useState<ScheduleTab>("calendar");
-  const [documentTab, setDocumentTab] = useState<DocumentTab>("all");
-  const [documentVerificationFilter, setDocumentVerificationFilter] = useState("all");
-  const [scheduleDate, setScheduleDate] = useState<string | null>(null);
-  const [detailEmployee, setDetailEmployee] = useState<string | null>(null);
-  const [page, setPage] = useState<Page>("dashboard");
-  const isAdmin = useIsAdmin();
+  const [recordsTab, setRecordsTab] = useState<RecordsTab>("employees")
+  const [employeeFilter, setEmployeeFilter] = useState<EmployeeFilter>("all")
+  const [departmentFilter, setDepartmentFilter] = useState("All Departments")
+  const [employeeSearch, setEmployeeSearch] = useState("")
+  const [scheduleTab, setScheduleTab] = useState<ScheduleTab>("calendar")
+  const [documentTab, setDocumentTab] = useState<DocumentTab>("all")
+  const [documentVerificationFilter, setDocumentVerificationFilter] =
+    useState("all")
+  const [scheduleDate, setScheduleDate] = useState<string | null>(null)
+  const [detailEmployee, setDetailEmployee] = useState<string | null>(null)
+  const [page, setPage] = useState<Page>("dashboard")
+  const isAdmin = useIsAdmin()
+
   const navigate = (next: Page) => {
-    setScheduleTab("calendar");
-    setScheduleDate(null);
-    setRecordsTab("employees");
-    setEmployeeFilter("all");
-    setEmployeeSearch("");
-    setDepartmentFilter("All Departments");
-    if (next === "documents") { setDocumentTab("all"); setDocumentVerificationFilter("all"); }
-    setPage(next);
-    if (next !== "employees") setDetailEmployee(null);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+    setScheduleTab("calendar")
+    setScheduleDate(null)
+    setRecordsTab("employees")
+    setEmployeeFilter("all")
+    setEmployeeSearch("")
+    setDepartmentFilter("All Departments")
+
+    if (next === "documents") {
+      setDocumentTab("all")
+      setDocumentVerificationFilter("all")
+    }
+
+    setPage(next)
+    if (next !== "employees") setDetailEmployee(null)
+    window.scrollTo({ top: 0, behavior: "smooth" })
+  }
 
   return (
     <OfficesProvider>
@@ -7216,14 +8868,15 @@ export default function App() {
                       isAdmin={isAdmin}
                       search={employeeSearch}
                       onSearch={(value) => {
-                        setEmployeeSearch(value);
+                        setEmployeeSearch(value)
+
                         if (value) {
-                          setDetailEmployee(null);
-                          setRecordsTab("employees");
-                          setEmployeeFilter("all");
-                          setDepartmentFilter("All Departments");
-                          setPage("employees");
-                          window.scrollTo({ top: 0, behavior: "smooth" });
+                          setDetailEmployee(null)
+                          setRecordsTab("employees")
+                          setEmployeeFilter("all")
+                          setDepartmentFilter("All Departments")
+                          setPage("employees")
+                          window.scrollTo({ top: 0, behavior: "smooth" })
                         }
                       }}
                     />
@@ -7233,41 +8886,49 @@ export default function App() {
                           isAdmin={isAdmin}
                           onNavigate={navigate}
                           onViewAssignments={() => {
-                            navigate("schedule");
-                            setScheduleTab("assign");
+                            navigate("schedule")
+                            setScheduleTab("assign")
                           }}
                           onOpenRecord={(destination, id) => {
-                            if (destination === "admin" && !isAdmin) return;
-                            navigate(destination);
-                            setDetailEmployee(id);
+                            if (destination === "admin" && !isAdmin) return
+                            navigate(destination)
+                            setDetailEmployee(id)
                           }}
                           onOpenDepartment={(department) => {
-                            navigate("employees");
-                            setDetailEmployee(null);
-                            setRecordsTab("employees");
-                            setEmployeeFilter("all");
+                            navigate("employees")
+                            setDetailEmployee(null)
+                            setRecordsTab("employees")
+                            setEmployeeFilter("all")
                             setDepartmentFilter(
                               department ?? "All Departments",
-                            );
+                            )
                           }}
                           onOpenScheduleDate={(date) => {
-                            navigate("schedule");
-                            setScheduleTab("calendar");
-                            setScheduleDate(date);
+                            navigate("schedule")
+                            setScheduleTab("calendar")
+                            setScheduleDate(date)
                           }}
                           summary={
                             <DashboardMetrics
                               onOpen={(tab, filter, documentView) => {
                                 if (tab === "documents") {
-                                  navigate("documents");
-                                  if (documentView === "missing") setDocumentTab("missing");
-                                  setDocumentVerificationFilter(documentView === "unverified" ? "unverified" : "all");
-                                  return;
+                                  navigate("documents")
+
+                                  if (documentView === "missing")
+                                    setDocumentTab("missing")
+
+                                  setDocumentVerificationFilter(
+                                    documentView === "unverified"
+                                      ? "unverified"
+                                      : "all",
+                                  )
+
+                                  return
                                 }
-                                navigate("employees");
-                                setDetailEmployee(null);
-                                setRecordsTab(tab);
-                                setEmployeeFilter(filter);
+                                navigate("employees")
+                                setDetailEmployee(null)
+                                setRecordsTab(tab)
+                                setEmployeeFilter(filter)
                               }}
                             />
                           }
@@ -7297,7 +8958,12 @@ export default function App() {
                           <HistoryPage />
                         </AuditLogProvider>
                       )}
-                      {page === "documents" && <DocumentsPage initialTab={documentTab} initialVerificationFilter={documentVerificationFilter} />}
+                      {page === "documents" && (
+                        <DocumentsPage
+                          initialTab={documentTab}
+                          initialVerificationFilter={documentVerificationFilter}
+                        />
+                      )}
                       {page === "settings" && (
                         <SettingsPage isAdmin={isAdmin} onNavigate={navigate} />
                       )}
@@ -7322,5 +8988,5 @@ export default function App() {
         </EmployeesProvider>
       </PositionsProvider>
     </OfficesProvider>
-  );
+  )
 }

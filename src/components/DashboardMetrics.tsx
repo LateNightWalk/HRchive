@@ -39,7 +39,17 @@ export default function DashboardMetrics({ onOpen }: { onOpen: (tab: "employees"
     };
   }, [loadDocuments]);
   const employeeCount = (filter: EmployeeFilter) => employees.loading ? "…" : employees.error ? "—" : String(employees.employees.filter((employee) => matchesEmployeeFilter(employee, filter)).length);
-  const cards = [
+  type MetricCard = {
+    label: string;
+    value: string;
+    icon: string;
+    filter?: EmployeeFilter;
+    tab?: "employees" | "offices" | "documents";
+    documentView?: "all" | "missing" | "unverified";
+    kind?: string;
+    unavailable?: string;
+  };
+  const cards: MetricCard[] = [
     { label: "Total Employees", value: employeeCount("all"), icon: "dashboard/users-round.svg", filter: "all" as EmployeeFilter },
     { label: "Total Departments", value: offices.loading ? "…" : offices.error ? "—" : String(offices.offices.length), icon: "employee-details/building-2.svg", tab: "offices" as const },
     { label: "Active Employees", value: employeeCount("active"), icon: "dashboard/user-round-check.svg", filter: "active" as EmployeeFilter },
